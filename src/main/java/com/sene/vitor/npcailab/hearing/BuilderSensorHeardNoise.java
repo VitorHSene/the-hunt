@@ -1,0 +1,65 @@
+package com.sene.vitor.npcailab.hearing;
+
+import com.google.gson.JsonElement;
+import com.hypixel.hytale.server.npc.asset.builder.Builder;
+import com.hypixel.hytale.server.npc.asset.builder.BuilderDescriptorState;
+import com.hypixel.hytale.server.npc.asset.builder.BuilderSupport;
+import com.hypixel.hytale.server.npc.asset.builder.Feature;
+import com.hypixel.hytale.server.npc.asset.builder.holder.DoubleHolder;
+import com.hypixel.hytale.server.npc.asset.builder.validators.DoubleSingleValidator;
+import com.hypixel.hytale.server.npc.corecomponents.builders.BuilderSensorBase;
+import com.hypixel.hytale.server.npc.instructions.Sensor;
+
+import javax.annotation.Nonnull;
+
+public class BuilderSensorHeardNoise extends BuilderSensorBase {
+
+    public static final String TYPE = "HeardNoise";
+
+    private final DoubleHolder minVolume = new DoubleHolder();
+    private final DoubleHolder maxAge = new DoubleHolder();
+
+    @Nonnull
+    @Override
+    public String getShortDescription() {
+        return "A noise this NPC heard, at its estimated position";
+    }
+
+    @Nonnull
+    @Override
+    public String getLongDescription() {
+        return "Matches once per noise heard at or above MinVolume within the last MaxAge seconds. "
+                + "Provides the estimated position, which is less precise the fainter the noise arrived.";
+    }
+
+    @Nonnull
+    @Override
+    public Sensor build(@Nonnull BuilderSupport builderSupport) {
+        return new SensorHeardNoise(this, builderSupport);
+    }
+
+    @Nonnull
+    @Override
+    public BuilderDescriptorState getBuilderDescriptorState() {
+        return BuilderDescriptorState.Experimental;
+    }
+
+    @Nonnull
+    @Override
+    public Builder<Sensor> readConfig(@Nonnull JsonElement data) {
+        getDouble(data, "MinVolume", minVolume, 0.1, DoubleSingleValidator.greaterEqual0(), BuilderDescriptorState.Experimental,
+                "Quietest noise (0..1, as it arrived) that triggers the sensor", null);
+        getDouble(data, "MaxAge", maxAge, 3, DoubleSingleValidator.greater0(), BuilderDescriptorState.Experimental,
+                "Seconds a heard noise stays fresh enough to react to", null);
+        provideFeature(Feature.Position);
+        return this;
+    }
+
+    double getMinVolume(@Nonnull BuilderSupport support) {
+        return minVolume.get(support.getExecutionContext());
+    }
+
+    double getMaxAge(@Nonnull BuilderSupport support) {
+        return maxAge.get(support.getExecutionContext());
+    }
+}

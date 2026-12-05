@@ -15,6 +15,8 @@ public final class HearingConfig {
     public double breakMaxDistance = 15;
     public double earHeight = 1.5;
     public String heardParticle = "Alerted";
+    public double maxUncertainty = 6;
+    public double forgetSeconds = 8;
 
     public static HearingConfig load(Path file) {
         HearingConfig config = new HearingConfig();
@@ -29,6 +31,8 @@ public final class HearingConfig {
             config.breakMaxDistance = Double.parseDouble(p.getProperty("breakMaxDistance", String.valueOf(config.breakMaxDistance)));
             config.earHeight = Double.parseDouble(p.getProperty("earHeight", String.valueOf(config.earHeight)));
             config.heardParticle = p.getProperty("heardParticle", config.heardParticle);
+            config.maxUncertainty = Double.parseDouble(p.getProperty("maxUncertainty", String.valueOf(config.maxUncertainty)));
+            config.forgetSeconds = Double.parseDouble(p.getProperty("forgetSeconds", String.valueOf(config.forgetSeconds)));
             if (!Files.exists(file)) config.save(file);
         } catch (IOException | NumberFormatException e) {
             throw new IllegalStateException("Bad hearing config " + file + ": " + e.getMessage(), e);
@@ -44,6 +48,8 @@ public final class HearingConfig {
         p.setProperty("breakMaxDistance", String.valueOf(breakMaxDistance));
         p.setProperty("earHeight", String.valueOf(earHeight));
         p.setProperty("heardParticle", heardParticle);
+        p.setProperty("maxUncertainty", String.valueOf(maxUncertainty));
+        p.setProperty("forgetSeconds", String.valueOf(forgetSeconds));
         Files.createDirectories(file.getParent());
         try (Writer w = Files.newBufferedWriter(file)) { p.store(w, "NPC hearing tunables"); }
     }

@@ -1,6 +1,6 @@
 {
   "Type": "Variant",
-  "Reference": "Template_Predator",
+  "Reference": "Template_Lab_Predator",
   "Parameters": {
     "Appearance": {
       "Value": "Shrouded_Figure",
@@ -35,6 +35,7 @@
     "Appearance": { "Compute": "Appearance" },
     "FlockArray": { "Compute": "FlockArray" },
     "AttitudeGroup": "PredatorsBig",
+    "BlockStepDetectionRange": 40,
     "DropList": { "Compute": "DropList" },
     "MaxHealth": 200,
     "MaxSpeed": 9,

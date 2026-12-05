@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.logging.Level;
 
 public final class Hearing {
@@ -65,6 +66,9 @@ public final class Hearing {
             double volume = distanceGain * wallGain;
             if (volume < config.minAudible) continue;
 
+            NoiseMemory.remember(listener, new NoiseMemory.Heard(estimate(noise.position(), volume),
+                    uncertainty(volume), volume, System.currentTimeMillis()), config.forgetSeconds);
+
             if (config.debug) {
                 logger.at(Level.INFO).log("[NpcAiLab] hearing: %s at %.0f %.0f %.0f -> %s heard %.2f (distance %.1f, gain %.2f, walls %.2f)",
                         noise.kind(), noise.position().x, noise.position().y, noise.position().z,
@@ -72,6 +76,16 @@ public final class Hearing {
                 showHeard(store, ear, volume);
             }
         }
+    }
+
+    double uncertainty(double volume) {
+        return config.maxUncertainty * (1 - volume);
+    }
+
+    private Vector3d estimate(Vector3d real, double volume) {
+        double radius = uncertainty(volume) * Math.sqrt(ThreadLocalRandom.current().nextDouble());
+        double angle = ThreadLocalRandom.current().nextDouble() * Math.PI * 2;
+        return new Vector3d(real.x + Math.cos(angle) * radius, real.y, real.z + Math.sin(angle) * radius);
     }
 
     static double distanceGain(double distance, double start, double max) {
