@@ -20,7 +20,7 @@ The aim is NPCs that react to what happens around them instead of to a presence 
 
 **Role Components** (JSON, `src/main/resources/Server/NPC/Roles/Components`): investigate a noise, follow a scent, the hunt decision (attack, ambush or give up), pack call and chorus answer, wariness of new things, avoid fire, eat dropped food, seek a rest spot. `Lab_Wolf` and `Lab_Stalker` are variants of `Template_Lab_Predator`, a copy of the game's `Template_Predator` with these Components wired in.
 
-**Engine findings.** Pitfalls of the NPC framework found while building this, from `HearingRange: 0` failing validation to the A* giving up at 400 nodes: [`docs/backlog.md`](docs/backlog.md#engine-findings-for-the-design-doc).
+**Engine findings.** Pitfalls of the NPC framework found while building this, such as `HearingRange: 0` failing validation: [`docs/backlog.md`](docs/backlog.md#engine-findings-for-the-design-doc).
 
 ## Running it
 
