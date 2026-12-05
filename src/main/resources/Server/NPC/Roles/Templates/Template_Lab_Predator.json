@@ -1,6 +1,10 @@
 {
   "Type": "Abstract",
   "Parameters": {
+    "MeatSmellRange": {
+      "Value": 14,
+      "Description": "How far this NPC smells meat lying on the ground, through walls. NPC AI lab."
+    },
     "HeardNoiseMinVolume": {
       "Value": 0.15,
       "Description": "Quietest heard noise (0..1, as it arrived) that makes this NPC investigate. NPC AI lab HeardNoise sensor."
@@ -814,6 +818,17 @@
                 { "Type": "StorePosition", "Slot": "SteppedBlock" },
                 { "Type": "State", "State": "Alerted" }
               ]
+            },
+            {
+              "$Comment": "NPC AI lab: smell meat on the ground (no line of sight needed), go to it and eat it.",
+              "Sensor": {
+                "Type": "DroppedItem",
+                "Range": { "Compute": "MeatSmellRange" },
+                "LineOfSight": false,
+                "Items": [ "*meat*" ]
+              },
+              "BodyMotion": { "Type": "Seek", "SlowDownDistance": 2, "StopDistance": 1 },
+              "Actions": [ { "Type": "PickUpItem", "Range": 1.5, "StorageTarget": "Destroy", "Items": [ "*meat*" ] } ]
             },
             {
               "$Comment": "Block step detection",
