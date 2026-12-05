@@ -23,7 +23,7 @@ import org.joml.Vector3i;
 
 import javax.annotation.Nonnull;
 
-public final class  BreakNoiseSystem extends EntityEventSystem<EntityStore, BreakBlockEvent> {
+public final class BreakNoiseSystem extends EntityEventSystem<EntityStore, BreakBlockEvent> {
 
     private final Hearing hearing;
 
