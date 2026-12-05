@@ -35,7 +35,6 @@
     "Appearance": { "Compute": "Appearance" },
     "FlockArray": { "Compute": "FlockArray" },
     "AttitudeGroup": "PredatorsBig",
-    "BlockStepDetectionRange": 40,
     "DropList": { "Compute": "DropList" },
     "MaxHealth": 103,
     "MaxSpeed": 4,

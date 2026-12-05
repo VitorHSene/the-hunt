@@ -1,0 +1,15 @@
+{
+  "Type": "Component",
+  "Class": "Instruction",
+  "Parameters": {
+    "KeepAway": {
+      "Value": 3,
+      "Description": "Feared things (fire) closer than this push the NPC away, even mid-chase or mid-fight"
+    }
+  },
+  "Content": {
+    "$Comment": "NPC AI lab: never run through fire. Highest priority in alert and combat states; idle neophobia keeps a wider berth.",
+    "Sensor": { "Type": "NovelThing", "Phase": "Fear", "FearDistance": { "Compute": "KeepAway" } },
+    "BodyMotion": { "Type": "Seek", "SlowDownDistance": 0.5, "StopDistance": 0.2, "RelativeSpeed": 1 }
+  }
+}

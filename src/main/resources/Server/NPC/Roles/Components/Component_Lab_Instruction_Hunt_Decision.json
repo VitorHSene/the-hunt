@@ -19,6 +19,10 @@
       "Value": 0.35,
       "Description": "Speed while stalking a target that is not looking, relative to max speed (slow is silent)"
     },
+    "ThreatenHoldTime": {
+      "Value": 3.2,
+      "Description": "Seconds it stands still on being alerted, so a standing threaten animation is not played while walking"
+    },
     "MinPackmatesToFlank": {
       "Value": 1,
       "Description": "Packmates needed before the pack surrounds the target instead of charging straight in"
@@ -56,6 +60,21 @@
     "$Comment_Gate": "Only enters when it has something to do; a component without a sensor always matches and would block every instruction after it.",
     "Sensor": { "Type": "Target", "TargetSlot": "LockedTarget" },
     "Instructions": [
+      {
+        "$Comment": "Just alerted: the template's threaten animation is a standing pose, so stay still while it plays.",
+        "Continue": true,
+        "Sensor": { "Type": "Any", "Once": true },
+        "Actions": [ { "Type": "SetFlag", "Name": "LabThreatening", "SetTo": true } ]
+      },
+      {
+        "Sensor": { "Type": "Flag", "Name": "LabThreatening" },
+        "BodyMotion": { "Type": "Nothing" },
+        "ActionsBlocking": true,
+        "Actions": [
+          { "Type": "Timeout", "Delay": { "Compute": "makeRange(ThreatenHoldTime)" } },
+          { "Type": "SetFlag", "Name": "LabThreatening", "SetTo": false }
+        ]
+      },
       {
         "$Comment": "Stalked close enough: strike.",
         "Sensor": {

@@ -813,12 +813,11 @@
               ]
             },
             {
-              "Reference": "Component_Lab_Instruction_Answer_Pack_Call",
-              "Modify": { "_ExportStates": [ "Alerted" ] }
+              "Reference": "Component_Lab_Instruction_Answer_Pack_Call"
             },
             {
               "Reference": "Component_Lab_Instruction_Investigate_Noise",
-              "Modify": { "_ExportStates": [ "Alerted" ], "MinVolume": { "Compute": "HeardNoiseMinVolume" } }
+              "Modify": { "MinVolume": { "Compute": "HeardNoiseMinVolume" } }
             },
             {
               "Reference": "Component_Lab_Instruction_Wary_Of_Novelty"
@@ -1242,6 +1241,9 @@
           },
           "Instructions": [
             {
+              "Reference": "Component_Lab_Instruction_Avoid_Fire"
+            },
+            {
               "Continue": true,
               "Sensor": {
                 "Type": "Any",
@@ -1559,6 +1561,9 @@
             "State": "Combat"
           },
           "Instructions": [
+            {
+              "Reference": "Component_Lab_Instruction_Avoid_Fire"
+            },
             {
               "$Comment": "Always watch the target",
               "Continue": true,

@@ -2,25 +2,77 @@
   "Type": "Component",
   "Class": "Instruction",
   "Parameters": {
-    "_ImportStates": [ "OnHeard" ],
     "MinVolume": {
       "Value": 0.15,
-      "Description": "Quietest heard noise (0..1, as it arrived) that triggers the reaction"
+      "Description": "Quietest heard noise (0..1, as it arrived) that makes it go and look"
     },
-    "PositionSlot": {
-      "Value": "SteppedBlock",
-      "Description": "Position slot that receives the estimated noise position"
+    "SniffTimeRange": {
+      "Value": [ 3, 5 ],
+      "Description": "Seconds it sniffs around where the noise was before going back to what it was doing"
+    },
+    "WalkRelativeSpeed": {
+      "Value": 0.5,
+      "Description": "Speed walking to the noise, relative to max speed"
+    },
+    "SniffAnimation": {
+      "Value": "Track",
+      "Description": "Status animation while sniffing around the spot"
     }
   },
   "Content": {
-    "$Comment": "NPC AI lab: a noise this NPC heard is stored as a position and sends it to OnHeard.",
+    "$Comment": "NPC AI lab: hear a noise, walk to where it seemed to come from, look puzzled and sniff around, then go back. Uses its own position slot (LabNoise) so the template's states never read it.",
     "Sensor": {
-      "Type": "HeardNoise",
-      "MinVolume": { "Compute": "MinVolume" }
+      "Type": "Or",
+      "Sensors": [
+        { "Type": "Flag", "Name": "LabInvestigating" },
+        { "Type": "HeardNoise", "MinVolume": { "Compute": "MinVolume" } }
+      ]
     },
-    "Actions": [
-      { "Type": "StorePosition", "Slot": { "Compute": "PositionSlot" } },
-      { "Type": "ParentState", "State": "OnHeard" }
+    "Instructions": [
+      {
+        "$Comment": "Heard something new: remember where, start investigating.",
+        "Continue": true,
+        "Sensor": { "Type": "HeardNoise", "MinVolume": { "Compute": "MinVolume" } },
+        "Actions": [
+          { "Type": "StorePosition", "Slot": "LabNoise" },
+          { "Type": "SetFlag", "Name": "LabInvestigating", "SetTo": true }
+        ]
+      },
+      {
+        "$Comment": "Got there: puzzled, sniff around, then done.",
+        "Sensor": {
+          "Type": "And",
+          "Sensors": [
+            { "Type": "Flag", "Name": "LabInvestigating" },
+            { "Type": "ReadPosition", "Slot": "LabNoise", "Range": 2.5 }
+          ]
+        },
+        "BodyMotion": { "Type": "Nothing" },
+        "ActionsBlocking": true,
+        "Actions": [
+          { "Type": "SpawnParticles", "Offset": [ 0, 2.1, 0 ], "ParticleSystem": "Question" },
+          { "Type": "PlayAnimation", "Slot": "Status", "Animation": { "Compute": "SniffAnimation" } },
+          { "Type": "Timeout", "Delay": { "Compute": "SniffTimeRange" } },
+          { "Type": "PlayAnimation", "Slot": "Status" },
+          { "Type": "SetFlag", "Name": "LabInvestigating", "SetTo": false }
+        ]
+      },
+      {
+        "$Comment": "On the way.",
+        "Sensor": {
+          "Type": "And",
+          "Sensors": [
+            { "Type": "Flag", "Name": "LabInvestigating" },
+            { "Type": "ReadPosition", "Slot": "LabNoise", "Range": 64 }
+          ]
+        },
+        "BodyMotion": { "Type": "Seek", "SlowDownDistance": 2, "StopDistance": 1.5, "RelativeSpeed": { "Compute": "WalkRelativeSpeed" } }
+      },
+      {
+        "$Comment": "Lost the spot (too far): give up.",
+        "Sensor": { "Type": "Flag", "Name": "LabInvestigating" },
+        "Actions": [ { "Type": "SetFlag", "Name": "LabInvestigating", "SetTo": false } ]
+      }
     ]
   }
 }

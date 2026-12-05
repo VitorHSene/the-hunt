@@ -2,7 +2,6 @@
   "Type": "Component",
   "Class": "Instruction",
   "Parameters": {
-    "_ImportStates": [ "OnAnswered" ],
     "CallMessage": {
       "Value": "Lab_PackCall",
       "Description": "Message to answer"
@@ -22,14 +21,10 @@
     "AnswerTime": {
       "Value": 1.6,
       "Description": "Seconds it stands still howling"
-    },
-    "PositionSlot": {
-      "Value": "SteppedBlock",
-      "Description": "Position slot that receives where the target was; OnAnswered should go there"
     }
   },
   "Content": {
-    "$Comment": "NPC AI lab: hear a packmate's call, stop, answer it with a howl a moment later, then head to where the target was.",
+    "$Comment": "NPC AI lab: hear a packmate's call, stop, answer with a howl a moment later, then head to where the target was (same path as Component_Lab_Instruction_Investigate_Noise, which must also be on the Role).",
     "Sensor": {
       "Type": "Or",
       "Sensors": [
@@ -39,7 +34,7 @@
     },
     "Instructions": [
       {
-        "$Comment": "Answering: stand still, wait a moment, howl, then go.",
+        "$Comment": "Answering: stand still, wait a moment, howl, then go and look.",
         "Sensor": { "Type": "Flag", "Name": "LabAnswering" },
         "BodyMotion": { "Type": "Nothing" },
         "ActionsBlocking": true,
@@ -49,7 +44,7 @@
           { "Type": "Timeout", "Delay": { "Compute": "makeRange(AnswerTime)" } },
           { "Type": "PlayAnimation", "Slot": "Status" },
           { "Type": "SetFlag", "Name": "LabAnswering", "SetTo": false },
-          { "Type": "ParentState", "State": "OnAnswered" }
+          { "Type": "SetFlag", "Name": "LabInvestigating", "SetTo": true }
         ]
       },
       {
@@ -62,7 +57,7 @@
         },
         "BodyMotion": { "Type": "Nothing" },
         "Actions": [
-          { "Type": "StorePosition", "Slot": { "Compute": "PositionSlot" } },
+          { "Type": "StorePosition", "Slot": "LabNoise" },
           { "Type": "SetFlag", "Name": "LabAnswering", "SetTo": true }
         ]
       }
