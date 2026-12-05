@@ -10,6 +10,8 @@
   },
   "Content": {
     "$Comment": "NPC AI lab: pick up a scent trail and follow it, nose to the ground, point by point towards whoever laid it.",
+    "$Comment_Gate": "Only enters when it has something to do; a component without a sensor always matches and would block every instruction after it.",
+    "Sensor": { "Type": "Or", "Sensors": [ { "Type": "ScentTrail", "Range": { "Compute": "Range" }, "LifetimeSeconds": { "Compute": "LifetimeSeconds" } }, { "Type": "Flag", "Name": "FollowingScent" } ] },
     "Instructions": [
       {
         "Continue": true,

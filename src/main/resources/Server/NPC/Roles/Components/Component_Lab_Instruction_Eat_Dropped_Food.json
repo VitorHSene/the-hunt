@@ -34,6 +34,8 @@
   },
   "Content": {
     "$Comment": "NPC AI lab: smell food on the ground, go to it, eat it, keep nosing around a little, then stop.",
+    "$Comment_Gate": "Only enters when it has something to do; a component without a sensor always matches and would block every instruction after it.",
+    "Sensor": { "Type": "Or", "Sensors": [ { "Type": "DroppedItem", "Range": { "Compute": "SmellRange" }, "LineOfSight": false, "Items": { "Compute": "FoodItems" } }, { "Type": "Flag", "Name": "SniffingGround" } ] },
     "Instructions": [
       {
         "Sensor": { "Type": "DroppedItem", "Range": 1.6, "LineOfSight": false, "Items": { "Compute": "FoodItems" } },

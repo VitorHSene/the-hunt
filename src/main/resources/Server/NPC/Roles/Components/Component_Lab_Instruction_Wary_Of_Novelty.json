@@ -13,6 +13,8 @@
   },
   "Content": {
     "$Comment": "NPC AI lab: neophobia. Back away from fire, circle anything new a player put in the territory at a distance, then go up and sniff it once.",
+    "$Comment_Gate": "Only enters when it has something to do; a component without a sensor always matches and would block every instruction after it.",
+    "Sensor": { "Type": "Or", "Sensors": [ { "Type": "NovelThing", "Phase": "Fear", "FearDistance": { "Compute": "FearDistance" }, "NoveltySeconds": { "Compute": "NoveltySeconds" } }, { "Type": "NovelThing", "Phase": "Circle", "Range": { "Compute": "Range" }, "CircleTime": { "Compute": "CircleTime" }, "OrbitRadius": { "Compute": "OrbitRadius" }, "NoveltySeconds": { "Compute": "NoveltySeconds" } }, { "Type": "NovelThing", "Phase": "Inspect", "Range": { "Compute": "Range" }, "CircleTime": { "Compute": "CircleTime" }, "InspectTime": { "Compute": "InspectTime" }, "NoveltySeconds": { "Compute": "NoveltySeconds" } }, { "Type": "Flag", "Name": "InspectingNovelty" } ] },
     "Instructions": [
       {
         "Continue": true,

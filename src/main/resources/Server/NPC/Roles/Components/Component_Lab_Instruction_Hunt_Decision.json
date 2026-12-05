@@ -53,6 +53,8 @@
   },
   "Content": {
     "$Comment": "NPC AI lab: rate the locked target as prey instead of always attacking. Stalk a target that is not looking, attack a good one, give up on a bad one, keep distance when unsure.",
+    "$Comment_Gate": "Only enters when it has something to do; a component without a sensor always matches and would block every instruction after it.",
+    "Sensor": { "Type": "Target", "TargetSlot": "LockedTarget" },
     "Instructions": [
       {
         "$Comment": "Stalked close enough: strike.",
