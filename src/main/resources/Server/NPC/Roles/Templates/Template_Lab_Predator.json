@@ -813,6 +813,10 @@
               ]
             },
             {
+              "Reference": "Component_Lab_Instruction_Answer_Pack_Call",
+              "Modify": { "_ExportStates": [ "Alerted" ] }
+            },
+            {
               "Reference": "Component_Lab_Instruction_Investigate_Noise",
               "Modify": { "_ExportStates": [ "Alerted" ], "MinVolume": { "Compute": "HeardNoiseMinVolume" } }
             },
@@ -1439,6 +1443,9 @@
                   ]
                 }
               ]
+            },
+            {
+              "Reference": "Component_Lab_Instruction_Pack_Call"
             },
             {
               "Reference": "Component_Lab_Instruction_Hunt_Decision",

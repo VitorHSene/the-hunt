@@ -1,5 +1,6 @@
 package com.sene.vitor.npcailab.hearing;
 
+import com.sene.vitor.npcailab.config.SensesConfig;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.logger.HytaleLogger;
@@ -20,27 +21,29 @@ import org.joml.Vector3d;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.logging.Level;
 
 public final class Hearing {
 
     private final HytaleLogger logger;
-    private HearingConfig config;
+    private SensesConfig config;
     private final Map<Integer, Double> muffleByBlockId = new HashMap<>();
 
-    public Hearing(HytaleLogger logger, HearingConfig config) {
+    public Hearing(HytaleLogger logger, SensesConfig config) {
         this.logger = logger;
         this.config = config;
     }
 
-    public HearingConfig config() {
+    public SensesConfig config() {
         return config;
     }
 
-    public void setConfig(HearingConfig config) {
+    public void setConfig(SensesConfig config) {
         this.config = config;
     }
 
@@ -50,8 +53,9 @@ public final class Hearing {
         store.getResource(EntityModule.get().getEntitySpatialResourceType())
                 .getSpatialStructure().collect(noise.position(), noise.maxDistance(), nearby);
 
+        Set<Ref<EntityStore>> told = new HashSet<>();
         for (Ref<EntityStore> listener : nearby) {
-            if (!listener.isValid() || listener.equals(noise.source())) continue;
+            if (!listener.isValid() || listener.equals(noise.source()) || told.contains(listener)) continue;
             NPCEntity npc = store.getComponent(listener, NPCEntity.getComponentType());
             if (npc == null) continue;
             TransformComponent transform = store.getComponent(listener, TransformComponent.getComponentType());
@@ -75,6 +79,28 @@ public final class Hearing {
                         npc.getRoleName(), volume, distance, distanceGain, wallGain);
                 showHeard(store, ear, volume);
             }
+            if (volume >= config.packShareMinVolume) tellPack(store, listener, npc, feet, noise, volume, told);
+        }
+    }
+
+    private void tellPack(Store<EntityStore> store, Ref<EntityStore> listener, NPCEntity npc, Vector3d at, Noise noise,
+                          double volume, Set<Ref<EntityStore>> told) {
+        if (config.packShareRange <= 0) return;
+        double shared = volume * config.packShareFactor;
+        List<Ref<EntityStore>> near = new ArrayList<>();
+        store.getResource(EntityModule.get().getEntitySpatialResourceType())
+                .getSpatialStructure().collect(at, config.packShareRange, near);
+        int count = 0;
+        for (Ref<EntityStore> mate : near) {
+            if (mate.equals(listener) || mate.equals(noise.source()) || !mate.isValid() || !told.add(mate)) continue;
+            NPCEntity other = store.getComponent(mate, NPCEntity.getComponentType());
+            if (other == null || !other.getRoleName().equals(npc.getRoleName())) continue;
+            NoiseMemory.remember(mate, new NoiseMemory.Heard(estimate(noise.position(), shared),
+                    uncertainty(shared), shared, System.currentTimeMillis()), config.forgetSeconds);
+            count++;
+        }
+        if (config.debug && count > 0) {
+            logger.at(Level.INFO).log("[NpcAiLab] hearing: %s told %d packmate(s) about %s (%.2f)", npc.getRoleName(), count, noise.kind(), shared);
         }
     }
 

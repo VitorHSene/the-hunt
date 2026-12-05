@@ -1,7 +1,7 @@
 package com.sene.vitor.npcailab.systems;
 
+import com.sene.vitor.npcailab.config.SensesConfig;
 import com.sene.vitor.npcailab.hearing.Hearing;
-import com.sene.vitor.npcailab.hearing.HearingConfig;
 import com.sene.vitor.npcailab.hearing.Noise;
 
 import com.hypixel.hytale.component.ArchetypeChunk;
@@ -56,7 +56,7 @@ public final class MovementNoiseSystem extends EntityTickingSystem<EntityStore> 
         if (movement == null || transform == null) return;
         MovementStates s = movement.getMovementStates();
         Vector3d pos = transform.getPosition();
-        HearingConfig config = hearing.config();
+        SensesConfig config = hearing.config();
 
         if (tracked.size() > 64) tracked.keySet().removeIf(r -> !r.isValid());
         Tracked t = tracked.get(ref);

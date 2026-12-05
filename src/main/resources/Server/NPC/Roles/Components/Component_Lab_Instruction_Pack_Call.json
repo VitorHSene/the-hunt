@@ -1,0 +1,42 @@
+{
+  "Type": "Component",
+  "Class": "Instruction",
+  "Parameters": {
+    "CallMessage": {
+      "Value": "Lab_PackCall",
+      "Description": "Message the pack listens for"
+    },
+    "CallRange": {
+      "Value": 48,
+      "Description": "How far the call carries"
+    },
+    "PackGroups": {
+      "Value": [ "Lab_Wolves" ],
+      "TypeHint": "String",
+      "Description": "NPC groups that hear the call"
+    },
+    "SpotRange": {
+      "Value": 24,
+      "Description": "Only an NPC that sees the target this close calls; the ones answering do not call again"
+    },
+    "CallAnimation": {
+      "Value": "Howl",
+      "Description": "Status animation played while calling"
+    }
+  },
+  "Content": {
+    "$Comment": "NPC AI lab: the first time it spots a target in this alert, call the pack and tell it who the target is. Use with Continue so the alert goes on.",
+    "Continue": true,
+    "Sensor": { "Type": "Target", "TargetSlot": "LockedTarget", "Once": true, "Range": { "Compute": "SpotRange" }, "Filters": [ { "Type": "LineOfSight" } ] },
+    "Actions": [
+      { "Type": "PlayAnimation", "Slot": "Status", "Animation": { "Compute": "CallAnimation" } },
+      {
+        "Type": "Beacon",
+        "Message": { "Compute": "CallMessage" },
+        "Range": { "Compute": "CallRange" },
+        "TargetGroups": { "Compute": "PackGroups" },
+        "SendTargetSlot": "LockedTarget"
+      }
+    ]
+  }
+}

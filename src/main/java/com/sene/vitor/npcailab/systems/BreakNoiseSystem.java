@@ -1,7 +1,7 @@
 package com.sene.vitor.npcailab.systems;
 
+import com.sene.vitor.npcailab.config.SensesConfig;
 import com.sene.vitor.npcailab.hearing.Hearing;
-import com.sene.vitor.npcailab.hearing.HearingConfig;
 import com.sene.vitor.npcailab.hearing.Noise;
 
 import com.hypixel.hytale.component.ArchetypeChunk;
@@ -43,7 +43,7 @@ public final class BreakNoiseSystem extends EntityEventSystem<EntityStore, Break
         Vector3i at = event.getTargetBlock();
         if (at == null || event.isCancelled()) return;
         Ref<EntityStore> breaker = chunk.getReferenceTo(index);
-        HearingConfig config = hearing.config();
+        SensesConfig config = hearing.config();
 
         double start = config.breakStartDistance, max = config.breakMaxDistance;
         SoundEvent sound = breakSound(event.getBlockType());

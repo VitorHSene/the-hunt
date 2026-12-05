@@ -1,5 +1,6 @@
 package com.sene.vitor.npcailab.commands;
 
+import com.sene.vitor.npcailab.config.SensesConfig;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.server.core.Message;
@@ -9,17 +10,16 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.sene.vitor.npcailab.hearing.Hearing;
-import com.sene.vitor.npcailab.hearing.HearingConfig;
 
 import java.nio.file.Path;
 
-public class AiHearingCommand extends AbstractPlayerCommand {
+public class AiSensesCommand extends AbstractPlayerCommand {
 
     private final Hearing hearing;
     private final Path configFile;
 
-    public AiHearingCommand(Hearing hearing, Path configFile) {
-        super("aihearing", "Reloads the NPC hearing config");
+    public AiSensesCommand(Hearing hearing, Path configFile) {
+        super("aisenses", "Reloads the NPC senses config (hearing, smell, novelty)");
         this.hearing = hearing;
         this.configFile = configFile;
     }
@@ -28,10 +28,10 @@ public class AiHearingCommand extends AbstractPlayerCommand {
     protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref,
                            PlayerRef playerRef, World world) {
         try {
-            hearing.setConfig(HearingConfig.load(configFile));
-            playerRef.sendMessage(Message.raw("Hearing config reloaded from " + configFile));
+            hearing.setConfig(SensesConfig.load(configFile));
+            playerRef.sendMessage(Message.raw("Senses config reloaded from " + configFile));
         } catch (IllegalStateException e) {
-            playerRef.sendMessage(Message.raw("Hearing config not reloaded: " + e.getMessage()));
+            playerRef.sendMessage(Message.raw("Senses config not reloaded: " + e.getMessage()));
         }
     }
 }

@@ -1,0 +1,4 @@
+{
+  "$Comment": "NPC AI lab: wolves that answer each other's pack call.",
+  "IncludeRoles": [ "Lab_Wolf*" ]
+}

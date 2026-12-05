@@ -1,0 +1,45 @@
+{
+  "Type": "Component",
+  "Class": "Instruction",
+  "Parameters": {
+    "_ImportStates": [ "OnAnswered" ],
+    "CallMessage": {
+      "Value": "Lab_PackCall",
+      "Description": "Message to answer"
+    },
+    "CallRange": {
+      "Value": 48,
+      "Description": "How far away a call is still answered"
+    },
+    "AnswerDelayRange": {
+      "Value": [ 0.3, 1.5 ],
+      "Description": "Pause before answering, so a pack answers one after another instead of in unison"
+    },
+    "AnswerAnimation": {
+      "Value": "Howl",
+      "Description": "Status animation played when answering"
+    },
+    "PositionSlot": {
+      "Value": "SteppedBlock",
+      "Description": "Position slot that receives where the target was; OnAnswered should go there"
+    }
+  },
+  "Content": {
+    "$Comment": "NPC AI lab: hear a packmate's call, answer it with a howl a moment later, remember where the target is and head there.",
+    "Sensor": {
+      "Type": "Beacon",
+      "Message": { "Compute": "CallMessage" },
+      "Range": { "Compute": "CallRange" },
+      "TargetSlot": "LockedTarget"
+    },
+    "ActionsBlocking": true,
+    "Actions": [
+      { "Type": "StorePosition", "Slot": { "Compute": "PositionSlot" } },
+      { "Type": "Timeout", "Delay": { "Compute": "AnswerDelayRange" } },
+      { "Type": "PlayAnimation", "Slot": "Status", "Animation": { "Compute": "AnswerAnimation" } },
+      { "Type": "Timeout", "Delay": [ 1.2, 1.2 ] },
+      { "Type": "PlayAnimation", "Slot": "Status" },
+      { "Type": "ParentState", "State": "OnAnswered" }
+    ]
+  }
+}
