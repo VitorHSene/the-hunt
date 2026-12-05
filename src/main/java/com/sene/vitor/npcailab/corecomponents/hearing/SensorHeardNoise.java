@@ -29,6 +29,7 @@ public class SensorHeardNoise extends SensorBase {
     @Override
     public boolean matches(@Nonnull Ref<EntityStore> ref, @Nonnull ExecutionSupport executionSupport, double dt,
                            @Nonnull Store<EntityStore> store) {
+        NoiseMemory.listen(ref);
         if (!super.matches(ref, executionSupport, dt, store)) {
             positionProvider.clear();
             return false;

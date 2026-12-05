@@ -55,7 +55,7 @@ public final class Hearing {
 
         Set<Ref<EntityStore>> told = new HashSet<>();
         for (Ref<EntityStore> listener : nearby) {
-            if (!listener.isValid() || listener.equals(noise.source()) || told.contains(listener)) continue;
+            if (!listener.isValid() || listener.equals(noise.source()) || told.contains(listener) || !NoiseMemory.isListening(listener)) continue;
             NPCEntity npc = store.getComponent(listener, NPCEntity.getComponentType());
             if (npc == null) continue;
             TransformComponent transform = store.getComponent(listener, TransformComponent.getComponentType());
@@ -92,7 +92,7 @@ public final class Hearing {
                 .getSpatialStructure().collect(at, config.packShareRange, near);
         int count = 0;
         for (Ref<EntityStore> mate : near) {
-            if (mate.equals(listener) || mate.equals(noise.source()) || !mate.isValid() || !told.add(mate)) continue;
+            if (mate.equals(listener) || mate.equals(noise.source()) || !mate.isValid() || !NoiseMemory.isListening(mate) || !told.add(mate)) continue;
             NPCEntity other = store.getComponent(mate, NPCEntity.getComponentType());
             if (other == null || !other.getRoleName().equals(npc.getRoleName())) continue;
             NoiseMemory.remember(mate, new NoiseMemory.Heard(estimate(noise.position(), shared),

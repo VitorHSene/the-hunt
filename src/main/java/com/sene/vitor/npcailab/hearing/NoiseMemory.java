@@ -5,6 +5,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import org.joml.Vector3d;
 
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class NoiseMemory {
@@ -17,7 +18,18 @@ public final class NoiseMemory {
 
     private static final Map<Ref<EntityStore>, Heard> HEARD = new ConcurrentHashMap<>();
 
+    private static final Set<Ref<EntityStore>> LISTENERS = ConcurrentHashMap.newKeySet();
+
     private NoiseMemory() {}
+
+    public static void listen(Ref<EntityStore> npc) {
+        if (LISTENERS.size() > 512) LISTENERS.removeIf(r -> !r.isValid());
+        LISTENERS.add(npc);
+    }
+
+    public static boolean isListening(Ref<EntityStore> npc) {
+        return LISTENERS.contains(npc);
+    }
 
     static void remember(Ref<EntityStore> listener, Heard heard, double forgetSeconds) {
         long now = heard.heardAtMillis();

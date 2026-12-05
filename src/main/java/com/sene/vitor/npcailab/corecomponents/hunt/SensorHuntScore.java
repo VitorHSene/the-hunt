@@ -28,11 +28,14 @@ import javax.annotation.Nonnull;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 
 public class SensorHuntScore extends SensorBase {
 
     private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
+    private static final Map<Ref<EntityStore>, Long> LAST_LOG = new ConcurrentHashMap<>();
 
     private final int targetSlot;
     private final double minScore, maxScore, packRange, allyRange;
@@ -47,7 +50,6 @@ public class SensorHuntScore extends SensorBase {
     private double lastDistance = -1;
     private long flankStartMillis, lastMatchMillis;
     private boolean flankDone;
-    private long lastLogMillis;
 
     public SensorHuntScore(@Nonnull BuilderSensorHuntScore builder, @Nonnull BuilderSupport support) {
         super(builder);
@@ -98,14 +100,9 @@ public class SensorHuntScore extends SensorBase {
             case "Toward" -> seesMe;
             default -> true;
         };
-        boolean matched = facingOk && score >= minScore && score <= maxScore;
+        boolean matched = facingOk && score >= minScore && score <= maxScore && mates.size() >= minPackmates;
 
-        if (debug && matched && System.currentTimeMillis() - lastLogMillis > 1000) {
-            lastLogMillis = System.currentTimeMillis();
-            NPCEntity npc = store.getComponent(ref, NPCEntity.getComponentType());
-            LOGGER.at(Level.INFO).log("[NpcAiLab] hunt: %s score %.2f in [%.2f, %.2f] (%s)",
-                    npc == null ? "?" : npc.getRoleName(), score, minScore, maxScore, factors.describe());
-        }
+        if (debug) logRating(ref, store, score, mates.size(), factors);
         if (!matched) return clear();
         if (approach.equals("Flank")) {
             Vector3d slot = flankSlot(ref, me, it, mates, store);
@@ -115,6 +112,17 @@ public class SensorHuntScore extends SensorBase {
         }
         positionProvider.setTarget(new Vector3d(it));
         return true;
+    }
+
+    private static void logRating(Ref<EntityStore> ref, Store<EntityStore> store, double score, int mates, HuntScore factors) {
+        long now = System.currentTimeMillis();
+        Long last = LAST_LOG.get(ref);
+        if (last != null && now - last < 1000) return;
+        if (LAST_LOG.size() > 256) LAST_LOG.keySet().removeIf(r -> !r.isValid());
+        LAST_LOG.put(ref, now);
+        NPCEntity npc = store.getComponent(ref, NPCEntity.getComponentType());
+        LOGGER.at(Level.INFO).log("[NpcAiLab] hunt: %s rates its target %.2f with %d packmate(s) (%s)",
+                npc == null ? "?" : npc.getRoleName(), score, mates, factors.describe());
     }
 
     private boolean clear() {
@@ -165,7 +173,7 @@ public class SensorHuntScore extends SensorBase {
             flankDone = false;
         }
         lastMatchMillis = now;
-        if (flankDone || mates.size() < minPackmates) return null;
+        if (flankDone) return null;
         if (now - flankStartMillis > flankTime * 1000) {
             flankDone = true;
             return null;

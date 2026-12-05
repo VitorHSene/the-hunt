@@ -85,7 +85,7 @@ public class BuilderSensorHuntScore extends BuilderSensorBase {
         getDouble(data, "WeightStandsGround", wStandsGround, 1, DoubleSingleValidator.greaterEqual0(), s, "Target faces this NPC and holds still (counts against)", null);
         getString(data, "TargetFacing", targetFacing, "Any", StringNotEmptyValidator.get(), s, "Any, Away (target not looking at this NPC) or Toward", null);
         getString(data, "Approach", approach, "Direct", StringNotEmptyValidator.get(), s, "Direct: provides the target position. Flank: provides this NPC's place on a circle around the target, shared out among packmates", null);
-        getDouble(data, "MinPackmates", minPackmates, 1, DoubleSingleValidator.greaterEqual0(), s, "Flank only: packmates needed to surround instead of matching", null);
+        getDouble(data, "MinPackmates", minPackmates, 0, DoubleSingleValidator.greaterEqual0(), s, "Packmates (same role, within PackRange) needed to match", null);
         getDouble(data, "SlotRadius", slotRadius, 5, DoubleSingleValidator.greater0(), s, "Flank only: radius of the circle around the target", null);
         getDouble(data, "FlankTime", flankTime, 5, DoubleSingleValidator.greater0(), s, "Flank only: seconds to get into place before giving up on it", null);
         getBoolean(data, "Debug", debug, false, s, "Log the rating and its factors once a second while matching", null);

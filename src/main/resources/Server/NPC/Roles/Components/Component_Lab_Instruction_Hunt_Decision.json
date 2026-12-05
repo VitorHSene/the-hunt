@@ -41,7 +41,7 @@
     },
     "HoldTimeRange": {
       "Value": [ 8, 12 ],
-      "Description": "Seconds it waits unsure before giving up"
+      "Description": "Seconds it circles unsure: with packmates it then attacks, alone it gives up"
     },
     "WeightFacingAway": { "Value": 2, "Description": "Target is not looking at this NPC" },
     "WeightHurt": { "Value": 1, "Description": "Target is missing health" },
@@ -121,9 +121,23 @@
         ]
       },
       {
-        "$Comment": "Unsure: keep a wary distance and wait for a better moment or the pack; give up if nothing changes.",
-        "Sensor": { "Type": "Target", "TargetSlot": "LockedTarget" },
-        "BodyMotion": { "Type": "MaintainDistance", "DesiredDistanceRange": { "Compute": "HoldDistanceRange" } },
+        "$Comment": "Unsure, with packmates: circle the target to test it, then commit together.",
+        "Sensor": { "Type": "HuntScore", "MinPackmates": { "Compute": "MinPackmatesToFlank" }, "WeightFacingAway": { "Compute": "WeightFacingAway" }, "WeightHurt": { "Compute": "WeightHurt" }, "WeightPack": { "Compute": "WeightPack" }, "WeightAlone": { "Compute": "WeightAlone" }, "WeightFleeing": { "Compute": "WeightFleeing" }, "WeightStandsGround": { "Compute": "WeightStandsGround" }, "Debug": { "Compute": "Debug" } },
+        "BodyMotion": {
+          "Type": "MaintainDistance", "DesiredDistanceRange": { "Compute": "HoldDistanceRange" },
+          "StrafingDurationRange": [ 1.5, 3 ], "StrafingFrequencyRange": [ 0.5, 1.5 ], "RelativeForwardsSpeed": 0.7
+        },
+        "Actions": [
+          { "Type": "Timeout", "Delay": { "Compute": "HoldTimeRange" }, "Action": { "Type": "ParentState", "State": "OnAttack" } }
+        ]
+      },
+      {
+        "$Comment": "Unsure and alone: circle at a wary distance; give up if nothing changes.",
+        "Sensor": { "Type": "HuntScore", "WeightFacingAway": { "Compute": "WeightFacingAway" }, "WeightHurt": { "Compute": "WeightHurt" }, "WeightPack": { "Compute": "WeightPack" }, "WeightAlone": { "Compute": "WeightAlone" }, "WeightFleeing": { "Compute": "WeightFleeing" }, "WeightStandsGround": { "Compute": "WeightStandsGround" }, "Debug": { "Compute": "Debug" } },
+        "BodyMotion": {
+          "Type": "MaintainDistance", "DesiredDistanceRange": { "Compute": "HoldDistanceRange" },
+          "StrafingDurationRange": [ 1.5, 3 ], "StrafingFrequencyRange": [ 0.5, 1.5 ], "RelativeForwardsSpeed": 0.7
+        },
         "Actions": [
           { "Type": "Timeout", "Delay": { "Compute": "HoldTimeRange" }, "Action": { "Type": "ParentState", "State": "OnGiveUp" } }
         ]
