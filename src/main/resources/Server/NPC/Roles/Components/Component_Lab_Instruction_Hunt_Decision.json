@@ -1,0 +1,103 @@
+{
+  "Type": "Component",
+  "Class": "Instruction",
+  "Parameters": {
+    "_ImportStates": [ "OnAttack", "OnGiveUp" ],
+    "AttackScore": {
+      "Value": 0.45,
+      "Description": "Hunt rating (0..1) at or above which the NPC commits to the attack"
+    },
+    "GiveUpScore": {
+      "Value": 0.15,
+      "Description": "Hunt rating at or below which the NPC gives up and leaves"
+    },
+    "StrikeDistance": {
+      "Value": 4,
+      "Description": "A stalking NPC attacks once this close"
+    },
+    "StalkRelativeSpeed": {
+      "Value": 0.35,
+      "Description": "Speed while stalking a target that is not looking, relative to max speed (slow is silent)"
+    },
+    "HoldDistanceRange": {
+      "Value": [ 6, 10 ],
+      "Description": "Distance kept while the NPC is unsure, waiting for a better moment or for the pack"
+    },
+    "HoldTimeRange": {
+      "Value": [ 8, 12 ],
+      "Description": "Seconds it waits unsure before giving up"
+    },
+    "WeightFacingAway": { "Value": 2, "Description": "Target is not looking at this NPC" },
+    "WeightHurt": { "Value": 1, "Description": "Target is missing health" },
+    "WeightPack": { "Value": 1, "Description": "Packmates nearby (3 or more counts full)" },
+    "WeightAlone": { "Value": 0.5, "Description": "Target has no allies near it" },
+    "WeightFleeing": { "Value": 1, "Description": "Target is moving away" },
+    "WeightStandsGround": { "Value": 1, "Description": "Target faces this NPC and holds still (counts against)" },
+    "Debug": { "Value": false, "Description": "Log the rating and its factors" }
+  },
+  "Content": {
+    "$Comment": "NPC AI lab: rate the locked target as prey instead of always attacking. Stalk a target that is not looking, attack a good one, give up on a bad one, keep distance when unsure.",
+    "Instructions": [
+      {
+        "$Comment": "Stalked close enough: strike.",
+        "Sensor": {
+          "Type": "And",
+          "Sensors": [
+            {
+              "Type": "HuntScore", "MinScore": { "Compute": "AttackScore" }, "TargetFacing": "Away",
+              "WeightFacingAway": { "Compute": "WeightFacingAway" }, "WeightHurt": { "Compute": "WeightHurt" },
+              "WeightPack": { "Compute": "WeightPack" }, "WeightAlone": { "Compute": "WeightAlone" },
+              "WeightFleeing": { "Compute": "WeightFleeing" }, "WeightStandsGround": { "Compute": "WeightStandsGround" },
+              "Debug": { "Compute": "Debug" }
+            },
+            { "Type": "Target", "TargetSlot": "LockedTarget", "Range": { "Compute": "StrikeDistance" } }
+          ]
+        },
+        "Actions": [ { "Type": "ParentState", "State": "OnAttack" } ]
+      },
+      {
+        "$Comment": "Good chance and the target is not looking: creep up slowly and silently.",
+        "Sensor": {
+          "Type": "HuntScore", "MinScore": { "Compute": "AttackScore" }, "TargetFacing": "Away",
+          "WeightFacingAway": { "Compute": "WeightFacingAway" }, "WeightHurt": { "Compute": "WeightHurt" },
+          "WeightPack": { "Compute": "WeightPack" }, "WeightAlone": { "Compute": "WeightAlone" },
+          "WeightFleeing": { "Compute": "WeightFleeing" }, "WeightStandsGround": { "Compute": "WeightStandsGround" },
+          "Debug": { "Compute": "Debug" }
+        },
+        "BodyMotion": { "Type": "Seek", "SlowDownDistance": 2, "StopDistance": 1, "RelativeSpeed": { "Compute": "StalkRelativeSpeed" } }
+      },
+      {
+        "$Comment": "Good chance but seen: attack openly.",
+        "Sensor": {
+          "Type": "HuntScore", "MinScore": { "Compute": "AttackScore" },
+          "WeightFacingAway": { "Compute": "WeightFacingAway" }, "WeightHurt": { "Compute": "WeightHurt" },
+          "WeightPack": { "Compute": "WeightPack" }, "WeightAlone": { "Compute": "WeightAlone" },
+          "WeightFleeing": { "Compute": "WeightFleeing" }, "WeightStandsGround": { "Compute": "WeightStandsGround" },
+          "Debug": { "Compute": "Debug" }
+        },
+        "Actions": [ { "Type": "ParentState", "State": "OnAttack" } ]
+      },
+      {
+        "$Comment": "Bad chance (it faces us, alone, healthy): back off and leave.",
+        "Sensor": {
+          "Type": "HuntScore", "MaxScore": { "Compute": "GiveUpScore" },
+          "WeightFacingAway": { "Compute": "WeightFacingAway" }, "WeightHurt": { "Compute": "WeightHurt" },
+          "WeightPack": { "Compute": "WeightPack" }, "WeightAlone": { "Compute": "WeightAlone" },
+          "WeightFleeing": { "Compute": "WeightFleeing" }, "WeightStandsGround": { "Compute": "WeightStandsGround" },
+          "Debug": { "Compute": "Debug" }
+        },
+        "Actions": [
+          { "Type": "Timeout", "Delay": [ 1.5, 2 ], "Action": { "Type": "ParentState", "State": "OnGiveUp" } }
+        ]
+      },
+      {
+        "$Comment": "Unsure: keep a wary distance and wait for a better moment or the pack; give up if nothing changes.",
+        "Sensor": { "Type": "Target", "TargetSlot": "LockedTarget" },
+        "BodyMotion": { "Type": "MaintainDistance", "DesiredDistanceRange": { "Compute": "HoldDistanceRange" } },
+        "Actions": [
+          { "Type": "Timeout", "Delay": { "Compute": "HoldTimeRange" }, "Action": { "Type": "ParentState", "State": "OnGiveUp" } }
+        ]
+      }
+    ]
+  }
+}

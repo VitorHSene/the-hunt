@@ -1,6 +1,10 @@
 {
   "Type": "Abstract",
   "Parameters": {
+    "HuntDebug": {
+      "Value": true,
+      "Description": "Log the hunt rating and its factors. NPC AI lab."
+    },
     "MeatSmellRange": {
       "Value": 14,
       "Description": "How far this NPC smells meat lying on the ground, through walls. NPC AI lab."
@@ -809,42 +813,12 @@
               ]
             },
             {
-              "$Comment": "NPC AI lab: a noise this NPC heard sends it to investigate, through the same path as block step detection.",
-              "Sensor": {
-                "Type": "HeardNoise",
-                "MinVolume": { "Compute": "HeardNoiseMinVolume" }
-              },
-              "Actions": [
-                { "Type": "StorePosition", "Slot": "SteppedBlock" },
-                { "Type": "State", "State": "Alerted" }
-              ]
+              "Reference": "Component_Lab_Instruction_Investigate_Noise",
+              "Modify": { "_ExportStates": [ "Alerted" ], "MinVolume": { "Compute": "HeardNoiseMinVolume" } }
             },
             {
-              "$Comment": "NPC AI lab: meat at its feet: nose down, chew for a moment, then it is gone.",
-              "Sensor": { "Type": "DroppedItem", "Range": 1.6, "LineOfSight": false, "Items": [ "*meat*" ] },
-              "ActionsBlocking": true,
-              "Actions": [
-                { "Type": "PlayAnimation", "Slot": "Status", "Animation": "Track" },
-                { "Type": "PlaySound", "SoundEventId": "SFX_Consume_Bread" },
-                { "Type": "Timeout", "Delay": [ 1.2, 1.2 ] },
-                { "Type": "PickUpItem", "Range": 2, "StorageTarget": "Destroy", "Items": [ "*meat*" ] },
-                { "Type": "PlaySound", "SoundEventId": "SFX_Consume_Bread" },
-                { "Type": "PlayAnimation", "Slot": "Status" }
-              ]
-            },
-            {
-              "$Comment": "NPC AI lab: smelled meat on the ground: sniff the air once (keeps evaluating below).",
-              "Continue": true,
-              "Sensor": { "Type": "DroppedItem", "Once": true, "Range": { "Compute": "MeatSmellRange" }, "LineOfSight": false, "Items": [ "*meat*" ] },
-              "Actions": [
-                { "Type": "PlayAnimation", "Slot": "Status", "Animation": "SniffAir" },
-                { "Type": "PlaySound", "SoundEventId": "SFX_Fen_Stalker_Sniff" }
-              ]
-            },
-            {
-              "$Comment": "NPC AI lab: smell meat on the ground (no line of sight needed) and go to it.",
-              "Sensor": { "Type": "DroppedItem", "Range": { "Compute": "MeatSmellRange" }, "LineOfSight": false, "Items": [ "*meat*" ] },
-              "BodyMotion": { "Type": "Seek", "SlowDownDistance": 2, "StopDistance": 1 }
+              "Reference": "Component_Lab_Instruction_Eat_Dropped_Food",
+              "Modify": { "SmellRange": { "Compute": "MeatSmellRange" } }
             },
             {
               "$Comment": "Block step detection",
@@ -1465,6 +1439,10 @@
                   ]
                 }
               ]
+            },
+            {
+              "Reference": "Component_Lab_Instruction_Hunt_Decision",
+              "Modify": { "_ExportStates": [ "Combat.Message", "ReturnHome" ], "Debug": { "Compute": "HuntDebug" } }
             },
             {
               "Enabled": { "Compute": "!FleeIfNotThreatened" },

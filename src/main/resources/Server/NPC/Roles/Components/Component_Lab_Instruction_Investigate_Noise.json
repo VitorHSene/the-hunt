@@ -1,0 +1,26 @@
+{
+  "Type": "Component",
+  "Class": "Instruction",
+  "Parameters": {
+    "_ImportStates": [ "OnHeard" ],
+    "MinVolume": {
+      "Value": 0.15,
+      "Description": "Quietest heard noise (0..1, as it arrived) that triggers the reaction"
+    },
+    "PositionSlot": {
+      "Value": "SteppedBlock",
+      "Description": "Position slot that receives the estimated noise position"
+    }
+  },
+  "Content": {
+    "$Comment": "NPC AI lab: a noise this NPC heard is stored as a position and sends it to OnHeard.",
+    "Sensor": {
+      "Type": "HeardNoise",
+      "MinVolume": { "Compute": "MinVolume" }
+    },
+    "Actions": [
+      { "Type": "StorePosition", "Slot": { "Compute": "PositionSlot" } },
+      { "Type": "ParentState", "State": "OnHeard" }
+    ]
+  }
+}

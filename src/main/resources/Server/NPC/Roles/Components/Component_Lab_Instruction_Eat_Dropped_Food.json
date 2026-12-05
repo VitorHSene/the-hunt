@@ -1,0 +1,73 @@
+{
+  "Type": "Component",
+  "Class": "Instruction",
+  "Parameters": {
+    "SmellRange": {
+      "Value": 14,
+      "Description": "How far food on the ground is smelled, through walls"
+    },
+    "FoodItems": {
+      "Value": [ "*meat*" ],
+      "TypeHint": "String",
+      "Description": "Item globs this NPC eats"
+    },
+    "SniffAnimation": {
+      "Value": "Track",
+      "Description": "Status animation while nosing the ground and eating"
+    },
+    "SniffSound": {
+      "Value": "SFX_Fen_Stalker_Sniff",
+      "Description": "Played once when the food is first smelled"
+    },
+    "EatSound": {
+      "Value": "SFX_Consume_Bread",
+      "Description": "Played while eating"
+    },
+    "EatTime": {
+      "Value": 1.2,
+      "Description": "Seconds spent eating before the item is gone"
+    },
+    "LingerTimeRange": {
+      "Value": [ 2, 3 ],
+      "Description": "Seconds it keeps nosing the ground after the food is gone"
+    }
+  },
+  "Content": {
+    "$Comment": "NPC AI lab: smell food on the ground, go to it, eat it, keep nosing around a little, then stop.",
+    "Instructions": [
+      {
+        "Sensor": { "Type": "DroppedItem", "Range": 1.6, "LineOfSight": false, "Items": { "Compute": "FoodItems" } },
+        "ActionsBlocking": true,
+        "Actions": [
+          { "Type": "PlayAnimation", "Slot": "Status", "Animation": { "Compute": "SniffAnimation" } },
+          { "Type": "SetFlag", "Name": "SniffingGround", "SetTo": true },
+          { "Type": "PlaySound", "SoundEventId": { "Compute": "EatSound" } },
+          { "Type": "Timeout", "Delay": { "Compute": "makeRange(EatTime)" } },
+          { "Type": "PickUpItem", "Range": 2, "StorageTarget": "Destroy", "Items": { "Compute": "FoodItems" } }
+        ]
+      },
+      {
+        "Continue": true,
+        "Sensor": { "Type": "DroppedItem", "Once": true, "Range": { "Compute": "SmellRange" }, "LineOfSight": false, "Items": { "Compute": "FoodItems" } },
+        "Actions": [
+          { "Type": "PlayAnimation", "Slot": "Status", "Animation": { "Compute": "SniffAnimation" } },
+          { "Type": "SetFlag", "Name": "SniffingGround", "SetTo": true },
+          { "Type": "PlaySound", "SoundEventId": { "Compute": "SniffSound" } }
+        ]
+      },
+      {
+        "Sensor": { "Type": "DroppedItem", "Range": { "Compute": "SmellRange" }, "LineOfSight": false, "Items": { "Compute": "FoodItems" } },
+        "BodyMotion": { "Type": "Seek", "SlowDownDistance": 2, "StopDistance": 1 }
+      },
+      {
+        "Sensor": { "Type": "Flag", "Name": "SniffingGround" },
+        "ActionsBlocking": true,
+        "Actions": [
+          { "Type": "Timeout", "Delay": { "Compute": "LingerTimeRange" } },
+          { "Type": "PlayAnimation", "Slot": "Status" },
+          { "Type": "SetFlag", "Name": "SniffingGround", "SetTo": false }
+        ]
+      }
+    ]
+  }
+}

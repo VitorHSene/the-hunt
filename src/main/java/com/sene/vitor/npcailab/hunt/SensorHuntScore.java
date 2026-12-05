@@ -1,0 +1,152 @@
+package com.sene.vitor.npcailab.hunt;
+
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.logger.HytaleLogger;
+import com.hypixel.hytale.protocol.MovementStates;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
+import com.hypixel.hytale.server.core.modules.entity.EntityModule;
+import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
+import com.hypixel.hytale.server.core.modules.entitystats.EntityStatValue;
+import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hypixel.hytale.server.npc.asset.builder.BuilderSupport;
+import com.hypixel.hytale.server.npc.corecomponents.SensorBase;
+import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.instructions.ExecutionSupport;
+import com.hypixel.hytale.server.npc.sensorinfo.InfoProvider;
+import com.hypixel.hytale.server.npc.sensorinfo.PositionProvider;
+import com.hypixel.hytale.server.npc.util.NPCPhysicsMath;
+import org.joml.Vector3d;
+
+import javax.annotation.Nonnull;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.logging.Level;
+
+public class SensorHuntScore extends SensorBase {
+
+    private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
+
+    private final int targetSlot;
+    private final double minScore, maxScore, packRange, allyRange;
+    private final float targetViewAngle;
+    private final HuntScore.Weights weights;
+    private final boolean debug;
+    private final String targetFacing;
+    private final PositionProvider positionProvider = new PositionProvider();
+    private double lastDistance = -1;
+    private long lastLogMillis;
+
+    public SensorHuntScore(@Nonnull BuilderSensorHuntScore builder, @Nonnull BuilderSupport support) {
+        super(builder);
+        this.targetSlot = builder.getTargetSlot(support);
+        this.minScore = builder.getMinScore(support);
+        this.maxScore = builder.getMaxScore(support);
+        this.packRange = builder.getPackRange(support);
+        this.allyRange = builder.getAllyRange(support);
+        this.targetViewAngle = (float) Math.toRadians(builder.getTargetViewAngle(support));
+        this.weights = builder.getWeights(support);
+        this.debug = builder.isDebug(support);
+        this.targetFacing = builder.getTargetFacing(support);
+    }
+
+    @Override
+    public boolean matches(@Nonnull Ref<EntityStore> ref, @Nonnull ExecutionSupport executionSupport, double dt,
+                           @Nonnull Store<EntityStore> store) {
+        if (!super.matches(ref, executionSupport, dt, store)) return clear();
+        Ref<EntityStore> target = executionSupport.getMarkedEntitySupport().getMarkedEntityRef(targetSlot);
+        if (target == null || !target.isValid()) return clear();
+        TransformComponent self = store.getComponent(ref, TransformComponent.getComponentType());
+        TransformComponent prey = store.getComponent(target, TransformComponent.getComponentType());
+        if (self == null || prey == null) return clear();
+
+        Vector3d me = self.getPosition();
+        Vector3d it = prey.getPosition();
+        boolean seesMe = targetSeesMe(target, it, me, store);
+        boolean idle = isIdle(target, store);
+        double distance = me.distance(it);
+        boolean fleeing = lastDistance >= 0 && distance > lastDistance + 0.02 && !idle;
+        lastDistance = distance;
+
+        HuntScore factors = new HuntScore(
+                seesMe ? 0 : 1,
+                hurt(target, store),
+                Math.min(1, packmates(ref, me, store) / 3.0),
+                alliesNear(target, it, store) == 0 ? 1 : 0,
+                fleeing ? 1 : 0,
+                seesMe && idle ? 1 : 0);
+        double score = factors.score(weights);
+        boolean facingOk = switch (targetFacing) {
+            case "Away" -> !seesMe;
+            case "Toward" -> seesMe;
+            default -> true;
+        };
+        boolean matched = facingOk && score >= minScore && score <= maxScore;
+
+        if (debug && matched && System.currentTimeMillis() - lastLogMillis > 1000) {
+            lastLogMillis = System.currentTimeMillis();
+            NPCEntity npc = store.getComponent(ref, NPCEntity.getComponentType());
+            LOGGER.at(Level.INFO).log("[NpcAiLab] hunt: %s score %.2f in [%.2f, %.2f] (%s)",
+                    npc == null ? "?" : npc.getRoleName(), score, minScore, maxScore, factors.describe());
+        }
+        if (!matched) return clear();
+        positionProvider.setTarget(new Vector3d(it));
+        return true;
+    }
+
+    private boolean clear() {
+        positionProvider.clear();
+        return false;
+    }
+
+    private boolean targetSeesMe(Ref<EntityStore> target, Vector3d it, Vector3d me, Store<EntityStore> store) {
+        HeadRotation head = store.getComponent(target, HeadRotation.getComponentType());
+        if (head == null) return true;
+        return NPCPhysicsMath.inViewSector(it.x, it.z, head.getRotation().yaw(), targetViewAngle, me.x, me.z);
+    }
+
+    private static boolean isIdle(Ref<EntityStore> target, Store<EntityStore> store) {
+        MovementStatesComponent movement = store.getComponent(target, MovementStatesComponent.getComponentType());
+        if (movement == null) return false;
+        MovementStates s = movement.getMovementStates();
+        return s.idle || s.horizontalIdle;
+    }
+
+    private static double hurt(Ref<EntityStore> target, Store<EntityStore> store) {
+        EntityStatMap stats = store.getComponent(target, EntityStatMap.getComponentType());
+        if (stats == null) return 0;
+        EntityStatValue health = stats.get(DefaultEntityStatTypes.getHealth());
+        if (health == null || health.getMax() <= 0) return 0;
+        return 1 - Math.max(0, Math.min(1, health.get() / health.getMax()));
+    }
+
+    private int packmates(Ref<EntityStore> self, Vector3d me, Store<EntityStore> store) {
+        NPCEntity selfNpc = store.getComponent(self, NPCEntity.getComponentType());
+        if (selfNpc == null) return 0;
+        List<Ref<EntityStore>> near = new ArrayList<>();
+        store.getResource(EntityModule.get().getEntitySpatialResourceType()).getSpatialStructure().collect(me, packRange, near);
+        int count = 0;
+        for (Ref<EntityStore> other : near) {
+            if (other.equals(self) || !other.isValid()) continue;
+            NPCEntity npc = store.getComponent(other, NPCEntity.getComponentType());
+            if (npc != null && selfNpc.getRoleName().equals(npc.getRoleName())) count++;
+        }
+        return count;
+    }
+
+    private int alliesNear(Ref<EntityStore> target, Vector3d it, Store<EntityStore> store) {
+        List<Ref<EntityStore>> near = new ArrayList<>();
+        store.getResource(EntityModule.get().getPlayerSpatialResourceType()).getSpatialStructure().collect(it, allyRange, near);
+        int count = 0;
+        for (Ref<EntityStore> other : near) if (!other.equals(target) && other.isValid()) count++;
+        return count;
+    }
+
+    @Override
+    public InfoProvider getSensorInfo() {
+        return positionProvider;
+    }
+}
