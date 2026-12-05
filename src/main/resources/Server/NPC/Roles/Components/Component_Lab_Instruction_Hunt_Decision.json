@@ -72,6 +72,7 @@
         "ActionsBlocking": true,
         "Actions": [
           { "Type": "Timeout", "Delay": { "Compute": "makeRange(ThreatenHoldTime)" } },
+          { "Type": "PlayAnimation", "Slot": "Status" },
           { "Type": "SetFlag", "Name": "LabThreatening", "SetTo": false }
         ]
       },
