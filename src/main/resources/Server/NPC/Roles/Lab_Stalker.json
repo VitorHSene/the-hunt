@@ -1,0 +1,59 @@
+{
+  "Type": "Variant",
+  "Reference": "Template_Predator",
+  "Parameters": {
+    "Appearance": {
+      "Value": "Shrouded_Figure",
+      "Description": "Model to be used."
+    },
+    "DropList": {
+      "Value": "Drop_Wolf_Black",
+      "Description": "Drop Items."
+    },
+    "MaxHealth": {
+      "Value": 200,
+      "Description": "Max health for the NPC"
+    },
+    "FlockArray": {
+      "Value": [ "Lab_Stalker" ],
+      "Description": "The NPC's flock array"
+    },
+    "HardLeashDistance": {
+      "Value": 120,
+      "Description": "An absolute maximum from the the leash position the NPC can go before turning back."
+    },
+    "CombatTurnAttackWeight": {
+      "Value": 30,
+      "Description": "The number of NPCs that can simultaneously attack a target."
+    },
+    "NameTranslationKey": {
+      "Value": "server.npcRoles.Lab_Stalker.name",
+      "Description": "Translation key for NPC name display"
+    }
+  },
+  "Modify": {
+    "Appearance": { "Compute": "Appearance" },
+    "FlockArray": { "Compute": "FlockArray" },
+    "AttitudeGroup": "PredatorsBig",
+    "DropList": { "Compute": "DropList" },
+    "MaxHealth": 200,
+    "MaxSpeed": 9,
+    "WanderRadius": 20,
+    "ViewRange": 24,
+    "HearingRange": 20,
+    "AbsoluteDetectionRange": 3,
+    "AlertedRange": 32,
+    "AlertedTime": [ 3, 3 ],
+    "FleeIfNotThreatened": false,
+    "HardLeashDistance": { "Compute": "HardLeashDistance" },
+    "LeashDistance": 60,
+    "CombatBehaviorDistance": 4,
+    "CombatStrafeWeight": 0,
+    "CombatBackOffAfterAttack": false,
+    "CombatTurns": true,
+    "CombatTurnAttackWeight": { "Compute": "CombatTurnAttackWeight" },
+    "Attack": "Root_NPC_Wolf_Attack",
+    "AttackDistance": 2.5,
+    "NameTranslationKey": { "Compute": "NameTranslationKey" }
+  }
+}

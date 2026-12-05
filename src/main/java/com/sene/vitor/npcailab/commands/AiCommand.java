@@ -1,4 +1,4 @@
-package com.sene.vitor.npcailab;
+package com.sene.vitor.npcailab.commands;
 
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;

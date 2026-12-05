@@ -9,5 +9,9 @@
     }
   ],
   "Main": "com.sene.vitor.npcailab.NpcAiLabPlugin",
-  "ServerVersion": "*"
+  "ServerVersion": "*",
+  "IncludesAssetPack": true,
+  "Dependencies": {
+    "Hytale:NPC": "*"
+  }
 }
