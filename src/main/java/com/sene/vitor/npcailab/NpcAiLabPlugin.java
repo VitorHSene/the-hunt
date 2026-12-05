@@ -10,6 +10,7 @@ import com.sene.vitor.npcailab.hearing.BreakNoiseSystem;
 import com.sene.vitor.npcailab.hearing.BuilderSensorHeardNoise;
 import com.sene.vitor.npcailab.hearing.Hearing;
 import com.sene.vitor.npcailab.hearing.HearingConfig;
+import com.sene.vitor.npcailab.hearing.MovementNoiseSystem;
 
 import java.nio.file.Path;
 import java.util.logging.Level;
@@ -25,6 +26,7 @@ public class NpcAiLabPlugin extends JavaPlugin {
         Path hearingConfig = getDataDirectory().resolve("hearing.properties");
         Hearing hearing = new Hearing(getLogger(), HearingConfig.load(hearingConfig));
         getEntityStoreRegistry().registerSystem(new BreakNoiseSystem(hearing));
+        getEntityStoreRegistry().registerSystem(new MovementNoiseSystem(hearing));
         NPCPlugin.get().registerCoreComponentType(BuilderSensorHeardNoise.TYPE, BuilderSensorHeardNoise::new);
 
         getCommandRegistry().registerCommand(new AiCommand());

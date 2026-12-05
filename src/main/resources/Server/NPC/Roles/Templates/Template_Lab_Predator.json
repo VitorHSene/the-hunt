@@ -820,15 +820,31 @@
               ]
             },
             {
-              "$Comment": "NPC AI lab: smell meat on the ground (no line of sight needed), go to it and eat it.",
-              "Sensor": {
-                "Type": "DroppedItem",
-                "Range": { "Compute": "MeatSmellRange" },
-                "LineOfSight": false,
-                "Items": [ "*meat*" ]
-              },
-              "BodyMotion": { "Type": "Seek", "SlowDownDistance": 2, "StopDistance": 1 },
-              "Actions": [ { "Type": "PickUpItem", "Range": 1.5, "StorageTarget": "Destroy", "Items": [ "*meat*" ] } ]
+              "$Comment": "NPC AI lab: meat at its feet: nose down, chew for a moment, then it is gone.",
+              "Sensor": { "Type": "DroppedItem", "Range": 1.6, "LineOfSight": false, "Items": [ "*meat*" ] },
+              "ActionsBlocking": true,
+              "Actions": [
+                { "Type": "PlayAnimation", "Slot": "Status", "Animation": "Track" },
+                { "Type": "PlaySound", "SoundEventId": "SFX_Consume_Bread" },
+                { "Type": "Timeout", "Delay": [ 1.2, 1.2 ] },
+                { "Type": "PickUpItem", "Range": 2, "StorageTarget": "Destroy", "Items": [ "*meat*" ] },
+                { "Type": "PlaySound", "SoundEventId": "SFX_Consume_Bread" },
+                { "Type": "PlayAnimation", "Slot": "Status" }
+              ]
+            },
+            {
+              "$Comment": "NPC AI lab: smelled meat on the ground: sniff the air once (keeps evaluating below).",
+              "Continue": true,
+              "Sensor": { "Type": "DroppedItem", "Once": true, "Range": { "Compute": "MeatSmellRange" }, "LineOfSight": false, "Items": [ "*meat*" ] },
+              "Actions": [
+                { "Type": "PlayAnimation", "Slot": "Status", "Animation": "SniffAir" },
+                { "Type": "PlaySound", "SoundEventId": "SFX_Fen_Stalker_Sniff" }
+              ]
+            },
+            {
+              "$Comment": "NPC AI lab: smell meat on the ground (no line of sight needed) and go to it.",
+              "Sensor": { "Type": "DroppedItem", "Range": { "Compute": "MeatSmellRange" }, "LineOfSight": false, "Items": [ "*meat*" ] },
+              "BodyMotion": { "Type": "Seek", "SlowDownDistance": 2, "StopDistance": 1 }
             },
             {
               "$Comment": "Block step detection",
