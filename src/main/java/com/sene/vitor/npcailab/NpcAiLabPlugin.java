@@ -3,8 +3,13 @@ package com.sene.vitor.npcailab;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.plugin.JavaPluginInit;
 import com.sene.vitor.npcailab.commands.AiCommand;
+import com.sene.vitor.npcailab.commands.AiHearingCommand;
 import com.sene.vitor.npcailab.commands.AiSpawnCommand;
+import com.sene.vitor.npcailab.hearing.BreakNoiseSystem;
+import com.sene.vitor.npcailab.hearing.Hearing;
+import com.sene.vitor.npcailab.hearing.HearingConfig;
 
+import java.nio.file.Path;
 import java.util.logging.Level;
 
 public class NpcAiLabPlugin extends JavaPlugin {
@@ -15,8 +20,13 @@ public class NpcAiLabPlugin extends JavaPlugin {
 
     @Override
     protected void setup() {
+        Path hearingConfig = getDataDirectory().resolve("hearing.properties");
+        Hearing hearing = new Hearing(getLogger(), HearingConfig.load(hearingConfig));
+        getEntityStoreRegistry().registerSystem(new BreakNoiseSystem(hearing));
+
         getCommandRegistry().registerCommand(new AiCommand());
         getCommandRegistry().registerCommand(new AiSpawnCommand());
-        getLogger().at(Level.INFO).log("[NpcAiLab] ready");
+        getCommandRegistry().registerCommand(new AiHearingCommand(hearing, hearingConfig));
+        getLogger().at(Level.INFO).log("[NpcAiLab] ready, hearing config at %s", hearingConfig);
     }
 }
