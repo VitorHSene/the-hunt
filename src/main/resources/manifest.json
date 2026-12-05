@@ -1,0 +1,13 @@
+{
+  "Group": "SeneLab",
+  "Name": "NpcAiLab",
+  "Version": "0.1.0",
+  "Description": "NPC AI lab: pathfinding, perception and decision making for Hytale creatures",
+  "Authors": [
+    {
+      "Name": "Vitor Hugo Sene"
+    }
+  ],
+  "Main": "com.sene.vitor.npcailab.NpcAiLabPlugin",
+  "ServerVersion": "*"
+}
