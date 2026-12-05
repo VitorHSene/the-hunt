@@ -31,7 +31,7 @@ Needs Java 25 and the Hytale launcher installed (it compiles against the launche
 Put the jar from `build/libs` in the server's `mods` folder.
 
 - `/ailab` - teleport to a flat world named `lab`
-- `/aispawn [role] [--group]` - spawn `Lab_Wolf` or another role, optionally with its pack
+- `/aispawn [role] [--group Pack_Small]` - spawn `Lab_Wolf` or another role, optionally with a flock
 - `/aisenses` - reload `senses.properties`
 
 With `debug=true` in `senses.properties`, every noise an NPC hears is logged as `hearing: ...`.
