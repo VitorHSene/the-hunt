@@ -41,7 +41,7 @@
     "MaxSpeed": 4,
     "WanderRadius": 15,
     "ViewRange": 40,
-    "HearingRange": 12,
+    "HearingRange": 0.1,
     "AbsoluteDetectionRange": 2,
     "AlertedRange": 48,
     "AlertedTime": [ 3, 3 ],
