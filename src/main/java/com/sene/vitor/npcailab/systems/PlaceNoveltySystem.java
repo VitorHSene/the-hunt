@@ -39,7 +39,11 @@ public final class PlaceNoveltySystem extends EntityEventSystem<EntityStore, Pla
         String blockId = item == null ? null : item.getBlockKey();
         if (blockId == null) blockId = item == null ? "" : item.getItemId();
         SensesConfig config = senses.config();
-        NoveltyMemory.add(store.getExternalData().getWorld().getName(), at.x, at.y, at.z, blockId,
-                SensesConfig.matchesAny(blockId, config.fearBlocks));
+        boolean fearful = SensesConfig.matchesAny(blockId, config.fearBlocks);
+        String world = store.getExternalData().getWorld().getName();
+        NoveltyMemory.add(world, at.x, at.y, at.z, blockId, fearful);
+        if (config.debug) {
+            senses.log("[NpcAiLab] novelty: placed %s at %d %d %d in %s (feared: %s)", blockId, at.x, at.y, at.z, world, fearful);
+        }
     }
 }

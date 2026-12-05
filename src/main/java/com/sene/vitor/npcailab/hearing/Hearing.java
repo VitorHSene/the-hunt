@@ -39,6 +39,10 @@ public final class Hearing {
         this.config = config;
     }
 
+    public void log(String format, Object... args) {
+        logger.at(Level.INFO).log("%s", String.format(format, args));
+    }
+
     public SensesConfig config() {
         return config;
     }

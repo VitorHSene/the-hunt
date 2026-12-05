@@ -6,6 +6,9 @@ import com.hypixel.hytale.server.core.modules.entity.component.TransformComponen
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.asset.builder.BuilderSupport;
 import com.hypixel.hytale.server.npc.corecomponents.SensorBase;
+import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.logger.HytaleLogger;
+import java.util.logging.Level;
 import com.hypixel.hytale.server.npc.instructions.ExecutionSupport;
 import com.hypixel.hytale.server.npc.sensorinfo.InfoProvider;
 import com.hypixel.hytale.server.npc.sensorinfo.PositionProvider;
@@ -17,9 +20,12 @@ import javax.annotation.Nonnull;
 
 public class SensorNovelThing extends SensorBase {
 
+    private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
+
     private final String phase;
     private final double range, circleTime, orbitRadius, angularStep, fearDistance, inspectTime, noveltySeconds;
     private final PositionProvider positionProvider = new PositionProvider();
+    private long lastTraceMillis;
 
     public SensorNovelThing(@Nonnull BuilderSensorNovelThing builder, @Nonnull BuilderSupport support) {
         super(builder);
@@ -54,6 +60,7 @@ public class SensorNovelThing extends SensorBase {
                 nearest = thing;
             }
         }
+        trace(ref, store, world, nearest, nearest == null ? -1 : best);
         if (nearest == null) return clear();
         Vector3d at = nearest.position();
         double away = Math.atan2(me.z - at.z, me.x - at.x);
@@ -81,6 +88,20 @@ public class SensorNovelThing extends SensorBase {
             }
         }
         return provide(new Vector3d(at));
+    }
+
+    private void trace(Ref<EntityStore> ref, Store<EntityStore> store, String world, NoveltyMemory.NovelThing nearest, double distance) {
+        long now = System.currentTimeMillis();
+        if (now - lastTraceMillis < 2000) return;
+        lastTraceMillis = now;
+        NPCEntity npc = store.getComponent(ref, NPCEntity.getComponentType());
+        String who = npc == null ? "?" : npc.getRoleName();
+        if (nearest == null) {
+            LOGGER.at(Level.INFO).log("[NpcAiLab] novelty: %s %s sees nothing (%d new in %s)", who, phase,
+                    NoveltyMemory.fresh(world, noveltySeconds).size(), world);
+        } else {
+            LOGGER.at(Level.INFO).log("[NpcAiLab] novelty: %s %s -> %s at %.1f blocks", who, phase, nearest.blockId(), distance);
+        }
     }
 
     private boolean provide(Vector3d position) {
