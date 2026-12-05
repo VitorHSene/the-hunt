@@ -1,4 +1,6 @@
-package com.sene.vitor.npcailab.hunt;
+package com.sene.vitor.npcailab.corecomponents.hunt;
+
+import com.sene.vitor.npcailab.corecomponents.hunt.builders.BuilderSensorHuntScore;
 
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;

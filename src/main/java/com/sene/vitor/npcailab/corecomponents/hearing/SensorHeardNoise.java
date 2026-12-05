@@ -1,4 +1,7 @@
-package com.sene.vitor.npcailab.hearing;
+package com.sene.vitor.npcailab.corecomponents.hearing;
+
+import com.sene.vitor.npcailab.corecomponents.hearing.builders.BuilderSensorHeardNoise;
+import com.sene.vitor.npcailab.hearing.NoiseMemory;
 
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;

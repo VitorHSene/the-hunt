@@ -1,4 +1,6 @@
-package com.sene.vitor.npcailab.hearing;
+package com.sene.vitor.npcailab.corecomponents.hearing.builders;
+
+import com.sene.vitor.npcailab.corecomponents.hearing.SensorHeardNoise;
 
 import com.google.gson.JsonElement;
 import com.hypixel.hytale.server.npc.asset.builder.Builder;
@@ -55,11 +57,11 @@ public class BuilderSensorHeardNoise extends BuilderSensorBase {
         return this;
     }
 
-    double getMinVolume(@Nonnull BuilderSupport support) {
+    public double getMinVolume(@Nonnull BuilderSupport support) {
         return minVolume.get(support.getExecutionContext());
     }
 
-    double getMaxAge(@Nonnull BuilderSupport support) {
+    public double getMaxAge(@Nonnull BuilderSupport support) {
         return maxAge.get(support.getExecutionContext());
     }
 }

@@ -1,4 +1,8 @@
-package com.sene.vitor.npcailab.hearing;
+package com.sene.vitor.npcailab.systems;
+
+import com.sene.vitor.npcailab.hearing.Hearing;
+import com.sene.vitor.npcailab.hearing.HearingConfig;
+import com.sene.vitor.npcailab.hearing.Noise;
 
 import com.hypixel.hytale.component.ArchetypeChunk;
 import com.hypixel.hytale.component.CommandBuffer;

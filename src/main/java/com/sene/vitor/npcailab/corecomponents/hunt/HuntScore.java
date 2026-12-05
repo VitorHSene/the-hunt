@@ -1,4 +1,4 @@
-package com.sene.vitor.npcailab.hunt;
+package com.sene.vitor.npcailab.corecomponents.hunt;
 
 public record HuntScore(double facingAway, double hurt, double packSupport, double alone, double fleeing, double standsGround) {
 

@@ -1,4 +1,7 @@
-package com.sene.vitor.npcailab.hunt;
+package com.sene.vitor.npcailab.corecomponents.hunt.builders;
+
+import com.sene.vitor.npcailab.corecomponents.hunt.HuntScore;
+import com.sene.vitor.npcailab.corecomponents.hunt.SensorHuntScore;
 
 import com.google.gson.JsonElement;
 import com.hypixel.hytale.server.npc.asset.builder.Builder;
@@ -82,19 +85,19 @@ public class BuilderSensorHuntScore extends BuilderSensorBase {
         return this;
     }
 
-    int getTargetSlot(@Nonnull BuilderSupport support) {
+    public int getTargetSlot(@Nonnull BuilderSupport support) {
         return support.getTargetSlot(targetSlot.get(support.getExecutionContext()));
     }
 
-    double getMinScore(@Nonnull BuilderSupport support) { return minScore.get(support.getExecutionContext()); }
-    double getMaxScore(@Nonnull BuilderSupport support) { return maxScore.get(support.getExecutionContext()); }
-    double getPackRange(@Nonnull BuilderSupport support) { return packRange.get(support.getExecutionContext()); }
-    double getAllyRange(@Nonnull BuilderSupport support) { return allyRange.get(support.getExecutionContext()); }
-    double getTargetViewAngle(@Nonnull BuilderSupport support) { return targetViewAngle.get(support.getExecutionContext()); }
-    boolean isDebug(@Nonnull BuilderSupport support) { return debug.get(support.getExecutionContext()); }
-    String getTargetFacing(@Nonnull BuilderSupport support) { return targetFacing.get(support.getExecutionContext()); }
+    public double getMinScore(@Nonnull BuilderSupport support) { return minScore.get(support.getExecutionContext()); }
+    public double getMaxScore(@Nonnull BuilderSupport support) { return maxScore.get(support.getExecutionContext()); }
+    public double getPackRange(@Nonnull BuilderSupport support) { return packRange.get(support.getExecutionContext()); }
+    public double getAllyRange(@Nonnull BuilderSupport support) { return allyRange.get(support.getExecutionContext()); }
+    public double getTargetViewAngle(@Nonnull BuilderSupport support) { return targetViewAngle.get(support.getExecutionContext()); }
+    public boolean isDebug(@Nonnull BuilderSupport support) { return debug.get(support.getExecutionContext()); }
+    public String getTargetFacing(@Nonnull BuilderSupport support) { return targetFacing.get(support.getExecutionContext()); }
 
-    HuntScore.Weights getWeights(@Nonnull BuilderSupport support) {
+    public HuntScore.Weights getWeights(@Nonnull BuilderSupport support) {
         var c = support.getExecutionContext();
         return new HuntScore.Weights(wFacingAway.get(c), wHurt.get(c), wPack.get(c), wAlone.get(c), wFleeing.get(c), wStandsGround.get(c));
     }

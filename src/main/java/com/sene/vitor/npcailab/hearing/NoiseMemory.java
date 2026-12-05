@@ -25,7 +25,7 @@ public final class NoiseMemory {
                 old.ageSeconds(now) > forgetSeconds || fresh.volume() >= old.volume() ? fresh : old);
     }
 
-    static Heard take(Ref<EntityStore> listener, double minVolume, double maxAgeSeconds) {
+    public static Heard take(Ref<EntityStore> listener, double minVolume, double maxAgeSeconds) {
         if (!listener.isValid()) {
             HEARD.remove(listener);
             return null;
