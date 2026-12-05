@@ -20,6 +20,8 @@ public class AiSpawnCommand extends AbstractPlayerCommand {
 
     private final OptionalArg<String> roleArg =
             withOptionalArg("role", "Role to spawn (default Lab_Wolf)", ArgTypes.STRING);
+    private final OptionalArg<String> groupArg =
+            withOptionalArg("group", "Flock to spawn with it: Pack_Small, Group_Small, Group_Medium, Group_Large", ArgTypes.STRING);
 
     public AiSpawnCommand() {
         super("aispawn", "Spawns a test NPC in front of you");
@@ -34,12 +36,13 @@ public class AiSpawnCommand extends AbstractPlayerCommand {
         Vector3d spawnPos = new Vector3d(pos.x + 3, pos.y, pos.z);
 
         String role = ctx.provided(roleArg) ? roleArg.get(ctx) : "Lab_Wolf";
-        var result = NPCPlugin.get().spawnNPC(store, role, null, spawnPos, new Rotation3f(0f, 0f, 0f));
+        String group = ctx.provided(groupArg) ? groupArg.get(ctx) : null;
+        var result = NPCPlugin.get().spawnNPC(store, role, group, spawnPos, new Rotation3f(0f, 0f, 0f));
 
         if (result == null) {
             playerRef.sendMessage(Message.raw("Failed to spawn " + role));
             return;
         }
-        playerRef.sendMessage(Message.raw("Spawned " + role));
+        playerRef.sendMessage(Message.raw("Spawned " + role + (group == null ? "" : " with flock " + group)));
     }
 }
