@@ -1,43 +1,41 @@
 # The Hunt
 
-A Hytale server mod that extends Hytale's NPC framework from the outside: new sensors registered as core components, and reusable Role Components that any Role can reference. The test subjects are a wolf pack and a stalker.
+Experiments on top of Hytale's NPC framework, done as a regular server mod. Adds new sensors and Role Components, tested on a wolf pack and a stalker NPC.
 
-The aim is NPCs that react to what happens around them instead of to a presence radius, starting with sound.
+## Sensors
 
-## What is in it
+- `HeardNoise` - last noise the NPC heard, with an estimated position and how loud it was
+- `ScentTrail` - follows the trail a player carrying meat leaves behind
+- `HuntScore` - rates the current target (facing away, hurt, alone, pack nearby) to pick attack, ambush or give up
+- `NovelThing` - something new in the area, like a placed block or a campfire
+- `RestSpot` - picks where to lie down (shade, near the pack, away from threats)
 
-**Sensors** (Java, registered with `registerCoreComponentType`, used as `"Type": "<name>"` in a Role):
+## Hearing
 
-| Sensor | What it gives the Role |
-|---|---|
-| `HeardNoise` | The last noise this NPC heard: estimated position, uncertainty radius, volume, age |
-| `ScentTrail` | A decaying trail left by a player carrying meat, followed without line of sight |
-| `HuntScore` | A utility score for the locked target: facing away, hurt, isolated, packmates nearby |
-| `NovelThing` | Something new in the territory (a placed block, a campfire) to be wary of |
-| `RestSpot` | The best place to lie down: cover above, shelter, near the pack, away from threats |
+The built-in hearing is a radius that goes through walls and locks onto the target, so an NPC that hears you also knows exactly where you are. Here footsteps, jumps, landings and block breaks create noises instead. Walls muffle them based on the block material, and the position the NPC gets is less precise the quieter the sound was. Crouching is silent. Notes in [docs/hearing.md](docs/hearing.md).
 
-**Hearing.** Hytale's own hearing is a radius that goes through walls and locks onto the target, so hearing means knowing exactly where you are. Here, gameplay events (footsteps derived from the movement state, jumps, landings, block breaks) become noises. Each listener nearby gets the volume after distance falloff and wall occlusion, using each block's material along the line between them, plus a position that gets less precise with distance and muffling. Crouching is silent, sprinting carries far, and a wolf that hears something passes it to its pack. Design notes: [`docs/hearing.md`](docs/hearing.md).
+## Roles
 
-**Role Components** (JSON, `src/main/resources/Server/NPC/Roles/Components`): investigate a noise, follow a scent, the hunt decision (attack, ambush or give up), pack call and chorus answer, wariness of new things, avoid fire, eat dropped food, seek a rest spot. `Lab_Wolf` and `Lab_Stalker` are variants of `Template_Lab_Predator`, a copy of the game's `Template_Predator` with these Components wired in.
+Behaviours are Components in `src/main/resources/Server/NPC/Roles/Components` (investigate a noise, follow a scent, hunt decision, pack howl, avoid fire, eat dropped meat, rest). `Template_Lab_Predator` is a copy of the game's `Template_Predator` with those wired in; `Lab_Wolf` and `Lab_Stalker` are variants of it.
 
-**Engine findings.** Pitfalls of the NPC framework found while building this, such as `HearingRange: 0` failing validation: [`docs/backlog.md`](docs/backlog.md#engine-findings-for-the-design-doc).
+Things I ran into in the framework are listed at the end of [docs/backlog.md](docs/backlog.md).
 
-## Running it
+## Build
 
-Builds against the `HytaleServer.jar` installed by the Hytale launcher (see `build.gradle.kts`), Java 25.
+Needs Java 25 and the Hytale launcher installed (it compiles against the launcher's `HytaleServer.jar`).
 
 ```
 ./gradlew build
 ```
 
-Drop `build/libs/*.jar` into the server's `mods` folder. In game:
+Put the jar from `build/libs` in the server's `mods` folder.
 
-- `/ailab` teleports you to the server's flat world named `lab` (create it first).
-- `/aispawn [role]` spawns `Lab_Wolf` (default) or another role in front of you.
-- `/aisenses` reloads `senses.properties` (ranges, thresholds, debug logging) without a restart.
+- `/ailab` - teleport to a flat world named `lab`
+- `/aispawn [role] [--group]` - spawn `Lab_Wolf` or another role, optionally with its pack
+- `/aisenses` - reload `senses.properties`
 
-With `debug=true` the server log prints a `hearing:` line for every noise a listener picks up.
+With `debug=true` in `senses.properties`, every noise an NPC hears is logged as `hearing: ...`.
 
 ## Status
 
-A study project, in progress. The wolf pack behaviours work in game; the Stalker (roam, grow suspicious, investigate, search, hunt) is next. See [`docs/backlog.md`](docs/backlog.md).
+Work in progress. The wolves work; the stalker is next.
