@@ -46,7 +46,7 @@
     "AlertedRange": 48,
     "AlertedTime": [ 3, 3 ],
     "ThreatenDelayRange": [ 2, 2 ],
-    "ThreatenAnimation": "Howl",
+    "ThreatenAnimation": "Threaten",
     "FleeIfNotThreatened": false,
     "HardLeashDistance": { "Compute": "HardLeashDistance" },
     "LeashDistance": 30,
