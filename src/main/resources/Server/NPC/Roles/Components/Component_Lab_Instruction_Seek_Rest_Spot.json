@@ -1,0 +1,26 @@
+{
+  "Type": "Component",
+  "Class": "Instruction",
+  "Parameters": {
+    "_ImportStates": [ "OnArrived" ],
+    "SearchRadius": { "Value": 10, "Description": "How far to look for a place to lie down" },
+    "CoverHeight": { "Value": 6, "Description": "Blocks above the head checked for cover (shade, leaves)" },
+    "PackWeight": { "Value": 0.5, "Description": "How much lying near packmates counts against cover (1)" },
+    "WalkRelativeSpeed": { "Value": 0.4, "Description": "Speed walking to the place, relative to max speed" }
+  },
+  "Content": {
+    "$Comment": "NPC AI lab: before lying down, walk to a good place nearby (shade first, then near the pack), then enter OnArrived.",
+    "Instructions": [
+      {
+        "Sensor": {
+          "Type": "RestSpot", "SearchRadius": { "Compute": "SearchRadius" }, "CoverHeight": { "Compute": "CoverHeight" },
+          "PackWeight": { "Compute": "PackWeight" }
+        },
+        "BodyMotion": { "Type": "Seek", "SlowDownDistance": 1.5, "StopDistance": 0.5, "RelativeSpeed": { "Compute": "WalkRelativeSpeed" } }
+      },
+      {
+        "Actions": [ { "Type": "ParentState", "State": "OnArrived" } ]
+      }
+    ]
+  }
+}

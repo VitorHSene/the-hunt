@@ -821,8 +821,14 @@
               "Modify": { "_ExportStates": [ "Alerted" ], "MinVolume": { "Compute": "HeardNoiseMinVolume" } }
             },
             {
+              "Reference": "Component_Lab_Instruction_Wary_Of_Novelty"
+            },
+            {
               "Reference": "Component_Lab_Instruction_Eat_Dropped_Food",
               "Modify": { "SmellRange": { "Compute": "MeatSmellRange" } }
+            },
+            {
+              "Reference": "Component_Lab_Instruction_Follow_Scent"
             },
             {
               "$Comment": "Block step detection",
@@ -975,12 +981,8 @@
                   "Weight": { "Compute": "DayTimeNapWeight" },
                   "Instructions": [
                     {
-                      "Actions": [
-                        {
-                          "Type": "State",
-                          "State": "Sleep.Nap"
-                        }
-                      ]
+                      "Reference": "Component_Lab_Instruction_Seek_Rest_Spot",
+                      "Modify": { "_ExportStates": [ "Sleep.Nap" ] }
                     }
                   ]
                 }

@@ -6,6 +6,7 @@ import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.protocol.MovementStates;
+import com.hypixel.hytale.server.core.entity.UUIDComponent;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.modules.entity.EntityModule;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
@@ -25,6 +26,7 @@ import org.joml.Vector3d;
 
 import javax.annotation.Nonnull;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.logging.Level;
 
@@ -39,7 +41,12 @@ public class SensorHuntScore extends SensorBase {
     private final boolean debug;
     private final String targetFacing;
     private final PositionProvider positionProvider = new PositionProvider();
+    private final String approach;
+    private final int minPackmates;
+    private final double slotRadius, flankTime;
     private double lastDistance = -1;
+    private long flankStartMillis, lastMatchMillis;
+    private boolean flankDone;
     private long lastLogMillis;
 
     public SensorHuntScore(@Nonnull BuilderSensorHuntScore builder, @Nonnull BuilderSupport support) {
@@ -53,6 +60,10 @@ public class SensorHuntScore extends SensorBase {
         this.weights = builder.getWeights(support);
         this.debug = builder.isDebug(support);
         this.targetFacing = builder.getTargetFacing(support);
+        this.approach = builder.getApproach(support);
+        this.minPackmates = builder.getMinPackmates(support);
+        this.slotRadius = builder.getSlotRadius(support);
+        this.flankTime = builder.getFlankTime(support);
     }
 
     @Override
@@ -70,13 +81,14 @@ public class SensorHuntScore extends SensorBase {
         boolean seesMe = targetSeesMe(target, it, me, store);
         boolean idle = isIdle(target, store);
         double distance = me.distance(it);
+        List<Ref<EntityStore>> mates = packmates(ref, me, store);
         boolean fleeing = lastDistance >= 0 && distance > lastDistance + 0.02 && !idle;
         lastDistance = distance;
 
         HuntScore factors = new HuntScore(
                 seesMe ? 0 : 1,
                 hurt(target, store),
-                Math.min(1, packmates(ref, me, store) / 3.0),
+                Math.min(1, mates.size() / 3.0),
                 alliesNear(target, it, store) == 0 ? 1 : 0,
                 fleeing ? 1 : 0,
                 seesMe && idle ? 1 : 0);
@@ -95,6 +107,12 @@ public class SensorHuntScore extends SensorBase {
                     npc == null ? "?" : npc.getRoleName(), score, minScore, maxScore, factors.describe());
         }
         if (!matched) return clear();
+        if (approach.equals("Flank")) {
+            Vector3d slot = flankSlot(ref, me, it, mates, store);
+            if (slot == null) return clear();
+            positionProvider.setTarget(slot);
+            return true;
+        }
         positionProvider.setTarget(new Vector3d(it));
         return true;
     }
@@ -125,18 +143,60 @@ public class SensorHuntScore extends SensorBase {
         return 1 - Math.max(0, Math.min(1, health.get() / health.getMax()));
     }
 
-    private int packmates(Ref<EntityStore> self, Vector3d me, Store<EntityStore> store) {
+    private List<Ref<EntityStore>> packmates(Ref<EntityStore> self, Vector3d me, Store<EntityStore> store) {
+        List<Ref<EntityStore>> mates = new ArrayList<>();
         NPCEntity selfNpc = store.getComponent(self, NPCEntity.getComponentType());
-        if (selfNpc == null) return 0;
+        if (selfNpc == null) return mates;
         List<Ref<EntityStore>> near = new ArrayList<>();
         store.getResource(EntityModule.get().getEntitySpatialResourceType()).getSpatialStructure().collect(me, packRange, near);
-        int count = 0;
         for (Ref<EntityStore> other : near) {
             if (other.equals(self) || !other.isValid()) continue;
             NPCEntity npc = store.getComponent(other, NPCEntity.getComponentType());
-            if (npc != null && selfNpc.getRoleName().equals(npc.getRoleName())) count++;
+            if (npc != null && selfNpc.getRoleName().equals(npc.getRoleName())) mates.add(other);
         }
-        return count;
+        return mates;
+    }
+
+    private Vector3d flankSlot(Ref<EntityStore> self, Vector3d me, Vector3d it, List<Ref<EntityStore>> mates,
+                               Store<EntityStore> store) {
+        long now = System.currentTimeMillis();
+        if (now - lastMatchMillis > 3000) {
+            flankStartMillis = now;
+            flankDone = false;
+        }
+        lastMatchMillis = now;
+        if (flankDone || mates.size() < minPackmates) return null;
+        if (now - flankStartMillis > flankTime * 1000) {
+            flankDone = true;
+            return null;
+        }
+
+        List<Ref<EntityStore>> pack = new ArrayList<>(mates);
+        pack.add(self);
+        pack.sort(Comparator.comparing(r -> uuidOf(r, store)));
+        int index = pack.indexOf(self);
+        int size = pack.size();
+
+        double cx = 0, cz = 0;
+        for (Ref<EntityStore> member : pack) {
+            TransformComponent t = store.getComponent(member, TransformComponent.getComponentType());
+            Vector3d p = t == null ? me : t.getPosition();
+            cx += p.x / size;
+            cz += p.z / size;
+        }
+        double from = Math.atan2(cz - it.z, cx - it.x);
+        double angle = from + (index - (size - 1) / 2.0) * (Math.PI * 2 / size);
+        Vector3d slot = new Vector3d(it.x + Math.cos(angle) * slotRadius, it.y, it.z + Math.sin(angle) * slotRadius);
+        if (Math.hypot(me.x - slot.x, me.z - slot.z) < 1.5) {
+            flankDone = true;
+            return null;
+        }
+        return slot;
+    }
+
+    private static String uuidOf(Ref<EntityStore> ref, Store<EntityStore> store) {
+        UUIDComponent id = store.getComponent(ref, UUIDComponent.getComponentType());
+        return id == null ? "" : id.getUuid().toString();
     }
 
     private int alliesNear(Ref<EntityStore> target, Vector3d it, Store<EntityStore> store) {

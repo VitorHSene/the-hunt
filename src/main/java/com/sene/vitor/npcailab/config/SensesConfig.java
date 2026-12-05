@@ -37,9 +37,7 @@ public final class SensesConfig {
 
     public String scentItems = "*meat*";
     public double scentEveryBlocks = 1.5;
-    public double scentLifetimeSeconds = 90;
 
-    public double noveltySeconds = 300;
     public String fearBlocks = "*Campfire*,*Fire*,*Brazier*";
 
     public static boolean matchesAny(String id, String globs) {

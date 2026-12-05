@@ -1,0 +1,38 @@
+{
+  "Type": "Component",
+  "Class": "Instruction",
+  "Parameters": {
+    "Range": { "Value": 20, "Description": "Smelling range" },
+    "LifetimeSeconds": { "Value": 90, "Description": "Scent older than this has faded" },
+    "TrackAnimation": { "Value": "Track", "Description": "Status animation while following the trail, nose to the ground" },
+    "SniffSound": { "Value": "SFX_Fen_Stalker_Sniff", "Description": "Played when it picks up the trail" },
+    "TrackRelativeSpeed": { "Value": 0.6, "Description": "Speed while tracking, relative to max speed" }
+  },
+  "Content": {
+    "$Comment": "NPC AI lab: pick up a scent trail and follow it, nose to the ground, point by point towards whoever laid it.",
+    "Instructions": [
+      {
+        "Continue": true,
+        "Sensor": { "Type": "ScentTrail", "Once": true, "Range": { "Compute": "Range" }, "LifetimeSeconds": { "Compute": "LifetimeSeconds" } },
+        "Actions": [
+          { "Type": "PlayAnimation", "Slot": "Status", "Animation": { "Compute": "TrackAnimation" } },
+          { "Type": "SetFlag", "Name": "FollowingScent", "SetTo": true },
+          { "Type": "PlaySound", "SoundEventId": { "Compute": "SniffSound" } }
+        ]
+      },
+      {
+        "Sensor": { "Type": "ScentTrail", "Range": { "Compute": "Range" }, "LifetimeSeconds": { "Compute": "LifetimeSeconds" } },
+        "BodyMotion": { "Type": "Seek", "SlowDownDistance": 1, "StopDistance": 0.5, "RelativeSpeed": { "Compute": "TrackRelativeSpeed" } }
+      },
+      {
+        "Sensor": { "Type": "Flag", "Name": "FollowingScent" },
+        "ActionsBlocking": true,
+        "Actions": [
+          { "Type": "Timeout", "Delay": [ 1.5, 2.5 ] },
+          { "Type": "PlayAnimation", "Slot": "Status" },
+          { "Type": "SetFlag", "Name": "FollowingScent", "SetTo": false }
+        ]
+      }
+    ]
+  }
+}

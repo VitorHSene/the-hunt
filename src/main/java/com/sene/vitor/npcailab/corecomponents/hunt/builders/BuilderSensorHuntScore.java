@@ -35,6 +35,10 @@ public class BuilderSensorHuntScore extends BuilderSensorBase {
     private final DoubleHolder wFleeing = new DoubleHolder();
     private final DoubleHolder wStandsGround = new DoubleHolder();
     private final StringHolder targetFacing = new StringHolder();
+    private final StringHolder approach = new StringHolder();
+    private final DoubleHolder minPackmates = new DoubleHolder();
+    private final DoubleHolder slotRadius = new DoubleHolder();
+    private final DoubleHolder flankTime = new DoubleHolder();
     private final BooleanHolder debug = new BooleanHolder();
 
     @Nonnull
@@ -80,6 +84,10 @@ public class BuilderSensorHuntScore extends BuilderSensorBase {
         getDouble(data, "WeightFleeing", wFleeing, 1, DoubleSingleValidator.greaterEqual0(), s, "Target is moving away", null);
         getDouble(data, "WeightStandsGround", wStandsGround, 1, DoubleSingleValidator.greaterEqual0(), s, "Target faces this NPC and holds still (counts against)", null);
         getString(data, "TargetFacing", targetFacing, "Any", StringNotEmptyValidator.get(), s, "Any, Away (target not looking at this NPC) or Toward", null);
+        getString(data, "Approach", approach, "Direct", StringNotEmptyValidator.get(), s, "Direct: provides the target position. Flank: provides this NPC's place on a circle around the target, shared out among packmates", null);
+        getDouble(data, "MinPackmates", minPackmates, 1, DoubleSingleValidator.greaterEqual0(), s, "Flank only: packmates needed to surround instead of matching", null);
+        getDouble(data, "SlotRadius", slotRadius, 5, DoubleSingleValidator.greater0(), s, "Flank only: radius of the circle around the target", null);
+        getDouble(data, "FlankTime", flankTime, 5, DoubleSingleValidator.greater0(), s, "Flank only: seconds to get into place before giving up on it", null);
         getBoolean(data, "Debug", debug, false, s, "Log the rating and its factors once a second while matching", null);
         provideFeature(Feature.Position);
         return this;
@@ -96,6 +104,10 @@ public class BuilderSensorHuntScore extends BuilderSensorBase {
     public double getTargetViewAngle(@Nonnull BuilderSupport support) { return targetViewAngle.get(support.getExecutionContext()); }
     public boolean isDebug(@Nonnull BuilderSupport support) { return debug.get(support.getExecutionContext()); }
     public String getTargetFacing(@Nonnull BuilderSupport support) { return targetFacing.get(support.getExecutionContext()); }
+    public String getApproach(@Nonnull BuilderSupport support) { return approach.get(support.getExecutionContext()); }
+    public int getMinPackmates(@Nonnull BuilderSupport support) { return (int) Math.round(minPackmates.get(support.getExecutionContext())); }
+    public double getSlotRadius(@Nonnull BuilderSupport support) { return slotRadius.get(support.getExecutionContext()); }
+    public double getFlankTime(@Nonnull BuilderSupport support) { return flankTime.get(support.getExecutionContext()); }
 
     public HuntScore.Weights getWeights(@Nonnull BuilderSupport support) {
         var c = support.getExecutionContext();

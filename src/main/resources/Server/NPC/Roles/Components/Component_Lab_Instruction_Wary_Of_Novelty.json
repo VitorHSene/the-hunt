@@ -1,0 +1,60 @@
+{
+  "Type": "Component",
+  "Class": "Instruction",
+  "Parameters": {
+    "Range": { "Value": 16, "Description": "How far new things are noticed" },
+    "FearDistance": { "Value": 10, "Description": "Distance kept from feared things (fire)" },
+    "CircleTime": { "Value": 8, "Description": "Seconds spent circling something new before going up to it" },
+    "OrbitRadius": { "Value": 6, "Description": "Distance kept while circling" },
+    "InspectTime": { "Value": 2.5, "Description": "Seconds sniffing the new thing before it is known" },
+    "NoveltySeconds": { "Value": 300, "Description": "How long a placed block counts as new" },
+    "SniffAnimation": { "Value": "Track", "Description": "Status animation while sniffing the new thing" },
+    "FearAnimation": { "Value": "Threaten", "Description": "Status animation when backing away from something feared" }
+  },
+  "Content": {
+    "$Comment": "NPC AI lab: neophobia. Back away from fire, circle anything new a player put in the territory at a distance, then go up and sniff it once.",
+    "Instructions": [
+      {
+        "Continue": true,
+        "Sensor": { "Type": "NovelThing", "Phase": "Fear", "Once": true, "FearDistance": { "Compute": "FearDistance" }, "NoveltySeconds": { "Compute": "NoveltySeconds" } },
+        "Actions": [ { "Type": "PlayAnimation", "Slot": "Status", "Animation": { "Compute": "FearAnimation" } } ]
+      },
+      {
+        "Sensor": { "Type": "NovelThing", "Phase": "Fear", "FearDistance": { "Compute": "FearDistance" }, "NoveltySeconds": { "Compute": "NoveltySeconds" } },
+        "BodyMotion": { "Type": "Seek", "SlowDownDistance": 1, "StopDistance": 0.5, "RelativeSpeed": 0.8 }
+      },
+      {
+        "Sensor": {
+          "Type": "NovelThing", "Phase": "Circle", "Range": { "Compute": "Range" }, "CircleTime": { "Compute": "CircleTime" },
+          "OrbitRadius": { "Compute": "OrbitRadius" }, "NoveltySeconds": { "Compute": "NoveltySeconds" }
+        },
+        "BodyMotion": { "Type": "Seek", "SlowDownDistance": 0.5, "StopDistance": 0.2, "RelativeSpeed": 0.45 }
+      },
+      {
+        "Continue": true,
+        "Sensor": {
+          "Type": "NovelThing", "Phase": "Inspect", "Once": true, "Range": { "Compute": "Range" }, "CircleTime": { "Compute": "CircleTime" },
+          "InspectTime": { "Compute": "InspectTime" }, "NoveltySeconds": { "Compute": "NoveltySeconds" }
+        },
+        "Actions": [
+          { "Type": "PlayAnimation", "Slot": "Status", "Animation": { "Compute": "SniffAnimation" } },
+          { "Type": "SetFlag", "Name": "InspectingNovelty", "SetTo": true }
+        ]
+      },
+      {
+        "Sensor": {
+          "Type": "NovelThing", "Phase": "Inspect", "Range": { "Compute": "Range" }, "CircleTime": { "Compute": "CircleTime" },
+          "InspectTime": { "Compute": "InspectTime" }, "NoveltySeconds": { "Compute": "NoveltySeconds" }
+        },
+        "BodyMotion": { "Type": "Seek", "SlowDownDistance": 2, "StopDistance": 1.2, "RelativeSpeed": 0.4 }
+      },
+      {
+        "Sensor": { "Type": "Flag", "Name": "InspectingNovelty" },
+        "Actions": [
+          { "Type": "PlayAnimation", "Slot": "Status" },
+          { "Type": "SetFlag", "Name": "InspectingNovelty", "SetTo": false }
+        ]
+      }
+    ]
+  }
+}

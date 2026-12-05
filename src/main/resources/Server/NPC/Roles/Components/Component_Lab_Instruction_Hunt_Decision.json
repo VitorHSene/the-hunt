@@ -19,6 +19,22 @@
       "Value": 0.35,
       "Description": "Speed while stalking a target that is not looking, relative to max speed (slow is silent)"
     },
+    "MinPackmatesToFlank": {
+      "Value": 1,
+      "Description": "Packmates needed before the pack surrounds the target instead of charging straight in"
+    },
+    "FlankRadius": {
+      "Value": 5,
+      "Description": "Radius of the circle the pack spreads on around the target"
+    },
+    "FlankTime": {
+      "Value": 5,
+      "Description": "Seconds to get into place before attacking anyway"
+    },
+    "FlankRelativeSpeed": {
+      "Value": 0.9,
+      "Description": "Speed while getting into place, relative to max speed"
+    },
     "HoldDistanceRange": {
       "Value": [ 6, 10 ],
       "Description": "Distance kept while the NPC is unsure, waiting for a better moment or for the pack"
@@ -65,6 +81,18 @@
           "Debug": { "Compute": "Debug" }
         },
         "BodyMotion": { "Type": "Seek", "SlowDownDistance": 2, "StopDistance": 1, "RelativeSpeed": { "Compute": "StalkRelativeSpeed" } }
+      },
+      {
+        "$Comment": "Good chance and packmates around: spread out to surround the target before closing in.",
+        "Sensor": {
+          "Type": "HuntScore", "MinScore": { "Compute": "AttackScore" }, "Approach": "Flank",
+          "MinPackmates": { "Compute": "MinPackmatesToFlank" }, "SlotRadius": { "Compute": "FlankRadius" }, "FlankTime": { "Compute": "FlankTime" },
+          "WeightFacingAway": { "Compute": "WeightFacingAway" }, "WeightHurt": { "Compute": "WeightHurt" },
+          "WeightPack": { "Compute": "WeightPack" }, "WeightAlone": { "Compute": "WeightAlone" },
+          "WeightFleeing": { "Compute": "WeightFleeing" }, "WeightStandsGround": { "Compute": "WeightStandsGround" },
+          "Debug": { "Compute": "Debug" }
+        },
+        "BodyMotion": { "Type": "Seek", "SlowDownDistance": 1, "StopDistance": 0.5, "RelativeSpeed": { "Compute": "FlankRelativeSpeed" } }
       },
       {
         "$Comment": "Good chance but seen: attack openly.",
