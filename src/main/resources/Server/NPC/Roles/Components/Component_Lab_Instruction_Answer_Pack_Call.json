@@ -19,27 +19,53 @@
       "Value": "Howl",
       "Description": "Status animation played when answering"
     },
+    "AnswerTime": {
+      "Value": 1.6,
+      "Description": "Seconds it stands still howling"
+    },
     "PositionSlot": {
       "Value": "SteppedBlock",
       "Description": "Position slot that receives where the target was; OnAnswered should go there"
     }
   },
   "Content": {
-    "$Comment": "NPC AI lab: hear a packmate's call, answer it with a howl a moment later, remember where the target is and head there.",
+    "$Comment": "NPC AI lab: hear a packmate's call, stop, answer it with a howl a moment later, then head to where the target was.",
     "Sensor": {
-      "Type": "Beacon",
-      "Message": { "Compute": "CallMessage" },
-      "Range": { "Compute": "CallRange" },
-      "TargetSlot": "LockedTarget"
+      "Type": "Or",
+      "Sensors": [
+        { "Type": "Flag", "Name": "LabAnswering" },
+        { "Type": "Beacon", "Message": { "Compute": "CallMessage" }, "Range": { "Compute": "CallRange" }, "ConsumeMessage": false }
+      ]
     },
-    "ActionsBlocking": true,
-    "Actions": [
-      { "Type": "StorePosition", "Slot": { "Compute": "PositionSlot" } },
-      { "Type": "Timeout", "Delay": { "Compute": "AnswerDelayRange" } },
-      { "Type": "PlayAnimation", "Slot": "Status", "Animation": { "Compute": "AnswerAnimation" } },
-      { "Type": "Timeout", "Delay": [ 1.2, 1.2 ] },
-      { "Type": "PlayAnimation", "Slot": "Status" },
-      { "Type": "ParentState", "State": "OnAnswered" }
+    "Instructions": [
+      {
+        "$Comment": "Answering: stand still, wait a moment, howl, then go.",
+        "Sensor": { "Type": "Flag", "Name": "LabAnswering" },
+        "BodyMotion": { "Type": "Nothing" },
+        "ActionsBlocking": true,
+        "Actions": [
+          { "Type": "Timeout", "Delay": { "Compute": "AnswerDelayRange" } },
+          { "Type": "PlayAnimation", "Slot": "Status", "Animation": { "Compute": "AnswerAnimation" } },
+          { "Type": "Timeout", "Delay": { "Compute": "makeRange(AnswerTime)" } },
+          { "Type": "PlayAnimation", "Slot": "Status" },
+          { "Type": "SetFlag", "Name": "LabAnswering", "SetTo": false },
+          { "Type": "ParentState", "State": "OnAnswered" }
+        ]
+      },
+      {
+        "$Comment": "Heard the call: remember where the target is and start answering.",
+        "Sensor": {
+          "Type": "Beacon",
+          "Message": { "Compute": "CallMessage" },
+          "Range": { "Compute": "CallRange" },
+          "TargetSlot": "LockedTarget"
+        },
+        "BodyMotion": { "Type": "Nothing" },
+        "Actions": [
+          { "Type": "StorePosition", "Slot": { "Compute": "PositionSlot" } },
+          { "Type": "SetFlag", "Name": "LabAnswering", "SetTo": true }
+        ]
+      }
     ]
   }
 }

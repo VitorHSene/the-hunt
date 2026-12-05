@@ -25,10 +25,11 @@
     }
   },
   "Content": {
-    "$Comment": "NPC AI lab: the first time it spots a target in this alert, call the pack and tell it who the target is. Use with Continue so the alert goes on.",
+    "$Comment": "NPC AI lab: the first time it sees a target in this alert, start a howl and tell the pack who the target is. Pair with Component_Lab_Instruction_Pack_Call_Hold placed before it, which keeps it still for the howl.",
     "Continue": true,
     "Sensor": { "Type": "Target", "TargetSlot": "LockedTarget", "Once": true, "Range": { "Compute": "SpotRange" }, "Filters": [ { "Type": "LineOfSight" } ] },
     "Actions": [
+      { "Type": "SetFlag", "Name": "LabCalling", "SetTo": true },
       { "Type": "PlayAnimation", "Slot": "Status", "Animation": { "Compute": "CallAnimation" } },
       {
         "Type": "Beacon",

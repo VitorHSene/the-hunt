@@ -4,6 +4,7 @@ import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.plugin.JavaPluginInit;
 import com.hypixel.hytale.server.npc.NPCPlugin;
 import com.sene.vitor.npcailab.commands.AiCommand;
+import com.sene.vitor.npcailab.commands.AiLabCommand;
 import com.sene.vitor.npcailab.commands.AiSensesCommand;
 import com.sene.vitor.npcailab.commands.AiSpawnCommand;
 import com.sene.vitor.npcailab.config.SensesConfig;
@@ -45,6 +46,7 @@ public class NpcAiLabPlugin extends JavaPlugin {
 
         getCommandRegistry().registerCommand(new AiCommand());
         getCommandRegistry().registerCommand(new AiSpawnCommand());
+        getCommandRegistry().registerCommand(new AiLabCommand());
         getCommandRegistry().registerCommand(new AiSensesCommand(hearing, sensesConfig));
         getLogger().at(Level.INFO).log("[NpcAiLab] ready, senses config at %s", sensesConfig);
     }
