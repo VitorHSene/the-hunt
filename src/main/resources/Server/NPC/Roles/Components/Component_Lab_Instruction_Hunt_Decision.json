@@ -44,7 +44,7 @@
       "Description": "Distance kept while the NPC is unsure, waiting for a better moment or for the pack"
     },
     "HoldTimeRange": {
-      "Value": [ 8, 12 ],
+      "Value": [ 5, 8 ],
       "Description": "Seconds it circles unsure: with packmates it then attacks, alone it gives up"
     },
     "WeightFacingAway": { "Value": 2, "Description": "Target is not looking at this NPC" },
@@ -127,7 +127,18 @@
         "Actions": [ { "Type": "ParentState", "State": "OnAttack" } ]
       },
       {
-        "$Comment": "Bad chance (it faces us, alone, healthy): back off and leave.",
+        "$Comment": "Unsure, with packmates: circle the target to test it, then commit together.",
+        "Sensor": { "Type": "HuntScore", "MinPackmates": { "Compute": "MinPackmatesToFlank" }, "WeightFacingAway": { "Compute": "WeightFacingAway" }, "WeightHurt": { "Compute": "WeightHurt" }, "WeightPack": { "Compute": "WeightPack" }, "WeightAlone": { "Compute": "WeightAlone" }, "WeightFleeing": { "Compute": "WeightFleeing" }, "WeightStandsGround": { "Compute": "WeightStandsGround" }, "Debug": { "Compute": "Debug" } },
+        "BodyMotion": {
+          "Type": "MaintainDistance", "DesiredDistanceRange": { "Compute": "HoldDistanceRange" },
+          "StrafingDurationRange": [ 1.5, 3 ], "StrafingFrequencyRange": [ 0.5, 1.5 ], "RelativeForwardsSpeed": 0.7
+        },
+        "Actions": [
+          { "Type": "Timeout", "Delay": { "Compute": "HoldTimeRange" }, "Action": { "Type": "ParentState", "State": "OnAttack" } }
+        ]
+      },
+      {
+        "$Comment": "Bad chance and alone (it faces us, healthy): back off and leave. A pack never gets here: it circled and commits above.",
         "Sensor": {
           "Type": "HuntScore", "MaxScore": { "Compute": "GiveUpScore" },
           "WeightFacingAway": { "Compute": "WeightFacingAway" }, "WeightHurt": { "Compute": "WeightHurt" },
@@ -137,17 +148,6 @@
         },
         "Actions": [
           { "Type": "Timeout", "Delay": [ 1.5, 2 ], "Action": { "Type": "ParentState", "State": "OnGiveUp" } }
-        ]
-      },
-      {
-        "$Comment": "Unsure, with packmates: circle the target to test it, then commit together.",
-        "Sensor": { "Type": "HuntScore", "MinPackmates": { "Compute": "MinPackmatesToFlank" }, "WeightFacingAway": { "Compute": "WeightFacingAway" }, "WeightHurt": { "Compute": "WeightHurt" }, "WeightPack": { "Compute": "WeightPack" }, "WeightAlone": { "Compute": "WeightAlone" }, "WeightFleeing": { "Compute": "WeightFleeing" }, "WeightStandsGround": { "Compute": "WeightStandsGround" }, "Debug": { "Compute": "Debug" } },
-        "BodyMotion": {
-          "Type": "MaintainDistance", "DesiredDistanceRange": { "Compute": "HoldDistanceRange" },
-          "StrafingDurationRange": [ 1.5, 3 ], "StrafingFrequencyRange": [ 0.5, 1.5 ], "RelativeForwardsSpeed": 0.7
-        },
-        "Actions": [
-          { "Type": "Timeout", "Delay": { "Compute": "HoldTimeRange" }, "Action": { "Type": "ParentState", "State": "OnAttack" } }
         ]
       },
       {
