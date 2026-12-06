@@ -16,6 +16,9 @@ import com.hypixel.hytale.server.core.event.events.ecs.UseBlockEvent;
 import com.hypixel.hytale.server.core.modules.entity.damage.Damage;
 import com.hypixel.hytale.server.core.modules.entity.damage.DamageEventSystem;
 import com.hypixel.hytale.server.core.modules.entity.damage.DamageModule;
+import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
+import com.hypixel.hytale.server.core.modules.entitystats.EntityStatValue;
+import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.sene.vitor.npcailab.config.SensesConfig;
@@ -139,9 +142,19 @@ final class SurvivalSystems {
         @Override
         public void handle(int index, @Nonnull ArchetypeChunk<EntityStore> chunk, @Nonnull Store<EntityStore> store,
                            @Nonnull CommandBuffer<EntityStore> buffer, @Nonnull Damage damage) {
-            if (damage.isCancelled() || !(damage.getSource() instanceof Damage.EntitySource source)) return;
+            if (damage.isCancelled()) return;
             UUID uuid = uuid(chunk, index);
-            if (uuid != null && mode.hunterHit(uuid, source.getRef())) damage.setCancelled(true);
+            if (uuid == null || !uuid.equals(mode.match().player()) || mode.match().state() == Match.State.LOBBY) return;
+            if (damage.getSource() instanceof Damage.EntitySource source && mode.hunterHit(uuid, source.getRef())) {
+                damage.setCancelled(true);
+                return;
+            }
+            EntityStatMap stats = store.getComponent(chunk.getReferenceTo(index), EntityStatMap.getComponentType());
+            EntityStatValue health = stats == null ? null : stats.get(DefaultEntityStatTypes.getHealth());
+            if (mode.match().state() != Match.State.RUNNING || (health != null && damage.getAmount() >= health.get())) {
+                damage.setCancelled(true);
+                if (mode.match().state() == Match.State.RUNNING) mode.caught(uuid, "lethal hit, cause " + damage.getDamageCauseIndex());
+            }
         }
     }
 

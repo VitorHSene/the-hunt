@@ -18,6 +18,8 @@ public final class SurvivalConfig {
 
     public int keysNeeded = 2;
     public double endResetSeconds = 8;
+    public double caughtScreenSeconds = 2.5;
+    public boolean retryPlaysIntro = false;
     public boolean clearInventory = true;
     public String torchItem = "Furniture_Crude_Torch";
     public String torchItems = "*Torch*";

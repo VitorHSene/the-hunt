@@ -22,17 +22,28 @@ final class PlayPage extends InteractiveCustomUIPage<PlayPage.Data> {
 
     private final SurvivalMode mode;
     private final String info;
+    private final boolean retry;
 
     PlayPage(PlayerRef playerRef, SurvivalMode mode, String info) {
-        super(playerRef, CustomPageLifetime.CanDismiss, Data.CODEC);
+        this(playerRef, mode, info, false);
+    }
+
+    PlayPage(PlayerRef playerRef, SurvivalMode mode, String info, boolean retry) {
+        super(playerRef, retry ? CustomPageLifetime.CantClose : CustomPageLifetime.CanDismiss, Data.CODEC);
         this.mode = mode;
         this.info = info == null ? "" : info;
+        this.retry = retry;
     }
 
     @Override
     public void build(Ref<EntityStore> ref, UICommandBuilder ui, UIEventBuilder events, Store<EntityStore> store) {
         ui.append("Pages/SeneLab/SurvivalPlay.ui");
-        ui.set("#SvSub.Text", "Something hunts these halls. Find the " + mode.config().keysNeeded
+        if (retry) {
+            ui.set("#SvTitle.Text", "IT FOUND YOU");
+            ui.set("#SvPlayBtn.Text", "Try again");
+        }
+        ui.set("#SvSub.Text", retry ? "The night starts over. The keys will be somewhere else."
+                : "Something hunts these halls. Find the " + mode.config().keysNeeded
                 + " keys and open the old door. Hide, keep quiet, and mind your torch.");
         ui.set("#SvInfo.Text", info);
         ui.set("#SvCredit.Text", CREDIT);
@@ -45,7 +56,8 @@ final class PlayPage extends InteractiveCustomUIPage<PlayPage.Data> {
         if (!"PLAY".equals(data.action)) return;
         Player player = store.getComponent(ref, Player.getComponentType());
         if (player != null) player.getPageManager().setPage(ref, store, Page.None);
-        mode.requestPlay(playerRef.getUuid());
+        if (retry) mode.retry(playerRef.getUuid());
+        else mode.requestPlay(playerRef.getUuid());
     }
 
     static final class Data {

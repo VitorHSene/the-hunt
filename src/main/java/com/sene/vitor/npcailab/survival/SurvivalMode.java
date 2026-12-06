@@ -339,6 +339,10 @@ public final class SurvivalMode {
 
 
     public String begin(UUID uuid) {
+        return begin(uuid, true);
+    }
+
+    public String begin(UUID uuid, boolean intro) {
         PlayerRef playerRef = Universe.get().getPlayer(uuid);
         World w = world();
         if (playerRef == null || w == null) return "No such player or no survival world.";
@@ -371,7 +375,7 @@ public final class SurvivalMode {
         if (player != null) player.getHudManager().addCustomHud(playerRef, ps.hud);
         updateStatus(uuid, ps);
 
-        if (config.introEnabled && !layout.intro.isEmpty()) playIntro(playerRef, ps, start);
+        if (intro && config.introEnabled && !layout.intro.isEmpty()) playIntro(playerRef, ps, start);
         else run();
         return "Match started for " + playerRef.getUsername() + ".";
     }
@@ -461,7 +465,36 @@ public final class SurvivalMode {
             };
             title(playerRef, Message.raw(title[0]), Message.raw(title[1]), true);
         }
-        endAtNanos = outcome == Outcome.BOSS_UNLOCKED ? 0 : System.nanoTime() + (long) (config.endResetSeconds * 1e9);
+        endAtNanos = outcome == Outcome.ESCAPED ? System.nanoTime() + (long) (config.endResetSeconds * 1e9) : 0;
+        if (outcome == Outcome.CAUGHT) {
+            HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> onWorld(() -> showRetryPage(uuid)),
+                    (long) (config.caughtScreenSeconds * 1000), TimeUnit.MILLISECONDS);
+        }
+    }
+
+    private void showRetryPage(UUID uuid) {
+        PlayerRef playerRef = Universe.get().getPlayer(uuid);
+        if (playerRef == null || !uuid.equals(match.player()) || match.outcome() != Outcome.CAUGHT || match.state() != State.ENDED) return;
+        Ref<EntityStore> ref = playerRef.getReference();
+        if (ref == null || !ref.isValid()) return;
+        Player player = ref.getStore().getComponent(ref, Player.getComponentType());
+        if (player == null) return;
+        player.getPageManager().openCustomPage(ref, ref.getStore(), new PlayPage(playerRef, this, "", true));
+        log("caught: Try again screen shown to %s", playerRef.getUsername());
+    }
+
+    void retry(UUID uuid) {
+        onWorld(() -> {
+            if (!uuid.equals(match.player()) || match.state() != State.ENDED) return;
+            UUID next = match.nextInQueue();
+            if (next != null && Universe.get().getPlayer(next) != null) {
+                reset("caught, someone is waiting", true);
+                return;
+            }
+            reset("caught, try again", false);
+            HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> onWorld(() -> log("match: retry: %s", begin(uuid, config.retryPlaysIntro))),
+                    300, TimeUnit.MILLISECONDS);
+        });
     }
 
     public void reset(String why, boolean toLobby) {
