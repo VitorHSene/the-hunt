@@ -33,7 +33,7 @@ Things I ran into in the framework are listed at the end of [docs/backlog.md](do
 
 ## Build
 
-Needs Java 25 and the Hytale launcher installed (it compiles against the launcher's `HytaleServer.jar`).
+Needs Java 25 and the Hytale launcher with the pre-release channel installed (it compiles against the pre-release `HytaleServer.jar`, 0.8.0-pre.8).
 
 ```
 ./gradlew build
