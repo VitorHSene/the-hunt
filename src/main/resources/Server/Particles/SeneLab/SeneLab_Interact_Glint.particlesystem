@@ -1,0 +1,12 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "SeneLab_Interact_Glint",
+      "PositionOffset": {
+        "Y": 0
+      }
+    }
+  ],
+  "BoundingRadius": 1,
+  "CullDistance": 24
+}

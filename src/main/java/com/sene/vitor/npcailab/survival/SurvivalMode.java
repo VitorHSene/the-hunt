@@ -125,7 +125,7 @@ public final class SurvivalMode {
     private final Set<UUID> overlay = ConcurrentHashMap.newKeySet();
     private final Set<Spot> secretsUsed = new HashSet<>();
 
-    private long startNanos, endAtNanos, nextMarkerNanos, nextOverlayNanos, nextGuideNanos;
+    private long startNanos, endAtNanos, nextMarkerNanos, nextOverlayNanos, nextGuideNanos, nextHintNanos;
     private ScheduledFuture<?> clock, introFallback;
     private long introToken;
 
@@ -754,7 +754,11 @@ public final class SurvivalMode {
 
         if (now >= nextMarkerNanos) {
             nextMarkerNanos = now + (long) (config.markerEverySeconds * 1e9);
-            for (Spot key : match.remainingKeys()) particle(store, config.keyParticle, new Vector3d(key.x, key.y + 0.6, key.z), null, 48);
+            for (Spot key : match.remainingKeys()) particle(store, config.keyParticle, new Vector3d(key.x, key.y + 0.4, key.z), color(config.hintColorKey), 48);
+        }
+        if (config.hintRange > 0 && now >= nextHintNanos) {
+            nextHintNanos = now + (long) (config.hintEverySeconds * 1e9);
+            hints(store, ref, pos);
         }
         if (config.guideRange > 0 && now >= nextGuideNanos) {
             nextGuideNanos = now + (long) (config.guideEverySeconds * 1e9);
@@ -780,6 +784,32 @@ public final class SurvivalMode {
         if (ps.hud != null && ps.hiddenIn == null) ps.hud.hint(aimHint(store, ref));
     }
 
+    private void hints(Store<EntityStore> store, Ref<EntityStore> ref, Vector3d pos) {
+        List<Ref<EntityStore>> viewer = List.of(ref);
+        for (Spot s : interactables()) {
+            if (s.distanceTo(pos.x, pos.y, pos.z) > config.hintRange) continue;
+            String hex = switch (s.type) {
+                case hide -> config.hintColorHide;
+                case key -> config.hintColorKey;
+                case throwable -> config.hintColorThrowable;
+                case door -> config.hintColorDoor;
+                default -> "";
+            };
+            if (hex.isBlank()) continue;
+            Vector3d at = switch (s.type) {
+                case hide -> new Vector3d(s.x, s.y + (s.low() ? 0.6 : 1.1), s.z);
+                case door -> new Vector3d(s.bx() + Math.max(1, s.sx) / 2.0, s.y + 1, s.bz() + Math.max(1, s.sz) / 2.0);
+                default -> new Vector3d(s.x, s.y + 0.3, s.z);
+            };
+            ParticleUtil.spawnParticleEffect(config.hintParticle, at, 0f, 0f, 0f, 1f, color(hex), viewer, store);
+        }
+    }
+
+    private static Color color(String hex) {
+        int rgb = Integer.parseInt(hex.trim().replace("#", ""), 16);
+        return new Color((byte) (rgb >> 16), (byte) (rgb >> 8), (byte) rgb);
+    }
+
     private void guide(World w, Store<EntityStore> store, Ref<EntityStore> ref, Vector3d pos) {
         Spot near = null;
         for (Spot k : match.remainingKeys()) if (near == null || k.distanceTo(pos.x, pos.y, pos.z) < near.distanceTo(pos.x, pos.y, pos.z)) near = k;
@@ -790,9 +820,10 @@ public final class SurvivalMode {
         if (config.debug) log("guide: %s to %s, %.1f ms", path == null ? "no path" : path.size() + " steps", near.describe(), (System.nanoTime() - t0) / 1e6);
         if (path == null) return;
         List<Ref<EntityStore>> viewer = List.of(ref);
-        for (int i = 1; i < Math.min(path.size(), config.guideLength + 1); i++) {
+        Color tint = color(config.hintColorKey);
+        for (int i = config.guideSpacing; i < Math.min(path.size(), config.guideLength + 1); i += config.guideSpacing) {
             int[] c = path.get(i);
-            ParticleUtil.spawnParticleEffect(config.guideParticle, new Vector3d(c[0] + 0.5, c[1] + 0.3, c[2] + 0.5), 0f, 0f, 0f, 1f, null, viewer, store);
+            ParticleUtil.spawnParticleEffect(config.guideParticle, new Vector3d(c[0] + 0.5, c[1] + 0.2, c[2] + 0.5), 0f, 0f, 0f, 1f, tint, viewer, store);
         }
     }
 

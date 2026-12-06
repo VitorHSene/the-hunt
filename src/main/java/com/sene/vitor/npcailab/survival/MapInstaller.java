@@ -211,7 +211,7 @@ final class MapInstaller {
             checked++;
             if (!id.isBlank() && SoundEvent.getAssetMap().getIndex(id) < 0) missing.add("sound " + id);
         }
-        for (String id : List.of(c.keyParticle, c.throwBreakParticle, c.overlayParticle, c.guideParticle)) {
+        for (String id : List.of(c.keyParticle, c.throwBreakParticle, c.overlayParticle, c.guideParticle, c.hintParticle)) {
             checked++;
             if (!id.isBlank() && ParticleSystem.getAssetMap().getAsset(id) == null) missing.add("particle " + id);
         }
