@@ -1,15 +1,20 @@
 {
   "Type": "Abstract",
-  "$Comment": "The werewolf from zero. Step 02: patrol, and when it sees you, stop and stare. Werewolf_Zero (players) and Werewolf_Zero_Test (test prey) are its variants.",
+  "$Comment": "The werewolf from zero. Patrol; sees you (engine Player sensor); chases if the nav says it can get within KillReach of you; attacks with the engine melee chain (Grab); a hit on the match player is caught. Werewolf_Zero (players) and Werewolf_Zero_Test (test prey) are its variants.",
   "Parameters": {
+    "Appearance": { "Value": "Lab_Werewolf", "Description": "Model. Lab_Werewolf = the vanilla werewolf with a 0.9 wide hitbox, so it fits the castle's 1 block doors." },
     "MaxSpeed": { "Value": 8, "Description": "Top speed, blocks/s. Every RelativeSpeed is a fraction of it." },
     "WalkSpeed": { "Value": 0.4, "Description": "Patrol speed (fraction of MaxSpeed)." },
+    "RunSpeed": { "Value": 0.8, "Description": "Chase speed (fraction of MaxSpeed)." },
     "ViewRange": { "Value": 24, "Description": "How far it sees, blocks." },
     "ViewSector": { "Value": 100, "Description": "Width of its view, degrees, centred on where the head looks." },
-    "ForgetTime": { "Value": [ 2, 3 ], "Description": "Seconds it keeps staring at the spot after losing sight, before it patrols again." },
+    "ForgetTime": { "Value": [ 2, 3 ], "Description": "Seconds it stares at the last-seen spot before it patrols again." },
+    "KillReach": { "Value": 2.5, "Description": "Chase only if the wolf nav has a walkable cell this close to the target (2 to 3). Otherwise it acts as if it saw nothing." },
+    "AttackDistance": { "Value": 2.5, "Description": "Attacks when the target is this close and in line of sight." },
+    "AttackPause": { "Value": [ 1.0, 1.5 ], "Description": "Seconds between attacks." },
     "TestPrey": { "Value": false, "Description": "true: it sees Werewolf_Test_Prey NPCs instead of players." }
   },
-  "Appearance": "Werewolf",
+  "Appearance": { "Compute": "Appearance" },
   "MaxHealth": 283,
   "KnockbackScale": 0,
   "NameTranslationKey": "server.npcRoles.Werewolf.name",
@@ -20,21 +25,39 @@
       "MaxWalkSpeed": { "Compute": "MaxSpeed" },
       "Gravity": 10,
       "MaxFallSpeed": 15,
-      "MaxRotationSpeed": 180,
+      "MaxRotationSpeed": 360,
       "Acceleration": 10,
       "RunThreshold": 0.55,
       "MaxClimbHeight": 1,
       "MinJumpHeight": 0.8
     }
   ],
+  "InteractionVars": {
+    "Melee_Start": {
+      "Interactions": [
+        { "Parent": "NPC_Attack_Melee_Simple", "Effects": { "ItemPlayerAnimationsId": "Outlander_Brute_Default", "ItemAnimationId": "Grab" }, "RunTime": 0.333 }
+      ]
+    },
+    "Melee_Damage": {
+      "Interactions": [
+        { "Parent": "NPC_Attack_Melee_Damage", "DamageCalculator": { "Type": "Absolute", "BaseDamage": { "Physical": 1000 } } }
+      ]
+    }
+  },
   "Instructions": [
     {
       "Sensor": { "Type": "State", "State": "Patrol" },
       "Instructions": [
         {
           "Tag": "Patrol.See",
-          "Sensor": { "Reference": "Component_Werewolf_Eyes", "Modify": { "Range": { "Compute": "ViewRange" }, "Sector": { "Compute": "ViewSector" }, "TestPrey": { "Compute": "TestPrey" } } },
-          "Actions": [ { "Type": "State", "State": "Spotted" } ]
+          "Sensor": {
+            "Type": "And",
+            "Sensors": [
+              { "Reference": "Component_Werewolf_Eyes", "Modify": { "Range": { "Compute": "ViewRange" }, "Sector": { "Compute": "ViewSector" }, "TestPrey": { "Compute": "TestPrey" } } },
+              { "Type": "WolfReach", "Reach": { "Compute": "KillReach" } }
+            ]
+          },
+          "Actions": [ { "Type": "State", "State": "Chase" } ]
         },
         {
           "Tag": "Patrol.Wander",
@@ -50,16 +73,40 @@
       ]
     },
     {
-      "Sensor": { "Type": "State", "State": "Spotted" },
+      "Sensor": { "Type": "State", "State": "Chase" },
       "Instructions": [
         {
-          "Tag": "Spotted.Stare",
-          "Sensor": { "Type": "Target", "Range": { "Compute": "ViewRange" }, "Filters": [ { "Type": "LineOfSight" } ] },
-          "HeadMotion": { "Type": "Watch" },
-          "BodyMotion": { "Type": "Nothing" }
+          "Tag": "Chase.Attack",
+          "Sensor": { "Type": "Target", "Range": { "Compute": "AttackDistance" }, "Filters": [ { "Type": "LineOfSight" } ] },
+          "HeadMotion": { "Type": "Aim" },
+          "Actions": [
+            { "Type": "Attack", "Attack": "Root_NPC_Attack_Melee", "AttackPauseRange": { "Compute": "AttackPause" }, "AvoidFriendlyFire": false }
+          ]
         },
         {
-          "Tag": "Spotted.Lost",
+          "Tag": "Chase.Unreachable",
+          "Sensor": { "Type": "Not", "Sensor": { "Type": "WolfReach", "Reach": { "Compute": "KillReach" } } },
+          "Actions": [ { "Type": "ReleaseTarget" }, { "Type": "State", "State": "Patrol" } ]
+        },
+        {
+          "Tag": "Chase.Remember",
+          "Continue": true,
+          "Sensor": { "Type": "Target", "Range": { "Compute": "ViewRange" }, "Filters": [ { "Type": "LineOfSight" } ] },
+          "Actions": [ { "Type": "StorePosition", "Slot": "LastSeen" } ]
+        },
+        {
+          "Tag": "Chase.Run",
+          "Sensor": { "Type": "Target", "Range": { "Compute": "ViewRange" }, "Filters": [ { "Type": "LineOfSight" } ] },
+          "HeadMotion": { "Type": "Watch" },
+          "BodyMotion": { "Type": "Seek", "RelativeSpeed": { "Compute": "RunSpeed" }, "SlowDownDistance": { "Compute": "AttackDistance" }, "StopDistance": { "Compute": "AttackDistance * 0.8" } }
+        },
+        {
+          "Tag": "Chase.LastSeen",
+          "Sensor": { "Type": "ReadPosition", "Slot": "LastSeen", "MinRange": 1.5, "Range": 64 },
+          "BodyMotion": { "Type": "Seek", "RelativeSpeed": { "Compute": "RunSpeed" }, "SlowDownDistance": 2, "StopDistance": 1 }
+        },
+        {
+          "Tag": "Chase.Lost",
           "BodyMotion": { "Type": "Nothing" },
           "ActionsBlocking": true,
           "Actions": [

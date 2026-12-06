@@ -1,0 +1,16 @@
+{
+  "Type": "Generic",
+  "$Comment": "A player stand-in that runs: flees from any NPC within 10 blocks (the wolf), slower than the wolf's chase. For chase and last-seen tests.",
+  "Appearance": "Mannequin",
+  "MaxHealth": 20,
+  "KnockbackScale": 0,
+  "NameTranslationKey": "server.npcRoles.Werewolf_Test_Prey.name",
+  "MotionControllerList": [ { "Type": "Walk", "MaxWalkSpeed": 5, "Acceleration": 10 } ],
+  "Instructions": [
+    {
+      "Sensor": { "Type": "Mob", "Range": 10, "GetNPCs": true },
+      "BodyMotion": { "Type": "Flee", "SlowDownDistance": 10, "StopDistance": 12 }
+    },
+    { "BodyMotion": { "Type": "Nothing" } }
+  ]
+}

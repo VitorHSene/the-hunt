@@ -35,11 +35,15 @@ public class BuilderSensorWolfReach extends BuilderSensorBase {
     public Builder<Sensor> readConfig(@Nonnull JsonElement data) {
         BuilderDescriptorState x = BuilderDescriptorState.Experimental;
         getDouble(data, "Reach", reach, 2.5, DoubleSingleValidator.greater0(), x, "Kill reach: a walkable cell must be this close to the player", null);
+        getString(data, "TargetSlot", targetSlot, "LockedTarget", null, x, "Whose reach: the entity in this target slot (the match player when the slot is empty)", null);
         getDouble(data, "Within", within, 0, DoubleSingleValidator.greaterEqual0(), x, "0, or how close the wolf must already be", null);
         provideFeature(Feature.LiveEntity);
         return this;
     }
 
+    private final com.hypixel.hytale.server.npc.asset.builder.holder.StringHolder targetSlot = new com.hypixel.hytale.server.npc.asset.builder.holder.StringHolder();
+
+    public int getTargetSlot(BuilderSupport s) { return s.getTargetSlot(targetSlot.get(s.getExecutionContext())); }
     public double getReach(BuilderSupport s) { return reach.get(s.getExecutionContext()); }
     public double getWithin(BuilderSupport s) { return within.get(s.getExecutionContext()); }
 }

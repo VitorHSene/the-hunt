@@ -153,6 +153,7 @@ final class WolfCommand extends AbstractCommandCollection {
     private final class Prey extends CommandBase {
         private final RequiredArg<String> where = withRequiredArg("place", "ahead, behind, clear, or a place (den, hide:3, x/y/z)", ArgTypes.STRING);
         private final OptionalArg<Double> distance = withOptionalArg("distance", "Blocks, for ahead/behind (default 8)", ArgTypes.DOUBLE);
+        private final OptionalArg<String> role = withOptionalArg("role", "Prey role (default werewolf.properties preyRole; Werewolf_Test_Prey_Runner flees)", ArgTypes.STRING);
 
         Prey() { super("prey", "Spawn a test prey NPC (Werewolf_Zero_Test sees it as a player)"); setPermissionGroups("OP"); }
 
@@ -183,7 +184,7 @@ final class WolfCommand extends AbstractCommandCollection {
                     double yaw = head.getRotation().yaw(), k = behind ? -d : d;
                     at = new Vector3d(w.x - Math.sin(yaw) * k, w.y, w.z - Math.cos(yaw) * k);
                 }
-                wolf.spawnPrey(store, at);
+                wolf.spawnPrey(store, at, ctx.provided(role) ? role.get(ctx) : wolf.config().preyRole);
             });
         }
     }

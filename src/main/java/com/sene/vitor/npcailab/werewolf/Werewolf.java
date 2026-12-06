@@ -136,14 +136,22 @@ public final class Werewolf {
 
     private final java.util.List<Ref<EntityStore>> prey = new java.util.ArrayList<>();
 
-    void spawnPrey(Store<EntityStore> store, Vector3d at) {
-        var spawned = NPCPlugin.get().spawnNPC(store, config.preyRole, null, at, new Rotation3f(0f, 0f, 0f));
+    void spawnPrey(Store<EntityStore> store, Vector3d at, String role) {
+        var spawned = NPCPlugin.get().spawnNPC(store, role, null, at, new Rotation3f(0f, 0f, 0f));
         if (spawned == null) {
-            warn("could not spawn role %s", config.preyRole);
+            warn("could not spawn role %s", role);
             return;
         }
         prey.add(spawned.first());
-        log("prey %s spawned at %.1f %.1f %.1f", config.preyRole, at.x, at.y, at.z);
+        log("prey %s spawned at %.1f %.1f %.1f", role, at.x, at.y, at.z);
+    }
+
+    private void logPreyDeaths(Store<EntityStore> store) {
+        prey.removeIf(r -> {
+            boolean dead = !r.isValid() || store.getArchetype(r).contains(com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent.getComponentType());
+            if (dead) log("prey caught: %s", r.isValid() ? "dead at " + position(store, r) : "removed");
+            return dead;
+        });
     }
 
     void despawnPrey(Store<EntityStore> store) {
@@ -184,6 +192,7 @@ public final class Werewolf {
         if (w == null || ref == null) return;
         Store<EntityStore> store = w.getEntityStore().getStore();
         nav.keepTicking();
+        logPreyDeaths(store);
         WolfMind mind = WolfMind.of(ref);
         Vector3d at = position(store, ref);
         String line = director.tick(dt, config, player(store), at, mind.main >= 0.5, nav.grid());

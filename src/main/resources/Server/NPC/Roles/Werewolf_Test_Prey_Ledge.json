@@ -1,0 +1,10 @@
+{
+  "Type": "Generic",
+  "$Comment": "A player stand-in that hangs in the air (no gravity) where the wolf can see it but no wolf cell is within KillReach: the 'seen but unreachable' test.",
+  "Appearance": "Mannequin",
+  "MaxHealth": 20,
+  "KnockbackScale": 0,
+  "NameTranslationKey": "server.npcRoles.Werewolf_Test_Prey.name",
+  "MotionControllerList": [ { "Type": "Walk", "MaxWalkSpeed": 3, "Gravity": 0 } ],
+  "Instructions": [ { "BodyMotion": { "Type": "Nothing" } } ]
+}

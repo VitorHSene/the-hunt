@@ -122,6 +122,12 @@ final class NavCommand extends AbstractCommandCollection {
                     if (spots.isEmpty()) continue;
                     long ok = s < 0 ? 0 : spots.stream().filter(sp -> g.approach(sp.x, sp.y, sp.z, 2.5, s) >= 0).count();
                     per.append(' ').append(t).append(' ').append(ok).append('/').append(spots.size());
+                    StringBuilder out = new StringBuilder();
+                    for (int i = 0; i < spots.size() && s >= 0; i++) {
+                        MapLayout.Spot sp = spots.get(i);
+                        if (g.approach(sp.x, sp.y, sp.z, 2.5, s) < 0) out.append(out.length() == 0 ? " (out of reach:" : ",").append(' ').append(t).append(':').append(i);
+                    }
+                    if (out.length() > 0) per.append(out).append(')');
                 }
                 String text = String.format("nav: reach from %s: %d of %d wolf cells;%s", from.get(ctx), cells, g.walkableCount(), per);
                 wolf.log("%s", text);
