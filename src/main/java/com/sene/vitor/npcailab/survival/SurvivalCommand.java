@@ -306,7 +306,10 @@ final class SurvivalCommand extends AbstractCommandCollection {
                 List<Spot> list = mode.layout().spots(t);
                 if (only != null && !t.name().equals(only)) continue;
                 sb.append("\n ").append(t).append(": ").append(list.size());
-                if (only != null) for (int i = 0; i < list.size(); i++) sb.append("\n  ").append(i).append(". ").append(list.get(i).describe());
+                if (only != null) for (int i = 0; i < list.size(); i++) {
+                    sb.append("\n  ").append(i).append(". ").append(list.get(i).describe());
+                    if (mode.match().remainingKeys().contains(list.get(i))) sb.append("  <- this match");
+                }
             }
             sb.append("\n intro shots: ").append(mode.layout().intro.size());
             mode.log("%s", sb.toString().replace("\n", " |"));
