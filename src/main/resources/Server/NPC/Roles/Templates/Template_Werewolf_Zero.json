@@ -1,6 +1,6 @@
 {
   "Type": "Abstract",
-  "$Comment": "The werewolf from zero. Patrols room to room (remembers which and when); three view cones (engine Player sensors) feed detection meters; hears noises (lab HeardNoise) and walks or sprints to them; where it lost you it searches thoroughly, crouched and silent, opening the hiding spots nearby it has not opened lately; chases when the focused or main meter is high and the nav says it can get within KillReach; attacks with the engine melee chain (Grab); a hit on the match player is caught; a hidden player is found only when exposed or when it opens that spot. The director sends it to search near the player (front stage) or back to its den for a break (back stage). Werewolf_Zero (players) and Werewolf_Zero_Test (test prey) are its variants.",
+  "$Comment": "The werewolf from zero. Patrols room to room (remembers which and when); three elliptical 3D view cones and an all-around close zone (engine Player sensors with our ViewCone filter, following the head yaw and pitch) feed detection meters; hears noises (lab HeardNoise) and walks or sprints to them, head on the noise; where it lost you it searches thoroughly, crouched and silent, opening the hiding spots nearby it has not opened lately; chases when the focused or main meter is high and the nav says it can get within KillReach; attacks with the engine melee chain (Grab); a hit on the match player is caught; a hidden player is found only when exposed or when it opens that spot. The director sends it to search near the player (front stage) or back to its den for a break (back stage). Werewolf_Zero (players) and Werewolf_Zero_Test (test prey) are its variants.",
   "Parameters": {
     "Appearance": {
       "Value": "Lab_Werewolf",
@@ -11,14 +11,25 @@
     "RunSpeed": { "Value": 0.8, "Description": "Chase speed (fraction of MaxSpeed)." },
     "SprintSpeed": { "Value": 1, "Description": "Rush speed: a noise it is sure of (fraction of MaxSpeed)." },
     "FocusedRange": { "Value": 10, "Description": "Focused cone reach, blocks: it reacts almost at once to what is here." },
-    "FocusedSector": { "Value": 30, "Description": "Focused cone width, degrees." },
+    "FocusedHorizontal": { "Value": 30, "Description": "Focused cone total width, degrees." },
+    "FocusedUp": { "Value": 15, "Description": "Focused cone, degrees above the gaze." },
+    "FocusedDown": { "Value": 20, "Description": "Focused cone, degrees below the gaze." },
     "FocusedFill": { "Value": 6, "Description": "Focused meter per second at full visibility (6 = full in 0.17 s)." },
     "MainRange": { "Value": 24, "Description": "Main cone reach, blocks." },
-    "MainSector": { "Value": 100, "Description": "Main cone width, degrees." },
+    "MainHorizontal": { "Value": 100, "Description": "Main cone total width, degrees." },
+    "MainUp": { "Value": 40, "Description": "Main cone, degrees above the gaze." },
+    "MainDown": { "Value": 55, "Description": "Main cone, degrees below the gaze." },
     "MainFill": { "Value": 0.8, "Description": "Main meter per second at full visibility (0.8 = full in 1.25 s)." },
     "PeripheralRange": { "Value": 14, "Description": "Peripheral cone reach, blocks." },
-    "PeripheralSector": { "Value": 200, "Description": "Peripheral cone width, degrees." },
+    "PeripheralHorizontal": { "Value": 200, "Description": "Peripheral cone total width, degrees (human binocular field: 180 to 200)." },
+    "PeripheralUp": { "Value": 60, "Description": "Peripheral cone, degrees above the gaze (human: about 60)." },
+    "PeripheralDown": { "Value": 75, "Description": "Peripheral cone, degrees below the gaze (human: about 75)." },
     "PeripheralFill": { "Value": 1, "Description": "Peripheral meter per second." },
+    "ConeNarrowing": { "Value": 0.3, "Description": "Every cone's angles shrink by this fraction toward its range (0 = same angle at any distance)." },
+    "CloseRange": { "Value": 2.5, "Description": "Close zone: all around, any height, this close (blocks). Fills its meter at once." },
+    "CloseFill": { "Value": 100, "Description": "Close meter per second (100 = full in one tick)." },
+    "ChaseClose": { "Value": 1, "Description": "Close meter at which it chases." },
+    "ListenMinRange": { "Value": 2, "Description": "While going to a noise its head watches the noise point, pitch included, until it is this close (blocks)." },
     "MeterDrain": { "Value": 0.3, "Description": "Meter lost per second once a cone stops seeing you." },
     "CrouchVisibility": { "Value": 0.6, "Description": "Meters fill this much slower on a crouching target." },
     "DarkVisibility": { "Value": 0.35, "Description": "Visibility in full darkness (1 = light does not matter); a lit torch makes you fully visible." },
@@ -96,7 +107,14 @@
       "Continue": true,
       "Sensor": {
         "Reference": "Component_Werewolf_Eyes",
-        "Modify": { "Range": { "Compute": "FocusedRange" }, "Sector": { "Compute": "FocusedSector" }, "TestPrey": { "Compute": "TestPrey" } }
+        "Modify": {
+          "Range": { "Compute": "FocusedRange" },
+          "Horizontal": { "Compute": "FocusedHorizontal" },
+          "Up": { "Compute": "FocusedUp" },
+          "Down": { "Compute": "FocusedDown" },
+          "Narrow": { "Compute": "ConeNarrowing" },
+          "TestPrey": { "Compute": "TestPrey" }
+        }
       },
       "Actions": [
         {
@@ -114,7 +132,14 @@
       "Continue": true,
       "Sensor": {
         "Reference": "Component_Werewolf_Eyes",
-        "Modify": { "Range": { "Compute": "MainRange" }, "Sector": { "Compute": "MainSector" }, "TestPrey": { "Compute": "TestPrey" } }
+        "Modify": {
+          "Range": { "Compute": "MainRange" },
+          "Horizontal": { "Compute": "MainHorizontal" },
+          "Up": { "Compute": "MainUp" },
+          "Down": { "Compute": "MainDown" },
+          "Narrow": { "Compute": "ConeNarrowing" },
+          "TestPrey": { "Compute": "TestPrey" }
+        }
       },
       "Actions": [
         {
@@ -132,7 +157,14 @@
       "Continue": true,
       "Sensor": {
         "Reference": "Component_Werewolf_Eyes",
-        "Modify": { "Range": { "Compute": "PeripheralRange" }, "Sector": { "Compute": "PeripheralSector" }, "TestPrey": { "Compute": "TestPrey" } }
+        "Modify": {
+          "Range": { "Compute": "PeripheralRange" },
+          "Horizontal": { "Compute": "PeripheralHorizontal" },
+          "Up": { "Compute": "PeripheralUp" },
+          "Down": { "Compute": "PeripheralDown" },
+          "Narrow": { "Compute": "ConeNarrowing" },
+          "TestPrey": { "Compute": "TestPrey" }
+        }
       },
       "Actions": [
         {
@@ -144,6 +176,16 @@
           "DarkVisibility": { "Compute": "DarkVisibility" }
         }
       ]
+    },
+    {
+      "Tag": "Eyes.Close",
+      "$Comment": "Alien: Isolation's close zone: all around and at any height, it notices you at once (line of sight still needed).",
+      "Continue": true,
+      "Sensor": {
+        "Reference": "Component_Werewolf_Eyes",
+        "Modify": { "Range": { "Compute": "CloseRange" }, "Horizontal": 360, "Up": 90, "Down": 90, "TestPrey": { "Compute": "TestPrey" } }
+      },
+      "Actions": [ { "Type": "WolfMeter", "Meter": "Close", "Fill": { "Compute": "CloseFill" }, "Drain": { "Compute": "MeterDrain" } } ]
     },
     {
       "Tag": "Eyes.Exposed",
@@ -187,7 +229,8 @@
                 "Type": "Or",
                 "Sensors": [
                   { "Type": "WolfMeter", "Meter": "Focused", "Min": { "Compute": "ChaseFocused" } },
-                  { "Type": "WolfMeter", "Meter": "Main", "Min": { "Compute": "ChaseMain" } }
+                  { "Type": "WolfMeter", "Meter": "Main", "Min": { "Compute": "ChaseMain" } },
+                  { "Type": "WolfMeter", "Meter": "Close", "Min": { "Compute": "ChaseClose" } }
                 ]
               },
               { "Type": "WolfReach", "Reach": { "Compute": "KillReach" } }
@@ -289,6 +332,13 @@
       "Sensor": { "Type": "State", "State": "Investigate" },
       "Instructions": [
         {
+          "Tag": "Investigate.Listen",
+          "$Comment": "Head on the noise point while it goes there, pitch included (a noise on the floor above makes it look up); the view cones follow the head.",
+          "Continue": true,
+          "Sensor": { "Type": "ReadPosition", "Slot": "Noise", "MinRange": { "Compute": "ListenMinRange" }, "Range": 64 },
+          "HeadMotion": { "Type": "Watch" }
+        },
+        {
           "Tag": "Investigate.Go",
           "Sensor": { "Type": "WolfRoute", "Slot": "Noise" },
           "BodyMotion": { "Type": "Seek", "RelativeSpeed": { "Compute": "WalkSpeed" }, "StopDistance": 0.4, "SlowDownDistance": 1.2, "UseBestPath": true }
@@ -310,6 +360,13 @@
     {
       "Sensor": { "Type": "State", "State": "Rush" },
       "Instructions": [
+        {
+          "Tag": "Rush.Listen",
+          "$Comment": "Head on the noise point while it goes there, pitch included (a noise on the floor above makes it look up); the view cones follow the head.",
+          "Continue": true,
+          "Sensor": { "Type": "ReadPosition", "Slot": "Noise", "MinRange": { "Compute": "ListenMinRange" }, "Range": 64 },
+          "HeadMotion": { "Type": "Watch" }
+        },
         {
           "Tag": "Rush.Go",
           "Sensor": { "Type": "WolfRoute", "Slot": "Noise" },
@@ -476,6 +533,13 @@
             "SlowDownDistance": { "Compute": "AttackDistance" },
             "StopDistance": { "Compute": "AttackDistance * 0.8" }
           }
+        },
+        {
+          "Tag": "Chase.LookLastSeen",
+          "$Comment": "Lost sight: the head keeps on where it last saw the target (its feet), pitch included, while it runs there.",
+          "Continue": true,
+          "Sensor": { "Type": "ReadPosition", "Slot": "LastSeen", "MinRange": 1.5, "Range": 64 },
+          "HeadMotion": { "Type": "Watch" }
         },
         {
           "Tag": "Chase.LastSeen",

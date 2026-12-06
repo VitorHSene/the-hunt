@@ -12,6 +12,7 @@ import com.sene.vitor.npcailab.corecomponents.hearing.builders.BuilderSensorHear
 import com.sene.vitor.npcailab.corecomponents.hunt.builders.BuilderSensorHuntScore;
 import com.sene.vitor.npcailab.corecomponents.novelty.builders.BuilderSensorNovelThing;
 import com.sene.vitor.npcailab.corecomponents.rest.builders.BuilderSensorRestSpot;
+import com.sene.vitor.npcailab.corecomponents.vision.builders.BuilderEntityFilterViewCone;
 import com.sene.vitor.npcailab.corecomponents.scent.builders.BuilderSensorScentTrail;
 import com.sene.vitor.npcailab.hearing.Hearing;
 import com.sene.vitor.npcailab.survival.SurvivalMode;
@@ -46,6 +47,7 @@ public class NpcAiLabPlugin extends JavaPlugin {
         npc.registerCoreComponentType(BuilderSensorNovelThing.TYPE, BuilderSensorNovelThing::new);
         npc.registerCoreComponentType(BuilderSensorScentTrail.TYPE, BuilderSensorScentTrail::new);
         npc.registerCoreComponentType(BuilderSensorRestSpot.TYPE, BuilderSensorRestSpot::new);
+        npc.registerCoreComponentType(BuilderEntityFilterViewCone.TYPE, BuilderEntityFilterViewCone::new);
 
         getCommandRegistry().registerCommand(new AiCommand());
         getCommandRegistry().registerCommand(new AiSpawnCommand());

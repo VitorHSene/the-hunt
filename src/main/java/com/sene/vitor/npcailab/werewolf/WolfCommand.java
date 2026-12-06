@@ -82,7 +82,11 @@ final class WolfCommand extends AbstractCommandCollection {
         WolfMind m = WolfMind.of(ref);
         Vector3d at = Werewolf.position(store, ref);
         StringBuilder eyes = new StringBuilder();
-        for (WolfEyes.Eye e : WolfEyes.of(store, ref)) eyes.append(String.format(" %s %.0fb/%.0fdeg", e.tag(), e.range(), e.sectorDegrees()));
+        for (WolfEyes.Eye e : WolfEyes.of(store, ref)) {
+            var c = e.cone() == null ? null : e.cone().cone();
+            eyes.append(c == null ? String.format(" %s %.0fb/%.0fdeg", e.tag(), e.range(), e.sectorDegrees())
+                    : String.format(" %s %.1fb/%.0fx%.0f+%.0f narrow %.1f", e.tag(), e.range(), c.horizontal(), c.up(), c.down(), c.narrow()));
+        }
         return String.format("wolf: %s at %.1f %.1f %.1f; target %s; eyes%s; meters%s; hidden %.2f%s; "
                         + "route %s (%s); searched %d rooms %d spots, next %s; %s; last: %s",
                 Werewolf.stateOf(store, ref), at == null ? 0 : at.x, at == null ? 0 : at.y, at == null ? 0 : at.z, Werewolf.target(store, ref, at), eyes, m.meters(),
@@ -109,7 +113,7 @@ final class WolfCommand extends AbstractCommandCollection {
                 if (on) flags.addAll(VIS); else flags.removeAll(VIS);
                 debug.setDebugFlags(flags);
             }
-            ctx.sendMessage(Message.raw(on ? "Wolf debug on: red/orange/yellow cones (brighter = meter filling), green/grey sight ray, cyan route, magenta search spot, blue heard noise, green scent, purple director area."
+            ctx.sendMessage(Message.raw(on ? "Wolf debug on: red/orange/yellow 3D cones and pink close sphere (brighter = meter filling), white gaze, green/grey sight ray, cyan route, magenta search spot, blue heard noise, green scent, purple director area."
                     : "Wolf debug off."));
             wolf.log("debug drawing %s for %s", on ? "on" : "off", player.getUsername());
         }

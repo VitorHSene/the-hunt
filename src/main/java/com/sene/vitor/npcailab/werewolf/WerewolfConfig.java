@@ -49,6 +49,8 @@ public final class WerewolfConfig {
     public double debugEverySeconds = 0.2;
     public String debugParticle = "SeneLab_Debug_Dot";
     public double debugScentSeconds = 30;
+    public int debugConeRings = 3;
+    public double debugConeDotSpacing = 1.0;
     public String stepSound = "SFX_Lab_Werewolf_Step";
     public String stepRunSound = "SFX_Lab_Werewolf_Step_Run";
     public double stepStrideWalk = 1.6;

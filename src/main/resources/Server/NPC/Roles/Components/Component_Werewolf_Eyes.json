@@ -1,10 +1,13 @@
 {
   "Type": "Component",
   "Class": "Sensor",
-  "$Comment": "One view cone of the werewolf: the engine's Player sensor (or Mob on test prey) with a ViewSector and a LineOfSight filter, skipping hidden players. The seen entity goes to the LockedTarget slot.",
+  "$Comment": "One view zone of the werewolf: the engine's Player sensor (or Mob on test prey) with our 3D ViewCone filter and the engine's LineOfSight, skipping hidden players. The seen entity goes to the LockedTarget slot.",
   "Parameters": {
-    "Range": { "Value": 24, "Description": "How far this cone reaches, blocks." },
-    "Sector": { "Value": 100, "Description": "Total width of this cone, degrees, centred on the head's yaw." },
+    "Range": { "Value": 24, "Description": "How far this zone reaches, blocks (3D distance from the feet, the engine's sensor range)." },
+    "Horizontal": { "Value": 100, "Description": "Total width of the ellipse, degrees, centred on the head's gaze. 360 = all around." },
+    "Up": { "Value": 40, "Description": "Degrees above the gaze." },
+    "Down": { "Value": 55, "Description": "Degrees below the gaze." },
+    "Narrow": { "Value": 0, "Description": "How much the ellipse shrinks at Range (0 none, 1 to a point)." },
     "TestPrey": { "Value": false, "Description": "true: see Werewolf_Test_Prey NPCs instead of players (console tests)." }
   },
   "Content": {
@@ -16,7 +19,14 @@
         "Range": { "Compute": "Range" },
         "LockOnTarget": true,
         "Filters": [
-          { "Type": "ViewSector", "ViewSector": { "Compute": "Sector" } },
+          {
+            "Type": "ViewCone",
+            "Horizontal": { "Compute": "Horizontal" },
+            "Up": { "Compute": "Up" },
+            "Down": { "Compute": "Down" },
+            "NarrowWithDistance": { "Compute": "Narrow" },
+            "Range": { "Compute": "Range" }
+          },
           { "Type": "LineOfSight" },
           { "Type": "Not", "Filter": { "Type": "WolfHidden" } }
         ]
@@ -29,7 +39,14 @@
         "GetNPCs": true,
         "Filters": [
           { "Type": "NPCGroup", "IncludeGroups": [ "Lab_Wolf_Prey" ] },
-          { "Type": "ViewSector", "ViewSector": { "Compute": "Sector" } },
+          {
+            "Type": "ViewCone",
+            "Horizontal": { "Compute": "Horizontal" },
+            "Up": { "Compute": "Up" },
+            "Down": { "Compute": "Down" },
+            "NarrowWithDistance": { "Compute": "Narrow" },
+            "Range": { "Compute": "Range" }
+          },
           { "Type": "LineOfSight" },
           { "Type": "Not", "Filter": { "Type": "WolfHidden" } }
         ]

@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.npc.instructions.Instruction;
 import com.hypixel.hytale.server.npc.role.Role;
 import com.hypixel.hytale.server.npc.util.IAnnotatedComponent;
 import com.hypixel.hytale.server.npc.util.IAnnotatedComponentCollection;
+import com.sene.vitor.npcailab.corecomponents.vision.EntityFilterViewCone;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -18,7 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 final class WolfEyes {
 
-    record Eye(String tag, double range, double sectorDegrees) {}
+    record Eye(String tag, double range, double sectorDegrees, EntityFilterViewCone cone) {}
 
     private static final Map<Role, List<Eye>> CACHE = new ConcurrentHashMap<>();
     private static final Field RANGE = field("range"), VIEW_ANGLE = field("visViewAngle");
@@ -41,11 +42,21 @@ final class WolfEyes {
         if (c instanceof Instruction i && i.getDebugTag() != null) tag = i.getDebugTag();
         if (c instanceof SensorEntityBase s && RANGE != null && VIEW_ANGLE != null) {
             try {
-                out.add(new Eye(tag, RANGE.getDouble(s), Math.toDegrees(VIEW_ANGLE.getFloat(s))));
+                out.add(new Eye(tag, RANGE.getDouble(s), Math.toDegrees(VIEW_ANGLE.getFloat(s)), cone(s)));
             } catch (IllegalAccessException ignored) {
             }
         }
         if (c instanceof IAnnotatedComponentCollection col) for (int k = 0; k < col.componentCount(); k++) walk(col.getComponent(k), tag, out);
+    }
+
+    private static EntityFilterViewCone cone(IAnnotatedComponent c) {
+        if (c instanceof EntityFilterViewCone v) return v;
+        if (c instanceof IAnnotatedComponentCollection col)
+            for (int k = 0; k < col.componentCount(); k++) {
+                EntityFilterViewCone v = cone(col.getComponent(k));
+                if (v != null) return v;
+            }
+        return null;
     }
 
     private static Field field(String name) {
