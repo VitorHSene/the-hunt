@@ -468,7 +468,7 @@ public final class SurvivalMode {
         if (playerRef != null) {
             String[] title = switch (outcome) {
                 case CAUGHT -> new String[]{"Caught", "It found you."};
-                case ESCAPED -> new String[]{"Escaped", String.format("Out in %.0f seconds.", seconds)};
+                case ESCAPED -> new String[]{"Escaped", String.format("You got out in %d:%02d.", (int) seconds / 60, (int) seconds % 60)};
                 case BOSS_UNLOCKED -> new String[]{"The armoury", "You are armed. Something stirs below."};
             };
             title(playerRef, Message.raw(title[0]), Message.raw(title[1]), true);
