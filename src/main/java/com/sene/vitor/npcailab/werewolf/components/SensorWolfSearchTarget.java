@@ -28,7 +28,7 @@ public class SensorWolfSearchTarget extends SensorBase {
 
     private final boolean rooms;
     private final double revisit, radius, recheck;
-    private final int choices, minRoomCells;
+    private final int choices, minRoomCells, centerSlot;
     private final PositionProvider target = new PositionProvider();
 
     public SensorWolfSearchTarget(@Nonnull BuilderSensorWolfSearchTarget b, @Nonnull BuilderSupport s) {
@@ -39,6 +39,7 @@ public class SensorWolfSearchTarget extends SensorBase {
         recheck = b.getRecheck(s);
         choices = b.getChoices(s);
         minRoomCells = b.getMinRoomCells(s);
+        centerSlot = b.getCenterSlot(s);
     }
 
     @Override
@@ -52,7 +53,9 @@ public class SensorWolfSearchTarget extends SensorBase {
         String kind = rooms ? "Room" : "HideSpot";
         if (!kind.equals(mind.searchKind) || mind.searchAt == null) {
             int from = grid.nearest(me.x, me.y, me.z, 3);
-            if (from < 0 || !(rooms ? pickRoom(grid, mind, me, from) : pickSpot(grid, mind, me, from))) return false;
+            Vector3d center = centerSlot < 0 ? null : support.getMarkedEntitySupport().getStoredPosition(centerSlot);
+            if (center == null || center.equals(com.hypixel.hytale.math.vector.Vector3dUtil.MIN) || center.lengthSquared() == 0) center = me;
+            if (from < 0 || !(rooms ? pickRoom(grid, mind, me, from) : pickSpot(grid, mind, center, from))) return false;
         }
         target.setTarget(mind.searchAt);
         return true;
@@ -60,7 +63,7 @@ public class SensorWolfSearchTarget extends SensorBase {
 
     private boolean fresh(Map<Integer, Long> searched, int id) {
         Long at = searched.get(id);
-        return at == null || (System.currentTimeMillis() - at) / 1000.0 >= revisit || ThreadLocalRandom.current().nextDouble() < recheck;
+        return at == null || (System.currentTimeMillis() - at) / 1000.0 >= revisit || new java.util.Random(at * 31 + id).nextDouble() < recheck;
     }
 
     private boolean pickRoom(WalkGrid grid, WolfMind mind, Vector3d me, int from) {
@@ -87,7 +90,7 @@ public class SensorWolfSearchTarget extends SensorBase {
             MapLayout.Spot s = spots.get(i);
             double d = Math.hypot(s.x - me.x, s.z - me.z) + 3 * Math.abs(s.y - me.y);
             if (d > bestD || !fresh(mind.searchedSpots, i)) continue;
-            int cell = grid.approach(s.x, s.y, s.z, 1.8, from);
+            int cell = floorNear(grid, s, from);
             if (cell < 0) continue;
             best = i;
             bestCell = cell;
@@ -100,11 +103,29 @@ public class SensorWolfSearchTarget extends SensorBase {
         return true;
     }
 
+    private static int floorNear(WalkGrid grid, MapLayout.Spot s, int from) {
+        int best = -1, comp = grid.component(from);
+        double bestD = 2.2;
+        for (int dy = -1; dy <= 0; dy++) for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) {
+            int c = grid.cell((int) Math.floor(s.x) + dx, (int) Math.floor(s.y) + dy, (int) Math.floor(s.z) + dz);
+            if (c < 0 || !grid.walkable(c) || grid.component(c) != comp) continue;
+            double[] p = grid.center(c);
+            double d = Math.hypot(p[0] - s.x, p[2] - s.z);
+            if (d < bestD) {
+                bestD = d;
+                best = c;
+            }
+        }
+        return best;
+    }
+
     private static void set(WolfMind mind, String kind, int id, Vector3d at, String what) {
         mind.searchKind = kind;
         mind.searchId = id;
         mind.searchAt = at;
         mind.note("next search: " + what);
+        Werewolf w = Werewolf.get();
+        if (w != null) w.log("search: next %s", what);
     }
 
     @Override

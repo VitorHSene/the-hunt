@@ -147,6 +147,7 @@ public final class Werewolf {
             return;
         }
         prey.add(spawned.first());
+        store.putComponent(spawned.first(), EntityStore.REGISTRY.getNonSerializedComponentType(), NonSerialized.get());
         log("prey %s spawned at %.1f %.1f %.1f", role, at.x, at.y, at.z);
     }
 
@@ -161,6 +162,16 @@ public final class Werewolf {
     void despawnPrey(Store<EntityStore> store) {
         for (Ref<EntityStore> r : prey) if (r.isValid()) store.removeEntity(r, RemoveReason.REMOVE);
         prey.clear();
+        java.util.List<Ref<EntityStore>> near = new java.util.ArrayList<>();
+        store.getResource(com.hypixel.hytale.server.core.modules.entity.EntityModule.get().getEntitySpatialResourceType())
+                .getSpatialStructure().collect(new Vector3d(1080, 60, 330), 200, near);
+        for (Ref<EntityStore> r : near) {
+            var npc = r.isValid() ? store.getComponent(r, com.hypixel.hytale.server.npc.components.NPCComponent.getComponentType()) : null;
+            if (npc != null && npc.getRoleName().startsWith("Werewolf_Test_Prey")) {
+                store.removeEntity(r, RemoveReason.REMOVE);
+                log("prey: removed a leftover %s", npc.getRoleName());
+            }
+        }
     }
 
     void setFakePlayer(Vector3d at) {

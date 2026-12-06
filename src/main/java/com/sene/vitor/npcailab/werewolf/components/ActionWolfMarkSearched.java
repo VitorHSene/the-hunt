@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.npc.instructions.ExecutionSupport;
 import com.hypixel.hytale.server.npc.sensorinfo.InfoProvider;
 import com.sene.vitor.npcailab.survival.MapLayout;
 import com.sene.vitor.npcailab.survival.Survival;
+import com.sene.vitor.npcailab.werewolf.Werewolf;
 import com.sene.vitor.npcailab.werewolf.WolfMind;
 import com.sene.vitor.npcailab.werewolf.components.builders.BuilderActionWolfMarkSearched;
 
@@ -45,6 +46,8 @@ public class ActionWolfMarkSearched extends ActionBase {
             if (found) mind.foundHidden = true;
             mind.note(String.format("opened hiding spot %d%s", mind.searchId, there ? (found ? ": the player is in it" : ": the player is in it, missed them") : ", empty"));
         }
+        Werewolf w = Werewolf.get();
+        if (w != null) w.log("search: %s", mind.note);
         mind.searchKind = "";
         mind.searchId = -1;
         mind.searchAt = null;

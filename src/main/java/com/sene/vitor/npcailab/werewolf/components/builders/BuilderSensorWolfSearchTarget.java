@@ -20,6 +20,13 @@ import javax.annotation.Nonnull;
 
 public class BuilderSensorWolfSearchTarget extends BuilderSensorBase {
 
+    private final com.hypixel.hytale.server.npc.asset.builder.holder.StringHolder centerSlot = new com.hypixel.hytale.server.npc.asset.builder.holder.StringHolder();
+
+    public int getCenterSlot(BuilderSupport s) {
+        String name = centerSlot.get(s.getExecutionContext());
+        return name == null || name.isEmpty() ? -1 : s.getPositionSlot(name);
+    }
+
     public static final String TYPE = "WolfSearchTarget";
 
     private final StringHolder kind = new StringHolder();
@@ -47,6 +54,7 @@ public class BuilderSensorWolfSearchTarget extends BuilderSensorBase {
         getDouble(data, "Radius", radius, 10, DoubleSingleValidator.greater0(), x, "HideSpot: how far from the wolf a spot may be", null);
         getDouble(data, "Recheck", recheck, 0.1, DoubleRangeValidator.between01(), x, "Chance a recently searched place counts as new", null);
         getInt(data, "Choices", choices, 4, IntSingleValidator.greater0(), x, "Room: pick at random among this many nearest", null);
+        getString(data, "CenterSlot", centerSlot, null, null, x, "HideSpot: measure Radius from the position in this slot (where it lost the player) instead of from the wolf", null);
         getInt(data, "MinRoomCells", minRoomCells, 12, IntSingleValidator.greater0(), x, "Room: skip rooms smaller than this", null);
         provideFeature(Feature.Position);
         return this;

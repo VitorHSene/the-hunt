@@ -1,6 +1,6 @@
 {
   "Type": "Abstract",
-  "$Comment": "The werewolf from zero. Three view cones (engine Player sensors) feed detection meters; hears noises (lab HeardNoise) and walks or sprints to them; chases when the focused or main meter is high and the nav says it can get within KillReach; attacks with the engine melee chain (Grab); a hit on the match player is caught. Werewolf_Zero (players) and Werewolf_Zero_Test (test prey) are its variants.",
+  "$Comment": "The werewolf from zero. Patrols room to room (remembers which and when); three view cones (engine Player sensors) feed detection meters; hears noises (lab HeardNoise) and walks or sprints to them; where it lost you it searches thoroughly, crouched and silent, opening the hiding spots nearby it has not opened lately; chases when the focused or main meter is high and the nav says it can get within KillReach; attacks with the engine melee chain (Grab); a hit on the match player is caught. Werewolf_Zero (players) and Werewolf_Zero_Test (test prey) are its variants.",
   "Parameters": {
     "Appearance": {
       "Value": "Lab_Werewolf",
@@ -36,6 +36,14 @@
     "HearMinVolume": { "Value": 0.15, "Description": "Quietest noise (0..1, as it arrived at the wolf) it goes to check, walking." },
     "HearSureVolume": { "Value": 0.6, "Description": "At this volume it is sure where the noise was and sprints there." },
     "LookAroundTime": { "Value": [ 2, 3 ], "Description": "Seconds it looks around where a noise was before patrolling again." },
+    "CrouchSpeed": { "Value": 0.25, "Description": "Thorough search speed, crouched and silent (fraction of MaxSpeed)." },
+    "RoomRevisitSeconds": { "Value": 120, "Description": "Patrol: seconds before a room it walked through is worth a visit again." },
+    "RoomLookTime": { "Value": [ 1, 2 ], "Description": "Patrol: seconds it looks around in each room." },
+    "SearchRadius": { "Value": 10, "Description": "Search: hiding spots this close to where it lost you get opened." },
+    "SpotRevisitSeconds": { "Value": 90, "Description": "Search: seconds before an opened hiding spot is worth opening again." },
+    "Recheck": { "Value": 0.1, "Description": "Chance a recently searched room or spot is checked anyway." },
+    "OpenSpotTime": { "Value": [ 1.2, 2 ], "Description": "Search: seconds spent at each hiding spot." },
+    "FindChance": { "Value": 0.85, "Description": "Search: chance to find a player hiding in a spot it opens." },
     "TestPrey": { "Value": false, "Description": "true: it sees Werewolf_Test_Prey NPCs instead of players." }
   },
   "Appearance": { "Compute": "Appearance" },
@@ -68,6 +76,14 @@
     },
     "Melee_Damage": { "Interactions": [ { "Parent": "NPC_Attack_Melee_Damage", "DamageCalculator": { "Type": "Absolute", "BaseDamage": { "Physical": 1000 } } } ] }
   },
+  "StateTransitions": [
+    {
+      "$Comment": "The thorough search is done crouched: slow, and silent (crouch-walk plays no footsteps).",
+      "States": [ { "From": [], "To": [ "Search" ] } ],
+      "Actions": [ { "Type": "Crouch", "Crouch": true } ]
+    },
+    { "States": [ { "From": [ "Search" ], "To": [] } ], "Actions": [ { "Type": "Crouch", "Crouch": false } ] }
+  ],
   "Instructions": [
     {
       "Tag": "Eyes.Focused",
@@ -194,6 +210,25 @@
       "Sensor": { "Type": "State", "State": "Patrol" },
       "Instructions": [
         {
+          "Tag": "Patrol.PickRoom",
+          "Continue": true,
+          "Sensor": { "Type": "WolfSearchTarget", "Kind": "Room", "RevisitSeconds": { "Compute": "RoomRevisitSeconds" }, "Recheck": { "Compute": "Recheck" } },
+          "Actions": [ { "Type": "StorePosition", "Slot": "Patrol" } ]
+        },
+        {
+          "Tag": "Patrol.Go",
+          "Sensor": { "Type": "And", "Sensors": [ { "Type": "WolfRoute", "Slot": "Patrol" }, { "Type": "WolfSearchTarget", "Kind": "Room" } ] },
+          "BodyMotion": { "Type": "Seek", "RelativeSpeed": { "Compute": "WalkSpeed" }, "StopDistance": 0.4, "SlowDownDistance": 1.2, "UseBestPath": true }
+        },
+        {
+          "Tag": "Patrol.LookAround",
+          "Sensor": { "Type": "WolfSearchTarget", "Kind": "Room" },
+          "BodyMotion": { "Type": "Nothing" },
+          "HeadMotion": { "Type": "Observe", "AngleRange": [ -70, 70 ], "PauseTimeRange": [ 0.4, 0.8 ] },
+          "ActionsBlocking": true,
+          "Actions": [ { "Type": "Timeout", "Delay": { "Compute": "RoomLookTime" } }, { "Type": "WolfMarkSearched" } ]
+        },
+        {
           "Tag": "Patrol.Wander",
           "BodyMotion": {
             "Type": "Sequence",
@@ -223,7 +258,7 @@
             { "Type": "PlayAnimation", "Slot": "Status", "Animation": "Search" },
             { "Type": "Timeout", "Delay": { "Compute": "LookAroundTime" } },
             { "Type": "PlayAnimation", "Slot": "Status" },
-            { "Type": "State", "State": "Patrol" }
+            { "Type": "State", "State": "Search" }
           ]
         }
       ]
@@ -244,6 +279,62 @@
           "Actions": [
             { "Type": "PlayAnimation", "Slot": "Status", "Animation": "Search" },
             { "Type": "Timeout", "Delay": { "Compute": "LookAroundTime" } },
+            { "Type": "PlayAnimation", "Slot": "Status" },
+            { "Type": "State", "State": "Search" }
+          ]
+        }
+      ]
+    },
+    {
+      "$Comment": "Thorough search around where it lost you: crouched, silent, opening each hiding spot nearby it has not opened lately.",
+      "Sensor": { "Type": "State", "State": "Search" },
+      "Instructions": [
+        {
+          "Tag": "Search.Center",
+          "Continue": true,
+          "Sensor": { "Type": "Self", "Filters": [], "Once": true },
+          "Actions": [ { "Type": "StorePosition", "Slot": "Search" } ]
+        },
+        {
+          "Tag": "Search.Pick",
+          "Continue": true,
+          "Sensor": {
+            "Type": "WolfSearchTarget",
+            "Kind": "HideSpot",
+            "CenterSlot": "Search",
+            "Radius": { "Compute": "SearchRadius" },
+            "RevisitSeconds": { "Compute": "SpotRevisitSeconds" },
+            "Recheck": { "Compute": "Recheck" }
+          },
+          "Actions": [ { "Type": "StorePosition", "Slot": "Spot" } ]
+        },
+        {
+          "Tag": "Search.Go",
+          "Sensor": {
+            "Type": "And",
+            "Sensors": [
+              { "Type": "WolfRoute", "Slot": "Spot", "AutoCrouch": false },
+              { "Type": "WolfSearchTarget", "Kind": "HideSpot", "CenterSlot": "Search", "Radius": { "Compute": "SearchRadius" } }
+            ]
+          },
+          "BodyMotion": { "Type": "Seek", "RelativeSpeed": { "Compute": "CrouchSpeed" }, "StopDistance": 0.4, "SlowDownDistance": 1.2, "UseBestPath": true }
+        },
+        {
+          "Tag": "Search.Open",
+          "Sensor": { "Type": "WolfSearchTarget", "Kind": "HideSpot", "CenterSlot": "Search", "Radius": { "Compute": "SearchRadius" } },
+          "BodyMotion": { "Type": "Nothing" },
+          "ActionsBlocking": true,
+          "Actions": [
+            { "Type": "PlayAnimation", "Slot": "Status", "Animation": "Search" },
+            { "Type": "Timeout", "Delay": { "Compute": "OpenSpotTime" } },
+            { "Type": "WolfMarkSearched", "FindChance": { "Compute": "FindChance" } }
+          ]
+        },
+        {
+          "Tag": "Search.Done",
+          "BodyMotion": { "Type": "Nothing" },
+          "Actions": [
+            { "Type": "Log", "Message": "search: nothing left to open near where it lost the target" },
             { "Type": "PlayAnimation", "Slot": "Status" },
             { "Type": "State", "State": "Patrol" }
           ]
@@ -290,7 +381,7 @@
           "Tag": "Chase.Lost",
           "BodyMotion": { "Type": "Nothing" },
           "ActionsBlocking": true,
-          "Actions": [ { "Type": "Timeout", "Delay": { "Compute": "ForgetTime" } }, { "Type": "ReleaseTarget" }, { "Type": "State", "State": "Patrol" } ]
+          "Actions": [ { "Type": "Timeout", "Delay": { "Compute": "ForgetTime" } }, { "Type": "ReleaseTarget" }, { "Type": "State", "State": "Search" } ]
         }
       ]
     }
