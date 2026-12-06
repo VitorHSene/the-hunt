@@ -34,6 +34,8 @@ import com.hypixel.hytale.server.core.entity.AnimationUtils;
 import com.hypixel.hytale.server.core.entity.Frozen;
 import com.hypixel.hytale.protocol.AnimationSlot;
 import com.hypixel.hytale.server.core.modules.entity.component.Invulnerable;
+import com.hypixel.hytale.server.core.modules.entity.component.DynamicLight;
+import com.hypixel.hytale.protocol.ColorLight;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.entities.player.CameraManager;
 import com.hypixel.hytale.server.core.entity.entities.player.movement.MovementManager;
@@ -438,15 +440,29 @@ public final class SurvivalMode {
         store.putComponent(actor, Frozen.getComponentType(), Frozen.get());
         store.putComponent(actor, Invulnerable.getComponentType(), Invulnerable.INSTANCE);
         store.putComponent(actor, EntityStore.REGISTRY.getNonSerializedComponentType(), NonSerialized.get());
+        if (config.introWolfLight > 0) store.putComponent(actor, DynamicLight.getComponentType(), new DynamicLight(new ColorLight(
+                (byte) config.introWolfLight, (byte) 15, (byte) 9, (byte) 5)));
+        standStill(store, actor);
         double cue = config.introWolfAnimationDelay;
         for (int i = 1; i < layout.intro.size() - 1; i++) cue += Math.max(0.1, layout.intro.get(i).seconds);
         double at0 = cue;
         HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> onWorld(() -> {
             if (token != introToken || actor == null || !actor.isValid()) return;
+            standStill(actor.getStore(), actor);
             AnimationUtils.playAnimation(actor, AnimationSlot.Action, config.introWolfAnimation, true, actor.getStore());
             log("intro: actor plays %s at %.1fs", config.introWolfAnimation, at0);
         }), (long) (cue * 1000), TimeUnit.MILLISECONDS);
         log("intro: actor %s at %s", config.hunterRole, at.describe());
+    }
+
+    private static void standStill(Store<EntityStore> store, Ref<EntityStore> ref) {
+        MovementStatesComponent movement = store.getComponent(ref, MovementStatesComponent.getComponentType());
+        if (movement == null) return;
+        MovementStates idle = new MovementStates();
+        idle.idle = true;
+        idle.horizontalIdle = true;
+        idle.onGround = true;
+        movement.setMovementStates(idle);
     }
 
     private void removeActor(Store<EntityStore> store) {
