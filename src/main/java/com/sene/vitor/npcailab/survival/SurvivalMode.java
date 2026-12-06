@@ -236,7 +236,7 @@ public final class SurvivalMode {
 
     void startClock() {
         if (clock != null) clock.cancel(false);
-        clock = HytaleServer.SCHEDULED_EXECUTOR.scheduleAtFixedRate(() -> onWorld(this::tick),
+        clock = HytaleServer.get().getTaskScheduler().scheduleAtFixedRate(() -> onWorld(this::tick),
                 config.tickMillis, config.tickMillis, TimeUnit.MILLISECONDS);
     }
 
@@ -300,7 +300,7 @@ public final class SurvivalMode {
     }
 
     private void showPlayPageLater(UUID uuid, long millis, String info, int tries) {
-        HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> onWorld(() -> {
+        HytaleServer.get().getTaskScheduler().schedule(() -> onWorld(() -> {
             if (!showPlayPage(uuid, info) && tries > 1) showPlayPageLater(uuid, 1000, info, tries - 1);
         }), millis, TimeUnit.MILLISECONDS);
     }
@@ -347,7 +347,7 @@ public final class SurvivalMode {
                 playerRef.sendMessage(Message.raw("Someone was waiting before you. You are number " + place + " in the queue."));
                 return;
             }
-            HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> onWorld(() -> begin(uuid)), 300, TimeUnit.MILLISECONDS);
+            HytaleServer.get().getTaskScheduler().schedule(() -> onWorld(() -> begin(uuid)), 300, TimeUnit.MILLISECONDS);
         });
     }
 
@@ -423,7 +423,7 @@ public final class SurvivalMode {
         log("intro: %d shots, %.1fs, for %s", layout.intro.size(), seconds, playerRef.getUsername());
         stageActor(token);
         if (introFallback != null) introFallback.cancel(false);
-        introFallback = HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> onWorld(() -> introDone(token, "fallback timer")),
+        introFallback = HytaleServer.get().getTaskScheduler().schedule(() -> onWorld(() -> introDone(token, "fallback timer")),
                 (long) ((seconds + config.introFallbackSeconds) * 1000), TimeUnit.MILLISECONDS);
     }
 
@@ -450,7 +450,7 @@ public final class SurvivalMode {
         double cue = config.introWolfAnimationDelay;
         for (int i = 1; i < layout.intro.size() - 1; i++) cue += Math.max(0.1, layout.intro.get(i).seconds);
         double at0 = cue;
-        HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> onWorld(() -> {
+        HytaleServer.get().getTaskScheduler().schedule(() -> onWorld(() -> {
             if (token != introToken || actor == null || !actor.isValid()) return;
             standStill(actor.getStore(), actor);
             AnimationUtils.playAnimation(actor, AnimationSlot.Action, config.introWolfAnimation, true, actor.getStore());
@@ -485,7 +485,7 @@ public final class SurvivalMode {
         for (int i = 1; i <= steps; i++) {
             int level = target == 0 ? steps - i : i;
             long at = (long) ((delay + seconds * i / steps) * 1000);
-            HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> hud.fade(level), at, TimeUnit.MILLISECONDS);
+            HytaleServer.get().getTaskScheduler().schedule(() -> hud.fade(level), at, TimeUnit.MILLISECONDS);
         }
     }
 
@@ -550,7 +550,7 @@ public final class SurvivalMode {
         }
         endAtNanos = outcome == Outcome.ESCAPED ? System.nanoTime() + (long) (config.endResetSeconds * 1e9) : 0;
         if (outcome == Outcome.CAUGHT) {
-            HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> onWorld(() -> showRetryPage(uuid)),
+            HytaleServer.get().getTaskScheduler().schedule(() -> onWorld(() -> showRetryPage(uuid)),
                     (long) (config.caughtScreenSeconds * 1000), TimeUnit.MILLISECONDS);
         }
     }
@@ -575,7 +575,7 @@ public final class SurvivalMode {
                 return;
             }
             reset("caught, try again", false);
-            HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> onWorld(() -> log("match: retry: %s", begin(uuid, config.retryPlaysIntro))),
+            HytaleServer.get().getTaskScheduler().schedule(() -> onWorld(() -> log("match: retry: %s", begin(uuid, config.retryPlaysIntro))),
                     300, TimeUnit.MILLISECONDS);
         });
     }
@@ -730,7 +730,8 @@ public final class SurvivalMode {
         Set<Long> columns = new LinkedHashSet<>();
         for (int[] c : cells) columns.add(ChunkUtil.indexChunkFromBlock(c[0], c[2]));
         CompletableFuture<?>[] loads = columns.stream()
-                .map(col -> world.getChunkStore().getChunkReferenceAsync(col, GetChunkFlags.SET_TICKING))
+                .map(col -> world.getChunkStore().getChunkReferenceAsync(col, GetChunkFlags.SET_TICKING)
+                        .thenCompose(r -> BoxReader.loadSections(world, ChunkUtil.xOfChunkIndex(col), ChunkUtil.zOfChunkIndex(col), 0, ChunkUtil.HEIGHT_MINUS_1)))
                 .toArray(CompletableFuture[]::new);
         return CompletableFuture.allOf(loads).thenRunAsync(then, world);
     }
@@ -1249,10 +1250,10 @@ public final class SurvivalMode {
                 store.putComponent(bat, EntityStore.REGISTRY.getNonSerializedComponentType(), NonSerialized.get());
                 batsSpawned.add(bat);
                 n++;
-                w.scheduleAfter(() -> {
+                HytaleServer.get().getTaskScheduler().schedule(() -> w.execute(() -> {
                     if (bat.isValid()) store.removeEntity(bat, RemoveReason.REMOVE);
                     batsSpawned.remove(bat);
-                }, (long) (config.batsSeconds * 1000), TimeUnit.MILLISECONDS);
+                }), (long) (config.batsSeconds * 1000), TimeUnit.MILLISECONDS);
             }
         }
         sound(store, config.batsSound, at);

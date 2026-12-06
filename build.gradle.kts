@@ -6,7 +6,7 @@ group = "com.sene.vitor"
 version = "0.1.0"
 
 // Compile against the launcher's server jar, the same one the local server runs.
-val hytaleServerJar = "${System.getenv("APPDATA")}/Hytale/install/release/package/game/latest/Server/HytaleServer.jar"
+val hytaleServerJar = "${System.getenv("APPDATA")}/Hytale/install/pre-release/package/game/latest/Server/HytaleServer.jar"
 
 repositories {
     mavenCentral()

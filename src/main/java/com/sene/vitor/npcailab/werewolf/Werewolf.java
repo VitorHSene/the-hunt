@@ -71,7 +71,7 @@ public final class Werewolf {
         npc.registerCoreComponentType(BuilderActionWolfCatch.TYPE, BuilderActionWolfCatch::new);
         Survival.registerHunter("werewolf", () -> new WerewolfHunter(this));
         plugin.getEntityStoreRegistry().registerSystem(new WolfRemovalLog(this));
-        HytaleServer.SCHEDULED_EXECUTOR.scheduleAtFixedRate(() -> {
+        HytaleServer.get().getTaskScheduler().scheduleAtFixedRate(() -> {
             World w = Survival.world();
             if (w != null) w.execute(this::tick);
         }, 1000, (long) (config.directorEverySeconds * 1000), TimeUnit.MILLISECONDS);

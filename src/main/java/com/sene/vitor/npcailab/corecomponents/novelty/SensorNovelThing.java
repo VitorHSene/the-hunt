@@ -6,7 +6,7 @@ import com.hypixel.hytale.server.core.modules.entity.component.TransformComponen
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.asset.builder.BuilderSupport;
 import com.hypixel.hytale.server.npc.corecomponents.SensorBase;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hypixel.hytale.logger.HytaleLogger;
 import java.util.logging.Level;
 import com.hypixel.hytale.server.npc.instructions.ExecutionSupport;
@@ -94,7 +94,7 @@ public class SensorNovelThing extends SensorBase {
         long now = System.currentTimeMillis();
         if (now - lastTraceMillis < 2000) return;
         lastTraceMillis = now;
-        NPCEntity npc = store.getComponent(ref, NPCEntity.getComponentType());
+        NPCComponent npc = store.getComponent(ref, NPCComponent.getComponentType());
         String who = npc == null ? "?" : npc.getRoleName();
         if (nearest == null) {
             LOGGER.at(Level.INFO).log("[NpcAiLab] novelty: %s %s sees nothing (%d new in %s)", who, phase,

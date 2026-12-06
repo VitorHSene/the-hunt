@@ -17,7 +17,7 @@ import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntitySta
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.asset.builder.BuilderSupport;
 import com.hypixel.hytale.server.npc.corecomponents.SensorBase;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hypixel.hytale.server.npc.instructions.ExecutionSupport;
 import com.hypixel.hytale.server.npc.sensorinfo.InfoProvider;
 import com.hypixel.hytale.server.npc.sensorinfo.PositionProvider;
@@ -120,7 +120,7 @@ public class SensorHuntScore extends SensorBase {
         if (last != null && now - last < 1000) return;
         if (LAST_LOG.size() > 256) LAST_LOG.keySet().removeIf(r -> !r.isValid());
         LAST_LOG.put(ref, now);
-        NPCEntity npc = store.getComponent(ref, NPCEntity.getComponentType());
+        NPCComponent npc = store.getComponent(ref, NPCComponent.getComponentType());
         LOGGER.at(Level.INFO).log("[NpcAiLab] hunt: %s rates its target %.2f with %d packmate(s) (%s)",
                 npc == null ? "?" : npc.getRoleName(), score, mates, factors.describe());
     }
@@ -153,13 +153,13 @@ public class SensorHuntScore extends SensorBase {
 
     private List<Ref<EntityStore>> packmates(Ref<EntityStore> self, Vector3d me, Store<EntityStore> store) {
         List<Ref<EntityStore>> mates = new ArrayList<>();
-        NPCEntity selfNpc = store.getComponent(self, NPCEntity.getComponentType());
+        NPCComponent selfNpc = store.getComponent(self, NPCComponent.getComponentType());
         if (selfNpc == null) return mates;
         List<Ref<EntityStore>> near = new ArrayList<>();
         store.getResource(EntityModule.get().getEntitySpatialResourceType()).getSpatialStructure().collect(me, packRange, near);
         for (Ref<EntityStore> other : near) {
             if (other.equals(self) || !other.isValid()) continue;
-            NPCEntity npc = store.getComponent(other, NPCEntity.getComponentType());
+            NPCComponent npc = store.getComponent(other, NPCComponent.getComponentType());
             if (npc != null && selfNpc.getRoleName().equals(npc.getRoleName())) mates.add(other);
         }
         return mates;

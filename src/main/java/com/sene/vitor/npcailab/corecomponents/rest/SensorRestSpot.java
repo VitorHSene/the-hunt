@@ -8,7 +8,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.asset.builder.BuilderSupport;
 import com.hypixel.hytale.server.npc.corecomponents.SensorBase;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hypixel.hytale.server.npc.instructions.ExecutionSupport;
 import com.hypixel.hytale.server.npc.sensorinfo.InfoProvider;
 import com.hypixel.hytale.server.npc.sensorinfo.PositionProvider;
@@ -78,13 +78,13 @@ public class SensorRestSpot extends SensorBase {
 
     private List<Vector3d> packmatePositions(Ref<EntityStore> self, Vector3d me, Store<EntityStore> store) {
         List<Vector3d> out = new ArrayList<>();
-        NPCEntity selfNpc = store.getComponent(self, NPCEntity.getComponentType());
+        NPCComponent selfNpc = store.getComponent(self, NPCComponent.getComponentType());
         if (selfNpc == null) return out;
         List<Ref<EntityStore>> near = new ArrayList<>();
         store.getResource(EntityModule.get().getEntitySpatialResourceType()).getSpatialStructure().collect(me, packRange, near);
         for (Ref<EntityStore> other : near) {
             if (other.equals(self) || !other.isValid()) continue;
-            NPCEntity npc = store.getComponent(other, NPCEntity.getComponentType());
+            NPCComponent npc = store.getComponent(other, NPCComponent.getComponentType());
             TransformComponent t = store.getComponent(other, TransformComponent.getComponentType());
             if (npc != null && t != null && selfNpc.getRoleName().equals(npc.getRoleName())) out.add(new Vector3d(t.getPosition()));
         }

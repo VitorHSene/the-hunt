@@ -16,7 +16,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import org.joml.Vector3d;
 
 import java.util.ArrayList;
@@ -60,7 +60,7 @@ public final class Hearing {
         Set<Ref<EntityStore>> told = new HashSet<>();
         for (Ref<EntityStore> listener : nearby) {
             if (!listener.isValid() || listener.equals(noise.source()) || told.contains(listener) || !NoiseMemory.isListening(listener)) continue;
-            NPCEntity npc = store.getComponent(listener, NPCEntity.getComponentType());
+            NPCComponent npc = store.getComponent(listener, NPCComponent.getComponentType());
             if (npc == null) continue;
             TransformComponent transform = store.getComponent(listener, TransformComponent.getComponentType());
             if (transform == null) continue;
@@ -87,7 +87,7 @@ public final class Hearing {
         }
     }
 
-    private void tellPack(Store<EntityStore> store, Ref<EntityStore> listener, NPCEntity npc, Vector3d at, Noise noise,
+    private void tellPack(Store<EntityStore> store, Ref<EntityStore> listener, NPCComponent npc, Vector3d at, Noise noise,
                           double volume, Set<Ref<EntityStore>> told) {
         if (config.packShareRange <= 0) return;
         double shared = volume * config.packShareFactor;
@@ -97,7 +97,7 @@ public final class Hearing {
         int count = 0;
         for (Ref<EntityStore> mate : near) {
             if (mate.equals(listener) || mate.equals(noise.source()) || !mate.isValid() || !NoiseMemory.isListening(mate) || !told.add(mate)) continue;
-            NPCEntity other = store.getComponent(mate, NPCEntity.getComponentType());
+            NPCComponent other = store.getComponent(mate, NPCComponent.getComponentType());
             if (other == null || !other.getRoleName().equals(npc.getRoleName())) continue;
             NoiseMemory.remember(mate, new NoiseMemory.Heard(noise.kind(), estimate(noise.position(), shared),
                     uncertainty(shared), shared, System.currentTimeMillis()), config.forgetSeconds);

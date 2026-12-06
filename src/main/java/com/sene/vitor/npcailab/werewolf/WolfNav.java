@@ -105,6 +105,7 @@ public final class WolfNav {
     }
 
     private final List<WorldChunk> held = new java.util.ArrayList<>();
+    private final java.util.Set<ChunkSection> heldSections = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private volatile boolean holding;
 
     public CompletableFuture<Void> holdMap(boolean hold) {
@@ -115,6 +116,8 @@ public final class WolfNav {
             return CompletableFuture.runAsync(() -> {
                 held.forEach(WorldChunk::removeKeepLoaded);
                 held.clear();
+                heldSections.forEach(ChunkSection::removeKeepLoaded);
+                heldSections.clear();
             }, w);
         }
         List<CompletableFuture<Ref<ChunkStore>>> loads = new java.util.ArrayList<>();
@@ -139,7 +142,7 @@ public final class WolfNav {
     CompletableFuture<Void> keepTicking() {
         World w = world;
         if (!holding || w == null || box == null) return CompletableFuture.completedFuture(null);
-        held.forEach(WorldChunk::resetActiveTimer);
+        held.forEach(WorldChunk::resetKeepAlive);
         List<CompletableFuture<Ref<ChunkStore>>> sections = new java.util.ArrayList<>();
         for (int cx = box[0] >> ChunkUtil.BITS; cx <= box[3] >> ChunkUtil.BITS; cx++)
             for (int cz = box[2] >> ChunkUtil.BITS; cz <= box[5] >> ChunkUtil.BITS; cz++) {
@@ -147,7 +150,11 @@ public final class WolfNav {
                 for (int sy = box[1] >> ChunkUtil.BITS; sy <= box[4] >> ChunkUtil.BITS; sy++)
                     sections.add(w.getChunkStore().getChunkSectionReferenceAsync(cx, sy, cz, GetChunkFlags.SET_TICKING).thenApply(ref -> {
                         ChunkSection s = ref == null || !ref.isValid() ? null : w.getChunkStore().getStore().getComponent(ref, ChunkSection.getComponentType());
-                        if (s != null) s.resetActiveTimer();
+                        if (s != null) {
+                            s.resetActiveTimer();
+                            s.resetKeepAlive();
+                            if (holding && heldSections.add(s)) s.addKeepLoaded();
+                        }
                         return ref;
                     }));
             }
