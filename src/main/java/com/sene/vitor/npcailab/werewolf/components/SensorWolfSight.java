@@ -32,6 +32,8 @@ public class SensorWolfSight extends SensorBase {
         this.cone = builder.getCone(support);
         this.minMeter = builder.getMinMeter(support);
         this.updates = builder.isUpdatesMeters(support);
+        Werewolf w = Werewolf.get();
+        if (w != null && w.config().debug) w.log("sight sensor built: cone %s, updates meters %s", cone, updates);
     }
 
     @Override
@@ -41,6 +43,11 @@ public class SensorWolfSight extends SensorBase {
             return false;
         }
         WolfMind mind = WolfMind.of(ref);
+        if (updates && !mind.sightEvaluated) {
+            mind.sightEvaluated = true;
+            Werewolf w = Werewolf.get();
+            if (w != null) w.log("sight: the meter sensor runs for this wolf");
+        }
         Ref<EntityStore> player = WolfSenses.target(ref, store, cones.mainRange());
         if (updates) update(mind, ref, player, support, store);
         double meter = switch (cone) {
@@ -66,6 +73,8 @@ public class SensorWolfSight extends SensorBase {
                 || blocks.clearLine(eye.x, eye.y, eye.z, feet.x, feet.y + 1.6, feet.z, cones.doorsBlockSight());
     }
 
+    private static boolean warnedNoPlayerRef;
+
     private void update(WolfMind mind, Ref<EntityStore> wolf, Ref<EntityStore> player, ExecutionSupport support, Store<EntityStore> store) {
         long now = System.nanoTime();
         double dt = Math.min(0.5, (now - mind.sightUpdatedNanos) / 1e9);
@@ -76,6 +85,18 @@ public class SensorWolfSight extends SensorBase {
         String in = "";
         double distance = 0, gain = 0;
         UUID uuid = WolfSenses.uuid(store, player);
+        if (!warnedNoPlayerRef && WolfSenses.noPlayerRefComponent(store, player)) {
+            warnedNoPlayerRef = true;
+            Werewolf w = Werewolf.get();
+            if (w != null) w.log("sight: the player entity has no PlayerRef component; uuid from the player list: %s", uuid);
+        }
+        if (player != null && (uuid == null || Survival.isHidden(uuid))) {
+            Werewolf w = Werewolf.get();
+            if (w != null && w.config().debug && System.currentTimeMillis() - mind.sightLogMillis > 1000) {
+                mind.sightLogMillis = System.currentTimeMillis();
+                w.log("sight: player found but %s", uuid == null ? "no uuid" : "hidden");
+            }
+        }
         Vector3d eye = WolfSenses.position(store, wolf), body = player == null ? null : WolfSenses.position(store, player);
         if (eye != null && body != null && uuid != null && !Survival.isHidden(uuid)) {
             eye.y += WolfSenses.eyeHeight(store, wolf);

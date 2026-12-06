@@ -56,8 +56,7 @@
             "Max": 0.4
           }
         },
-        "Opacity": 0,
-        "Color": "#ffffff"
+        "Opacity": 0
       },
       "25": {
         "Scale": {

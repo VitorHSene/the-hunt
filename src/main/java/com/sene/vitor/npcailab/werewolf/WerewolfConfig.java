@@ -36,6 +36,8 @@ public final class WerewolfConfig {
     public double menacePerSecondSeen = 15;
     public double menaceDecayPerSecond = 2;
     public double hintEverySeconds = 20;
+    public double hintReachedDistance = 4;
+    public double hintMaxSeconds = 60;
     public double hintRadiusCalm = 30;
     public double hintRadiusTense = 8;
     public double menaceBreak = 85;

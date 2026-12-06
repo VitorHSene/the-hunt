@@ -40,6 +40,7 @@ public final class WolfMind {
     public boolean rayClear;
     public long sightUpdatedNanos;
     public long sightLogMillis;
+    public boolean sightEvaluated;
     public Vector3d lastSeen;
     public long lastSeenMillis;
     public int light;

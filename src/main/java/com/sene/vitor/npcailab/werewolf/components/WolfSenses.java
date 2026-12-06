@@ -49,8 +49,15 @@ final class WolfSenses {
     }
 
     static UUID uuid(Store<EntityStore> store, Ref<EntityStore> player) {
-        PlayerRef p = player == null ? null : store.getComponent(player, PlayerRef.getComponentType());
-        return p == null ? null : p.getUuid();
+        if (player == null) return null;
+        PlayerRef p = store.getComponent(player, PlayerRef.getComponentType());
+        if (p != null) return p.getUuid();
+        for (PlayerRef online : Universe.get().getPlayers()) if (player.equals(online.getReference())) return online.getUuid();
+        return null;
+    }
+
+    static boolean noPlayerRefComponent(Store<EntityStore> store, Ref<EntityStore> player) {
+        return player != null && store.getComponent(player, PlayerRef.getComponentType()) == null;
     }
 
     static Vector3d position(Store<EntityStore> store, Ref<EntityStore> ref) {

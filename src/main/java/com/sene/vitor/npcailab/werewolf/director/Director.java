@@ -57,6 +57,11 @@ public final class Director {
         }
         sinceHint += dt;
         if (player == null || sinceHint < c.hintEverySeconds) return null;
+        if (hint != null && hint.radius() > 0 && sinceHint < c.hintMaxSeconds) {
+            boolean reached = wolf != null && wolf.distance(hint.at()) <= c.hintReachedDistance;
+            boolean playerLeft = player.distance(hint.at()) > hint.radius() * 1.5;
+            if (!reached && !playerLeft) return null;
+        }
         sinceHint = 0;
         double t = menace / 100, radius = c.hintRadiusCalm + (c.hintRadiusTense - c.hintRadiusCalm) * t;
         Vector3d at = pointNear(player, radius, grid);
