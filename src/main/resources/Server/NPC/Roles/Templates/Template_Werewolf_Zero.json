@@ -44,6 +44,8 @@
     "Recheck": { "Value": 0.1, "Description": "Chance a recently searched room or spot is checked anyway." },
     "OpenSpotTime": { "Value": [ 1.2, 2 ], "Description": "Search: seconds spent at each hiding spot." },
     "FindChance": { "Value": 0.85, "Description": "Search: chance to find a player hiding in a spot it opens." },
+    "HiddenRange": { "Value": 5, "Description": "A hidden player this close..." },
+    "HiddenSector": { "Value": 50, "Description": "...and this straight ahead (degrees) is too exposed: found at once." },
     "TestPrey": { "Value": false, "Description": "true: it sees Werewolf_Test_Prey NPCs instead of players." }
   },
   "Appearance": { "Compute": "Appearance" },
@@ -138,6 +140,31 @@
           "DarkVisibility": { "Compute": "DarkVisibility" }
         }
       ]
+    },
+    {
+      "Tag": "Eyes.Exposed",
+      "Continue": true,
+      "Sensor": {
+        "Type": "Or",
+        "Sensors": [
+          {
+            "Enabled": { "Compute": "!TestPrey" },
+            "Type": "Player",
+            "Range": { "Compute": "HiddenRange" },
+            "LockOnTarget": true,
+            "Filters": [ { "Type": "WolfHidden" }, { "Type": "ViewSector", "ViewSector": { "Compute": "HiddenSector" } } ]
+          },
+          {
+            "Enabled": { "Compute": "TestPrey" },
+            "Type": "Mob",
+            "Range": { "Compute": "HiddenRange" },
+            "LockOnTarget": true,
+            "GetNPCs": true,
+            "Filters": [ { "Type": "WolfHidden" }, { "Type": "ViewSector", "ViewSector": { "Compute": "HiddenSector" } } ]
+          }
+        ]
+      },
+      "Actions": [ { "Type": "WolfMeter", "Meter": "Focused", "Fill": 100, "Drain": { "Compute": "MeterDrain" } } ]
     },
     {
       "Tag": "Senses",
@@ -345,6 +372,20 @@
       "Sensor": { "Type": "State", "State": "Chase" },
       "Instructions": [
         {
+          "Tag": "Chase.Grab",
+          "$Comment": "A hidden target: the attack chain would hit the furniture, and the mode ignores hits on hidden players.",
+          "Sensor": { "Type": "Target", "Range": { "Compute": "AttackDistance" }, "Filters": [ { "Type": "WolfHidden" } ] },
+          "HeadMotion": { "Type": "Watch" },
+          "BodyMotion": { "Type": "Nothing" },
+          "ActionsBlocking": true,
+          "Actions": [
+            { "Type": "PlayAnimation", "Slot": "Status", "Animation": "Alerted" },
+            { "Type": "Timeout", "Delay": [ 0.4, 0.4 ] },
+            { "Type": "WolfCatch" },
+            { "Type": "PlayAnimation", "Slot": "Status" }
+          ]
+        },
+        {
           "Tag": "Chase.Attack",
           "Sensor": { "Type": "Target", "Range": { "Compute": "AttackDistance" }, "Filters": [ { "Type": "LineOfSight" } ] },
           "HeadMotion": { "Type": "Aim" },
@@ -354,6 +395,18 @@
           "Tag": "Chase.Unreachable",
           "Sensor": { "Type": "Not", "Sensor": { "Type": "WolfReach", "Reach": { "Compute": "KillReach" } } },
           "Actions": [ { "Type": "ReleaseTarget" }, { "Type": "State", "State": "Patrol" } ]
+        },
+        {
+          "Tag": "Chase.ToHidden",
+          "$Comment": "It knows where the hidden target is: no line of sight needed.",
+          "Sensor": { "Type": "Target", "Range": { "Compute": "MainRange" }, "Filters": [ { "Type": "WolfHidden" } ] },
+          "HeadMotion": { "Type": "Watch" },
+          "BodyMotion": {
+            "Type": "Seek",
+            "RelativeSpeed": { "Compute": "RunSpeed" },
+            "SlowDownDistance": { "Compute": "AttackDistance" },
+            "StopDistance": { "Compute": "AttackDistance * 0.6" }
+          }
         },
         {
           "Tag": "Chase.Remember",

@@ -72,6 +72,7 @@ public final class Werewolf {
         npc.registerCoreComponentType(BuilderActionWolfMarkSearched.TYPE, BuilderActionWolfMarkSearched::new);
         npc.registerCoreComponentType(BuilderActionWolfCatch.TYPE, BuilderActionWolfCatch::new);
         npc.registerCoreComponentType(BuilderActionWolfMeter.TYPE, BuilderActionWolfMeter::new);
+        npc.registerCoreComponentType(com.sene.vitor.npcailab.werewolf.components.builders.BuilderEntityFilterWolfHidden.TYPE, com.sene.vitor.npcailab.werewolf.components.builders.BuilderEntityFilterWolfHidden::new);
         npc.registerCoreComponentType(BuilderSensorWolfMeter.TYPE, BuilderSensorWolfMeter::new);
         Survival.registerHunter("werewolf", () -> new WerewolfHunter(this));
         plugin.getEntityStoreRegistry().registerSystem(new WolfRemovalLog(this));
@@ -148,6 +149,8 @@ public final class Werewolf {
         }
         prey.add(spawned.first());
         store.putComponent(spawned.first(), EntityStore.REGISTRY.getNonSerializedComponentType(), NonSerialized.get());
+        if (role.equals(com.sene.vitor.npcailab.werewolf.components.EntityFilterWolfHidden.TEST_ROLE))
+            store.putComponent(spawned.first(), Invulnerable.getComponentType(), Invulnerable.INSTANCE);
         log("prey %s spawned at %.1f %.1f %.1f", role, at.x, at.y, at.z);
     }
 

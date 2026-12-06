@@ -1,0 +1,10 @@
+{
+  "Type": "Generic",
+  "$Comment": "A player stand-in hiding in a hiding spot: the WolfHidden filter treats this role as hidden. Spawn it at a hide spot (sv wolf prey hide:38 --role=Werewolf_Test_Prey_Hidden).",
+  "Appearance": "Mannequin",
+  "MaxHealth": 20,
+  "KnockbackScale": 0,
+  "NameTranslationKey": "server.npcRoles.Werewolf_Test_Prey.name",
+  "MotionControllerList": [ { "Type": "Walk", "MaxWalkSpeed": 3 } ],
+  "Instructions": [ { "BodyMotion": { "Type": "Nothing" } } ]
+}

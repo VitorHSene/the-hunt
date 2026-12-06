@@ -1,0 +1,6 @@
+{
+  "Type": "Variant",
+  "Reference": "Template_Werewolf_Zero",
+  "$Comment": "Test wolf that never notices an exposed hider (HiddenRange 0.5): proves the find-by-opening-the-spot path.",
+  "Modify": { "TestPrey": true, "HiddenRange": 0.5 }
+}

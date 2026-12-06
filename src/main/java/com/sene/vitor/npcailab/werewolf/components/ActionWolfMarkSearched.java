@@ -28,6 +28,18 @@ public class ActionWolfMarkSearched extends ActionBase {
         findChance = b.getFindChance(s);
     }
 
+    private static Ref<EntityStore> hiderIn(Store<EntityStore> store, MapLayout.Spot spot, UUID player, MapLayout.Spot playerSpot) {
+        if (player != null && playerSpot == spot) {
+            var p = com.hypixel.hytale.server.core.universe.Universe.get().getPlayer(player);
+            if (p != null && p.getReference() != null && p.getReference().isValid()) return p.getReference();
+        }
+        java.util.List<Ref<EntityStore>> near = new java.util.ArrayList<>();
+        store.getResource(com.hypixel.hytale.server.core.modules.entity.EntityModule.get().getEntitySpatialResourceType())
+                .getSpatialStructure().collect(new org.joml.Vector3d(spot.x, spot.y, spot.z), 1.5, near);
+        for (Ref<EntityStore> r : near) if (r.isValid() && EntityFilterWolfHidden.isHidden(store, r)) return r;
+        return null;
+    }
+
     @Override
     public boolean execute(@Nonnull Ref<EntityStore> ref, @Nonnull ExecutionSupport support, @Nullable InfoProvider info, double dt, @Nonnull Store<EntityStore> store) {
         super.execute(ref, support, info, dt, store);
@@ -41,9 +53,15 @@ public class ActionWolfMarkSearched extends ActionBase {
             List<MapLayout.Spot> spots = Survival.layout().spots(MapLayout.Type.hide);
             UUID player = Survival.matchPlayer();
             MapLayout.Spot hidden = player == null ? null : Survival.hideSpot(player);
-            boolean there = hidden != null && mind.searchId >= 0 && mind.searchId < spots.size() && spots.get(mind.searchId) == hidden;
+            MapLayout.Spot spot = mind.searchId >= 0 && mind.searchId < spots.size() ? spots.get(mind.searchId) : null;
+            Ref<EntityStore> inside = spot == null ? null : hiderIn(store, spot, player, hidden);
+            boolean there = inside != null;
             boolean found = there && ThreadLocalRandom.current().nextDouble() < findChance;
-            if (found) mind.foundHidden = true;
+            if (found) {
+                mind.foundHidden = true;
+                support.getMarkedEntitySupport().setMarkedEntity("LockedTarget", inside);
+                mind.feed("Focused", 1000, 0.3, 1);
+            }
             mind.note(String.format("opened hiding spot %d%s", mind.searchId, there ? (found ? ": the player is in it" : ": the player is in it, missed them") : ", empty"));
         }
         Werewolf w = Werewolf.get();

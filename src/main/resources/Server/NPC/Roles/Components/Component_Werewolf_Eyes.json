@@ -1,7 +1,7 @@
 {
   "Type": "Component",
   "Class": "Sensor",
-  "$Comment": "One view cone of the werewolf: the engine's Player sensor (or Mob on test prey) with a ViewSector and a LineOfSight filter. The seen entity goes to the LockedTarget slot.",
+  "$Comment": "One view cone of the werewolf: the engine's Player sensor (or Mob on test prey) with a ViewSector and a LineOfSight filter, skipping hidden players. The seen entity goes to the LockedTarget slot.",
   "Parameters": {
     "Range": { "Value": 24, "Description": "How far this cone reaches, blocks." },
     "Sector": { "Value": 100, "Description": "Total width of this cone, degrees, centred on the head's yaw." },
@@ -17,7 +17,8 @@
         "LockOnTarget": true,
         "Filters": [
           { "Type": "ViewSector", "ViewSector": { "Compute": "Sector" } },
-          { "Type": "LineOfSight" }
+          { "Type": "LineOfSight" },
+          { "Type": "Not", "Filter": { "Type": "WolfHidden" } }
         ]
       },
       {
@@ -29,7 +30,8 @@
         "Filters": [
           { "Type": "NPCGroup", "IncludeGroups": [ "Lab_Wolf_Prey" ] },
           { "Type": "ViewSector", "ViewSector": { "Compute": "Sector" } },
-          { "Type": "LineOfSight" }
+          { "Type": "LineOfSight" },
+          { "Type": "Not", "Filter": { "Type": "WolfHidden" } }
         ]
       }
     ]
