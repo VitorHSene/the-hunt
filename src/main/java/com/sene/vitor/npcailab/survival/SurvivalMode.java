@@ -388,11 +388,10 @@ public final class SurvivalMode {
 
     private void playIntro(PlayerRef playerRef, PlayerState ps, Spot start) {
         long token = ++introToken;
+        setVanillaHud(playerRef, "");
         ps.hud.fade(SurvivalHud.MAX_FADE);
         ps.hud.letterbox(config.introLetterbox);
-        double eye = 1.6;
-        double seconds = IntroCinematic.play(playerRef, layout.intro, new Vector3d(start.x, start.y + eye, start.z), start.yaw,
-                () -> onWorld(() -> introDone(token, "client finished the sequence")));
+        double seconds = IntroCinematic.play(playerRef, layout.intro, () -> onWorld(() -> introDone(token, "client finished the sequence")));
         fadeTo(ps.hud, 0, config.introFadeSeconds, 0.3);
         fadeTo(ps.hud, SurvivalHud.MAX_FADE, config.introFadeSeconds, Math.max(0, seconds - IntroCinematic.AFTER_CUT - config.introFadeSeconds));
         log("intro: %d shots, %.1fs, for %s", layout.intro.size(), seconds, playerRef.getUsername());
@@ -437,6 +436,7 @@ public final class SurvivalMode {
         Store<EntityStore> store = w.getEntityStore().getStore();
         if (start != null && ref != null && ref.isValid()) teleport(store, ref, w, start.x, start.y, start.z, start.yaw, 0f);
         fireState(uuid, State.INTRO, State.RUNNING);
+        setVanillaHud(playerRef, config.matchHud);
         hunter = newHunter();
         hunter.start(w, store, layout, uuid);
         title(playerRef, Message.raw("Find the " + match.keysNeeded() + " keys"),
@@ -684,14 +684,22 @@ public final class SurvivalMode {
             if (ps.modeBefore == null) ps.modeBefore = player.getGameMode();
             GameMode mode = GameMode.valueOf(config.matchGameMode);
             if (player.getGameMode() != mode) Player.setGameMode(ref, mode, store);
-            Set<HudComponent> shown = EnumSet.noneOf(HudComponent.class);
-            for (String c : config.matchHud.split(",")) if (!c.isBlank()) shown.add(HudComponent.valueOf(c.trim()));
-            player.getHudManager().setVisibleHudComponents(playerRef, shown);
+            setVanillaHud(playerRef, config.matchHud);
         } else {
             if (ps.modeBefore != null && player.getGameMode() != ps.modeBefore) Player.setGameMode(ref, ps.modeBefore, store);
             ps.modeBefore = null;
             player.getHudManager().resetVisibleHudComponents(playerRef);
         }
+    }
+
+    private static void setVanillaHud(PlayerRef playerRef, String components) {
+        Ref<EntityStore> ref = playerRef.getReference();
+        if (ref == null || !ref.isValid()) return;
+        Player player = ref.getStore().getComponent(ref, Player.getComponentType());
+        if (player == null) return;
+        Set<HudComponent> shown = EnumSet.noneOf(HudComponent.class);
+        for (String c : components.split(",")) if (!c.isBlank()) shown.add(HudComponent.valueOf(c.trim()));
+        player.getHudManager().setVisibleHudComponents(playerRef, shown);
     }
 
     static void clearInventory(Store<EntityStore> store, Ref<EntityStore> ref) {
@@ -786,6 +794,7 @@ public final class SurvivalMode {
 
     private void hints(Store<EntityStore> store, Ref<EntityStore> ref, Vector3d pos) {
         List<Ref<EntityStore>> viewer = List.of(ref);
+        int shown = 0;
         for (Spot s : interactables()) {
             if (s.distanceTo(pos.x, pos.y, pos.z) > config.hintRange) continue;
             String hex = switch (s.type) {
@@ -797,13 +806,18 @@ public final class SurvivalMode {
             };
             if (hex.isBlank()) continue;
             Vector3d at = switch (s.type) {
-                case hide -> new Vector3d(s.x, s.y + (s.low() ? 0.6 : 1.1), s.z);
+                case hide -> new Vector3d(s.x - Math.sin(s.yaw) * 0.65, s.y + (s.low() ? 0.6 : 1.1), s.z - Math.cos(s.yaw) * 0.65);
                 case door -> new Vector3d(s.bx() + Math.max(1, s.sx) / 2.0, s.y + 1, s.bz() + Math.max(1, s.sz) / 2.0);
                 default -> new Vector3d(s.x, s.y + 0.3, s.z);
             };
             ParticleUtil.spawnParticleEffect(config.hintParticle, at, 0f, 0f, 0f, 1f, color(hex), viewer, store);
+            shown++;
         }
+        if (config.debug && shown != lastHints) log("hint: %d glints within %.0f blocks", shown, config.hintRange);
+        lastHints = shown;
     }
+
+    private int lastHints = -1;
 
     private static Color color(String hex) {
         int rgb = Integer.parseInt(hex.trim().replace("#", ""), 16);

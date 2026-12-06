@@ -439,10 +439,7 @@ final class SurvivalCommand extends AbstractCommandCollection {
                     reply(ctx, "Intro shots cleared.");
                 }
                 case "play" -> {
-                    Spot start = l.first(Type.start);
-                    Vector3d end = start == null ? SurvivalMode.position(store, ref) : new Vector3d(start.x, start.y + 1.6, start.z);
-                    double sec = IntroCinematic.play(player, l.intro, end, start == null ? 0f : start.yaw,
-                            () -> mode.log("intro preview: finished for %s", player.getUsername()));
+                    double sec = IntroCinematic.play(player, l.intro, () -> mode.log("intro preview: finished for %s", player.getUsername()));
                     reply(ctx, "Playing " + l.intro.size() + " shots, " + Math.round(sec) + "s.");
                 }
                 default -> reply(ctx, "add, clear or play.");
