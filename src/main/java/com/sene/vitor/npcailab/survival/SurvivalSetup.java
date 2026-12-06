@@ -26,7 +26,7 @@ public final class SurvivalSetup {
         systems.registerSystem(new SurvivalSystems.ProtectDamage(mode));
         PacketAdapters.registerInbound(new InputWatcher(mode));
 
-        plugin.getCommandRegistry().registerCommand(new SurvivalCommand(mode));
+        plugin.getCommandRegistry().registerCommand(new SurvivalCommand(mode, installer));
         plugin.getEventRegistry().registerGlobal(AllWorldsLoadedEvent.class, e -> installer.install());
         plugin.getEventRegistry().registerGlobal(PlayerDisconnectEvent.class, e -> mode.onPlayerLeft(e.getPlayerRef().getUuid()));
         return mode;

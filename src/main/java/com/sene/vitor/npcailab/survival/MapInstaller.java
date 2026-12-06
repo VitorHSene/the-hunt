@@ -137,35 +137,56 @@ final class MapInstaller {
         }
     }
 
-    private CompletableFuture<Integer> paste(World world) {
+    private Path prefabFile() throws IOException {
         SurvivalConfig c = mode.config();
         Path prefab = mode.dataDir().resolve(c.mapName + ".prefab.json");
-        try {
-            if (!Files.exists(prefab)) {
-                String res = "/survival/maps/" + c.mapName + ".prefab.json.gz";
-                try (InputStream raw = MapInstaller.class.getResourceAsStream(res)) {
-                    if (raw == null) return CompletableFuture.failedFuture(new IOException("missing bundled " + res));
-                    Files.createDirectories(prefab.getParent());
-                    try (InputStream in = new GZIPInputStream(raw); OutputStream out = Files.newOutputStream(prefab)) {
-                        in.transferTo(out);
-                    }
-                }
+        if (Files.exists(prefab)) return prefab;
+        String res = "/survival/maps/" + c.mapName + ".prefab.json.gz";
+        try (InputStream raw = MapInstaller.class.getResourceAsStream(res)) {
+            if (raw == null) throw new IOException("missing bundled " + res);
+            Files.createDirectories(prefab.getParent());
+            try (InputStream in = new GZIPInputStream(raw); OutputStream out = Files.newOutputStream(prefab)) {
+                in.transferTo(out);
             }
+        }
+        return prefab;
+    }
+
+    private volatile int[] box;
+
+    int[] box() throws IOException {
+        if (box != null) return box;
+        BlockSelection sel = PrefabStore.get().getPrefab(prefabFile());
+        int[] b = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
+        int[] d = offset(sel);
+        sel.forEachBlock((x, y, z, blk) -> {
+            b[0] = Math.min(b[0], x + d[0]); b[1] = Math.min(b[1], y + d[1]); b[2] = Math.min(b[2], z + d[2]);
+            b[3] = Math.max(b[3], x + d[0]); b[4] = Math.max(b[4], y + d[1]); b[5] = Math.max(b[5], z + d[2]);
+        });
+        return box = b;
+    }
+
+    private int[] offset(BlockSelection sel) {
+        SurvivalConfig c = mode.config();
+        return new int[]{sel.getX() + c.mapOriginX - sel.getAnchorX(), sel.getY() + c.mapOriginY - sel.getAnchorY(), sel.getZ() + c.mapOriginZ - sel.getAnchorZ()};
+    }
+
+    private CompletableFuture<Integer> paste(World world) {
+        SurvivalConfig c = mode.config();
+        BlockSelection sel;
+        int[] box;
+        try {
+            sel = PrefabStore.get().getPrefab(prefabFile());
+            box = box();
         } catch (IOException e) {
             return CompletableFuture.failedFuture(e);
         }
-        BlockSelection sel = PrefabStore.get().getPrefab(prefab);
         Vector3i pos = new Vector3i(c.mapOriginX, c.mapOriginY, c.mapOriginZ);
-        int dx = sel.getX() + pos.x - sel.getAnchorX(), dy = sel.getY() + pos.y - sel.getAnchorY(), dz = sel.getZ() + pos.z - sel.getAnchorZ();
-        int[] box = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
+        int[] d = offset(sel);
         Map<Long, BlockSelection> pieces = new LinkedHashMap<>();
-        sel.forEachBlock((x, y, z, b) -> {
-            int wx = x + dx, wy = y + dy, wz = z + dz;
-            box[0] = Math.min(box[0], wx); box[1] = Math.min(box[1], wy); box[2] = Math.min(box[2], wz);
-            box[3] = Math.max(box[3], wx); box[4] = Math.max(box[4], wy); box[5] = Math.max(box[5], wz);
-            piece(pieces, ChunkUtil.indexChunkFromBlock(wx, wz), sel).addBlockAtLocalPos(x, y, z, b.blockId(), b.rotation(), b.filler(), b.supportValue(), b.holder());
-        });
-        sel.forEachFluid((x, y, z, fluid, level) -> piece(pieces, ChunkUtil.indexChunkFromBlock(x + dx, z + dz), sel).addFluidAtLocalPos(x, y, z, fluid, level));
+        sel.forEachBlock((x, y, z, b) -> piece(pieces, ChunkUtil.indexChunkFromBlock(x + d[0], z + d[2]), sel)
+                .addBlockAtLocalPos(x, y, z, b.blockId(), b.rotation(), b.filler(), b.supportValue(), b.holder()));
+        sel.forEachFluid((x, y, z, fluid, level) -> piece(pieces, ChunkUtil.indexChunkFromBlock(x + d[0], z + d[2]), sel).addFluidAtLocalPos(x, y, z, fluid, level));
         mode.log("pasting %s (%d blocks) into %s, box %d,%d,%d .. %d,%d,%d", c.mapName, sel.getBlockCount(), world.getName(),
                 box[0], box[1], box[2], box[3], box[4], box[5]);
         CompletableFuture<Integer> chain = CompletableFuture.completedFuture(0);
@@ -195,6 +216,79 @@ final class MapInstaller {
             out.copyPropertiesFrom(like);
             return out;
         });
+    }
+
+    CompletableFuture<Path> export(World world) {
+        int[] box;
+        String header;
+        BlockSelection sel;
+        try {
+            box = box();
+            sel = PrefabStore.get().getPrefab(prefabFile());
+            Path prefab = prefabFile();
+            try (InputStream in = Files.newInputStream(prefab)) {
+                header = new String(in.readNBytes(200));
+            }
+        } catch (IOException e) {
+            return CompletableFuture.failedFuture(e);
+        }
+        SurvivalConfig c = mode.config();
+        Map<Long, String> placed = new java.util.HashMap<>();
+        for (MapLayout.Spot s : mode.layout().spots) {
+            if (s.block.isEmpty()) continue;
+            for (int x = 0; x < Math.max(1, s.sx); x++) for (int y = 0; y < Math.max(1, s.sy); y++) for (int z = 0; z < Math.max(1, s.sz); z++)
+                placed.put(cellKey(s.bx() + x, s.by() + y, s.bz() + z), s.block);
+        }
+        int barrier = BlockType.getAssetMap().getIndex("Barrier");
+        java.util.Set<String> furniture = new java.util.HashSet<>(placed.values());
+        int[] d = offset(sel);
+        StringBuilder json = new StringBuilder(32 << 20);
+        json.append("{\"version\":").append(headerInt(header, "version", 8))
+                .append(",\"blockIdVersion\":").append(headerInt(header, "blockIdVersion", 11))
+                .append(",\"anchorX\":0,\"anchorY\":0,\"anchorZ\":0,\"blocks\":[");
+        int[] counts = new int[3];
+        BoxReader.Visitor write = (x, y, z, id, rotation, filler) -> {
+            if (counts[0]++ > 0) json.append(',');
+            json.append("{\"x\":").append(x - c.mapOriginX).append(",\"y\":").append(y - c.mapOriginY).append(",\"z\":").append(z - c.mapOriginZ)
+                    .append(",\"name\":\"").append(BlockType.getAssetMap().getAsset(id).getId()).append('"');
+            if (rotation != 0) json.append(",\"rotation\":").append(rotation);
+            json.append('}');
+        };
+        long t0 = System.nanoTime();
+        return BoxReader.read(world, box, (x, y, z, id, rotation, filler) -> {
+            BlockType type = id <= 0 ? null : BlockType.getAssetMap().getAsset(id);
+            if (type == null || id == barrier) return;
+            if (filler != 0) {
+                if (!furniture.contains(type.getId())) return;
+                BlockSelection.BlockHolder under = sel.getBlockHolderAtWorldPos(x - d[0] + sel.getX(), y - d[1] + sel.getY(), z - d[2] + sel.getZ());
+                counts[2]++;
+                if (under != null && under.blockId() > 0 && under.blockId() != barrier && under.filler() == 0)
+                    write.block(x, y, z, under.blockId(), under.rotation(), 0);
+                return;
+            }
+            if (type.getId().equals(placed.get(cellKey(x, y, z)))) counts[1]++;
+            else write.block(x, y, z, id, rotation, filler);
+        }).thenApplyAsync(v -> {
+            json.append("],\"fluids\":[]}");
+            Path out = mode.dataDir().resolve(c.mapName + ".export.prefab.json");
+            try {
+                Files.writeString(out, json);
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            mode.log("export: %d blocks to %s (%d spot blocks left out, %d cells under their filler parts from the bundled map, box %d,%d,%d .. %d,%d,%d, %.1fs)", counts[0], out, counts[1], counts[2],
+                    box[0], box[1], box[2], box[3], box[4], box[5], (System.nanoTime() - t0) / 1e9);
+            return out;
+        });
+    }
+
+    private static long cellKey(int x, int y, int z) {
+        return ((long) x & 0x1FFFFF) << 42 | ((long) y & 0x1FFFFF) << 21 | ((long) z & 0x1FFFFF);
+    }
+
+    private static int headerInt(String json, String key, int fallback) {
+        var m = java.util.regex.Pattern.compile("\"" + key + "\"\\s*:\\s*(\\d+)").matcher(json);
+        return m.find() ? Integer.parseInt(m.group(1)) : fallback;
     }
 
     void validate() {

@@ -33,10 +33,12 @@ import java.util.UUID;
 final class SurvivalCommand extends AbstractCommandCollection {
 
     private final SurvivalMode mode;
+    private final MapInstaller installer;
 
-    SurvivalCommand(SurvivalMode mode) {
+    SurvivalCommand(SurvivalMode mode, MapInstaller installer) {
         super("sv", "Survival mode: /sv play to play, /sv leave to give up");
         this.mode = mode;
+        this.installer = installer;
         setPermissionGroups("hytale:Adventurer");
         addSubCommand(new Play());
         addSubCommand(new Bug());
@@ -56,6 +58,7 @@ final class SurvivalCommand extends AbstractCommandCollection {
         addSubCommand(new Shot());
         addSubCommand(new Reload());
         addSubCommand(new Furnish());
+        addSubCommand(new Export());
     }
 
 
@@ -489,6 +492,24 @@ final class SurvivalCommand extends AbstractCommandCollection {
                 return;
             }
             mode.onWorld(() -> mode.furnish(w).thenRun(() -> reply(ctx, "Spot blocks placed; see the log for counts.")));
+        }
+    }
+
+    private final class Export extends CommandBase {
+        Export() { super("export", "Save the map as it stands in the world (hand edits included) as survival/<map>.export.prefab.json"); setPermissionGroups("OP"); }
+
+        @Override
+        protected void executeSync(CommandContext ctx) {
+            World w = mode.world();
+            if (w == null || !mode.mapReady()) {
+                reply(ctx, "The survival map is not ready.");
+                return;
+            }
+            reply(ctx, "Exporting the map; this takes a few seconds.");
+            installer.export(w).whenComplete((path, e) -> {
+                if (e != null) mode.warn("export failed: %s", e);
+                reply(ctx, e != null ? "Export failed: " + e.getMessage() : "Exported to " + path + ".");
+            });
         }
     }
 
