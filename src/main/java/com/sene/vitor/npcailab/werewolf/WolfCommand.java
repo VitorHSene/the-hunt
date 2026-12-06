@@ -29,7 +29,12 @@ final class WolfCommand extends AbstractCommandCollection {
         this.wolf = wolf;
         setPermissionGroups("OP");
         addSubCommand(new Spawn());
-        addSubCommand(new Simple("despawn", "Remove the werewolf", store -> wolf.despawn(store)));
+        addSubCommand(new Simple("despawn", "Remove the werewolf and any test prey", store -> {
+            wolf.despawn(store);
+            wolf.despawnPrey(store);
+        }));
+        addSubCommand(new Prey());
+        addSubCommand(new Trace());
         addSubCommand(new Debug());
         addSubCommand(new Noise());
         addSubCommand(new PlaceCmd("goto", "The director orders the wolf to search at a place (as a front-stage hint)", at -> {
@@ -75,9 +80,11 @@ final class WolfCommand extends AbstractCommandCollection {
         if (ref == null) return "wolf: none; " + director;
         WolfMind m = WolfMind.of(ref);
         Vector3d at = Werewolf.position(store, ref);
-        return String.format("wolf: %s at %.1f %.1f %.1f; sight focused %.2f main %.2f peripheral %.2f (in %s, light %d%s); hidden %.2f%s; "
+        StringBuilder eyes = new StringBuilder();
+        for (WolfEyes.Eye e : WolfEyes.of(store, ref)) eyes.append(String.format(" %s %.0fb/%.0fdeg", e.tag(), e.range(), e.sectorDegrees()));
+        return String.format("wolf: %s at %.1f %.1f %.1f; target %s; eyes%s; sight focused %.2f main %.2f peripheral %.2f (in %s, light %d%s); hidden %.2f%s; "
                         + "route %s (%s); searched %d rooms %d spots, next %s; %s; last: %s",
-                Werewolf.stateOf(store, ref), at == null ? 0 : at.x, at == null ? 0 : at.y, at == null ? 0 : at.z,
+                Werewolf.stateOf(store, ref), at == null ? 0 : at.x, at == null ? 0 : at.y, at == null ? 0 : at.z, Werewolf.target(store, ref, at), eyes,
                 m.focused, m.main, m.peripheral, m.inCone.isEmpty() ? "no cone" : m.inCone, m.light, m.torch ? ", torch" : "",
                 m.hiddenMeter, m.foundHidden ? " FOUND" : "",
                 m.routeCells == null ? "-" : m.routeIndex + "/" + m.routeCells.length, m.routeNote,
@@ -85,12 +92,23 @@ final class WolfCommand extends AbstractCommandCollection {
                 director, m.note);
     }
 
+    private static final java.util.EnumSet<com.hypixel.hytale.server.npc.role.RoleDebugFlags> VIS = java.util.EnumSet.of(
+            com.hypixel.hytale.server.npc.role.RoleDebugFlags.VisSensorRanges, com.hypixel.hytale.server.npc.role.RoleDebugFlags.VisMarkedTargets,
+            com.hypixel.hytale.server.npc.role.RoleDebugFlags.VisPath);
+
     private final class Debug extends AbstractPlayerCommand {
         Debug() { super("debug", "Toggle live particles of the wolf's sight cones, sight ray, route, search spot, heard noise, scent and director area"); setPermissionGroups("OP"); }
 
         @Override
         protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player, World world) {
             boolean on = wolf.debugDraw.toggle(player.getUuid());
+            Ref<EntityStore> w = wolf.wolf();
+            var debug = w == null ? null : store.getComponent(w, com.hypixel.hytale.server.npc.role.support.DebugSupport.getComponentType());
+            if (debug != null) {
+                var flags = java.util.EnumSet.copyOf(debug.getDebugFlags());
+                if (on) flags.addAll(VIS); else flags.removeAll(VIS);
+                debug.setDebugFlags(flags);
+            }
             ctx.sendMessage(Message.raw(on ? "Wolf debug on: red/orange/yellow cones (brighter = meter filling), green/grey sight ray, cyan route, magenta search spot, blue heard noise, green scent, purple director area."
                     : "Wolf debug off."));
             wolf.log("debug drawing %s for %s", on ? "on" : "off", player.getUsername());
@@ -114,6 +132,8 @@ final class WolfCommand extends AbstractCommandCollection {
 
     private final class Spawn extends CommandBase {
         private final OptionalArg<String> where = withOptionalArg("place", "den (default), start, hide:3 ... or x/y/z", ArgTypes.STRING);
+        private final OptionalArg<String> role = withOptionalArg("role", "Role to spawn instead of werewolf.properties role (e.g. Werewolf_Zero_Test)", ArgTypes.STRING);
+        private final OptionalArg<Double> yaw = withOptionalArg("yaw", "Facing, degrees (0 looks toward -z)", ArgTypes.DOUBLE);
 
         Spawn() { super("spawn", "Spawn the werewolf role (default at the den)"); setPermissionGroups("OP"); }
 
@@ -124,7 +144,70 @@ final class WolfCommand extends AbstractCommandCollection {
                 reply(ctx, "Unknown place.");
                 return;
             }
-            onWorld(ctx, store -> wolf.spawn(store, at, 0f));
+            String r = ctx.provided(role) ? role.get(ctx) : wolf.config().role;
+            float y = ctx.provided(yaw) ? (float) Math.toRadians(yaw.get(ctx)) : 0f;
+            onWorld(ctx, store -> wolf.spawn(store, at, y, r));
+        }
+    }
+
+    private final class Prey extends CommandBase {
+        private final RequiredArg<String> where = withRequiredArg("place", "ahead, behind, clear, or a place (den, hide:3, x/y/z)", ArgTypes.STRING);
+        private final OptionalArg<Double> distance = withOptionalArg("distance", "Blocks, for ahead/behind (default 8)", ArgTypes.DOUBLE);
+
+        Prey() { super("prey", "Spawn a test prey NPC (Werewolf_Zero_Test sees it as a player)"); setPermissionGroups("OP"); }
+
+        @Override
+        protected void executeSync(CommandContext ctx) {
+            String text = where.get(ctx);
+            if (text.equalsIgnoreCase("clear")) {
+                onWorld(ctx, wolf::despawnPrey);
+                return;
+            }
+            double d = ctx.provided(distance) ? distance.get(ctx) : 8;
+            boolean ahead = text.equalsIgnoreCase("ahead"), behind = text.equalsIgnoreCase("behind");
+            Vector3d fixed = ahead || behind ? null : NavCommand.place(text);
+            if (!ahead && !behind && fixed == null) {
+                reply(ctx, "Unknown place.");
+                return;
+            }
+            onWorld(ctx, store -> {
+                Vector3d at = fixed;
+                if (at == null) {
+                    Ref<EntityStore> ref = wolf.wolf();
+                    Vector3d w = ref == null ? null : Werewolf.position(store, ref);
+                    var head = ref == null ? null : store.getComponent(ref, com.hypixel.hytale.server.core.modules.entity.component.HeadRotation.getComponentType());
+                    if (w == null || head == null) {
+                        wolf.log("prey: no wolf to place it from");
+                        return;
+                    }
+                    double yaw = head.getRotation().yaw(), k = behind ? -d : d;
+                    at = new Vector3d(w.x - Math.sin(yaw) * k, w.y, w.z - Math.cos(yaw) * k);
+                }
+                wolf.spawnPrey(store, at);
+            });
+        }
+    }
+
+    private final class Trace extends CommandBase {
+        private final RequiredArg<String> flags = withRequiredArg("flags", "Comma-separated RoleDebugFlags or presets, or off", ArgTypes.STRING);
+
+        Trace() { super("trace", "Set the engine debug flags on the wolf (log goes to the server log)"); setPermissionGroups("OP"); }
+
+        @Override
+        protected void executeSync(CommandContext ctx) {
+            String text = flags.get(ctx);
+            onWorld(ctx, store -> {
+                Ref<EntityStore> ref = wolf.wolf();
+                var debug = ref == null ? null : store.getComponent(ref, com.hypixel.hytale.server.npc.role.support.DebugSupport.getComponentType());
+                if (debug == null) {
+                    wolf.log("trace: no wolf");
+                    return;
+                }
+                var set = text.equalsIgnoreCase("off") ? java.util.EnumSet.noneOf(com.hypixel.hytale.server.npc.role.RoleDebugFlags.class)
+                        : com.hypixel.hytale.server.npc.role.RoleDebugFlags.getFlags(text.split(","));
+                debug.setDebugFlags(set);
+                wolf.log("trace: engine debug flags %s", set);
+            });
         }
     }
 

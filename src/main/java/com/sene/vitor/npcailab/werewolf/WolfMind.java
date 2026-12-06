@@ -46,6 +46,15 @@ public final class WolfMind {
     public int light;
     public boolean torch;
 
+    public double meter(String name) {
+        return switch (name) {
+            case "Focused" -> focused;
+            case "Main" -> main;
+            case "Peripheral" -> peripheral;
+            default -> 0;
+        };
+    }
+
     public double strongest() {
         return Math.max(focused, Math.max(main, peripheral));
     }

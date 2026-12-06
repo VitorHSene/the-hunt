@@ -12,7 +12,6 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.sene.vitor.npcailab.hearing.NoiseMemory;
 import com.sene.vitor.npcailab.nav.WalkGrid;
 import com.sene.vitor.npcailab.scent.ScentTrails;
-import com.sene.vitor.npcailab.werewolf.components.builders.BuilderSensorWolfSight;
 import com.sene.vitor.npcailab.werewolf.director.Director;
 import org.joml.Vector3d;
 
@@ -28,7 +27,7 @@ final class WolfDebugDraw {
             PERIPHERAL = new Color((byte) 255, (byte) 225, (byte) 60), CLEAR = new Color((byte) 60, (byte) 255, (byte) 90),
             BLOCKED = new Color((byte) 110, (byte) 110, (byte) 110), ROUTE = new Color((byte) 40, (byte) 230, (byte) 255),
             SEARCH = new Color((byte) 255, (byte) 60, (byte) 230), NOISE = new Color((byte) 60, (byte) 110, (byte) 255),
-            SCENT = new Color((byte) 120, (byte) 255, (byte) 60), HINT = new Color((byte) 170, (byte) 70, (byte) 255);
+            SCENT = new Color((byte) 120, (byte) 255, (byte) 60), OTHER = new Color((byte) 230, (byte) 230, (byte) 230), HINT = new Color((byte) 170, (byte) 70, (byte) 255);
 
     private final Set<UUID> viewers = ConcurrentHashMap.newKeySet();
 
@@ -55,12 +54,10 @@ final class WolfDebugDraw {
         float yaw = head.getRotation().yaw();
         Dots dots = new Dots(particle, eyes, store);
 
-        BuilderSensorWolfSight.Cones c = mind.cones;
-        if (c != null) {
-            double y = feet.y + 1.0;
-            dots.sector(feet.x, y, feet.z, yaw, c.peripheralAngle(), c.peripheralRange(), dim(PERIPHERAL, mind.peripheral));
-            dots.sector(feet.x, y, feet.z, yaw, c.mainAngle(), c.mainRange(), dim(MAIN, mind.main));
-            dots.sector(feet.x, y, feet.z, yaw, c.focusedAngle(), c.focusedRange(), dim(FOCUSED, mind.focused));
+        for (WolfEyes.Eye e : WolfEyes.of(store, ref)) {
+            String m = meterOf(e.tag());
+            Color c = m == null ? OTHER : m.equals("Focused") ? FOCUSED : m.equals("Main") ? MAIN : PERIPHERAL;
+            dots.sector(feet.x, feet.y + 1.0, feet.z, yaw, e.sectorDegrees() <= 0 ? 360 : e.sectorDegrees(), e.range(), dim(c, m == null ? 1 : mind.meter(m)));
         }
         if (mind.rayFrom != null && mind.rayTo != null) dots.line(mind.rayFrom, mind.rayTo, 0.5, mind.rayClear ? CLEAR : BLOCKED);
 
@@ -85,6 +82,11 @@ final class WolfDebugDraw {
         }
         Director.Hint hint = wolf.director().hint();
         if (hint != null && hint.radius() > 0) dots.ring(hint.at().x, hint.at().y + 0.3, hint.at().z, hint.radius(), HINT);
+    }
+
+    static String meterOf(String tag) {
+        for (String m : new String[]{"Focused", "Main", "Peripheral"}) if (tag.contains(m)) return m;
+        return null;
     }
 
     private static Color dim(Color c, double meter) {

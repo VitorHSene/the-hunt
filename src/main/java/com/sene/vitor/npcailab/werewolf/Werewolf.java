@@ -102,14 +102,18 @@ public final class Werewolf {
 
 
     void spawn(Store<EntityStore> store, Vector3d at, float yaw) {
-        despawn(store);
-        nav.holdMap(true).thenRunAsync(() -> spawnNow(store, at, yaw), store.getExternalData().getWorld());
+        spawn(store, at, yaw, config.role);
     }
 
-    private void spawnNow(Store<EntityStore> store, Vector3d at, float yaw) {
-        var spawned = NPCPlugin.get().spawnNPC(store, config.role, null, at, new Rotation3f(0f, yaw, 0f));
+    void spawn(Store<EntityStore> store, Vector3d at, float yaw, String role) {
+        despawn(store);
+        nav.holdMap(true).thenRunAsync(() -> spawnNow(store, at, yaw, role), store.getExternalData().getWorld());
+    }
+
+    private void spawnNow(Store<EntityStore> store, Vector3d at, float yaw, String role) {
+        var spawned = NPCPlugin.get().spawnNPC(store, role, null, at, new Rotation3f(0f, yaw, 0f));
         if (spawned == null) {
-            warn("could not spawn role %s", config.role);
+            warn("could not spawn role %s", role);
             return;
         }
         wolf = spawned.first();
@@ -117,7 +121,7 @@ public final class Werewolf {
         store.putComponent(wolf, EntityStore.REGISTRY.getNonSerializedComponentType(), NonSerialized.get());
         director = new Director(DirectorHooks.NONE);
         lastWhere = null;
-        log("spawned %s at %.1f %.1f %.1f", config.role, at.x, at.y, at.z);
+        log("spawned %s at %.1f %.1f %.1f", role, at.x, at.y, at.z);
     }
 
     void despawn(Store<EntityStore> store) {
@@ -128,6 +132,23 @@ public final class Werewolf {
             nav.holdMap(false);
         }
         wolf = null;
+    }
+
+    private final java.util.List<Ref<EntityStore>> prey = new java.util.ArrayList<>();
+
+    void spawnPrey(Store<EntityStore> store, Vector3d at) {
+        var spawned = NPCPlugin.get().spawnNPC(store, config.preyRole, null, at, new Rotation3f(0f, 0f, 0f));
+        if (spawned == null) {
+            warn("could not spawn role %s", config.preyRole);
+            return;
+        }
+        prey.add(spawned.first());
+        log("prey %s spawned at %.1f %.1f %.1f", config.preyRole, at.x, at.y, at.z);
+    }
+
+    void despawnPrey(Store<EntityStore> store) {
+        for (Ref<EntityStore> r : prey) if (r.isValid()) store.removeEntity(r, RemoveReason.REMOVE);
+        prey.clear();
     }
 
     void setFakePlayer(Vector3d at) {
@@ -170,20 +191,31 @@ public final class Werewolf {
         if (!config.debug) return;
         String state = stateOf(store, ref);
         if (!state.equals(mind.state)) {
-            log("state %s -> %s (%s%s)", mind.state.isEmpty() ? "spawn" : mind.state, state, mind.note,
-                    mind.routeNote.isEmpty() ? "" : "; " + mind.routeNote);
+            log("state %s -> %s (target %s%s%s)", mind.state.isEmpty() ? "spawn" : mind.state, state, target(store, ref, at),
+                    mind.note.isEmpty() ? "" : "; " + mind.note, mind.routeNote.isEmpty() ? "" : "; " + mind.routeNote);
             mind.state = state;
         }
         if (at != null && (lastWhere == null || at.distance(lastWhere) > 1.5) && System.currentTimeMillis() - lastWhereMillis > 2000) {
             int[] cells = mind.routeCells;
             Vector3d wp = mind.waypoint;
-            log("at %.1f %.1f %.1f, %s, route %s, sight F%.2f M%.2f P%.2f, menace %.0f %s", at.x, at.y, at.z, state,
+            log("at %.1f %.1f %.1f, %s, target %s, route %s, sight F%.2f M%.2f P%.2f, menace %.0f %s", at.x, at.y, at.z, state, target(store, ref, at),
                     cells == null ? "-" : mind.routeIndex + "/" + cells.length + (wp == null ? "" : String.format(" toward %.1f %.1f %.1f", wp.x, wp.y, wp.z)),
                     mind.focused, mind.main, mind.peripheral,
                     director.menace(), director.stage());
             lastWhere = at;
             lastWhereMillis = System.currentTimeMillis();
         }
+    }
+
+    static String target(Store<EntityStore> store, Ref<EntityStore> wolf, Vector3d at) {
+        var marked = store.getComponent(wolf, com.hypixel.hytale.server.npc.role.support.MarkedEntitySupport.getComponentType());
+        Ref<EntityStore> t = marked == null ? null : marked.getMarkedEntityRef(com.hypixel.hytale.server.npc.role.support.MarkedEntitySupport.DEFAULT_TARGET_SLOT);
+        if (t == null || !t.isValid()) return "-";
+        Vector3d p = position(store, t);
+        PlayerRef player = store.getComponent(t, PlayerRef.getComponentType());
+        var npc = store.getComponent(t, com.hypixel.hytale.server.npc.components.NPCComponent.getComponentType());
+        String who = player != null ? player.getUsername() : npc != null ? npc.getRoleName() : "entity " + t.getIndex();
+        return p == null || at == null ? who : String.format("%s %.1f blocks", who, p.distance(at));
     }
 
     public void log(String format, Object... args) {

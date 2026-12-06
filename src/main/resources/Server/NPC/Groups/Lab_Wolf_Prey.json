@@ -1,0 +1,4 @@
+{
+  "$Comment": "Test targets the werewolf's test variant (TestPrey) sees instead of players.",
+  "IncludeRoles": [ "Werewolf_Test_Prey*" ]
+}

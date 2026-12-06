@@ -1,0 +1,6 @@
+{
+  "Type": "Variant",
+  "Reference": "Template_Werewolf_Zero",
+  "$Comment": "Console test wolf: identical, but it sees Werewolf_Test_Prey (sv wolf prey) instead of players.",
+  "Modify": { "TestPrey": true }
+}

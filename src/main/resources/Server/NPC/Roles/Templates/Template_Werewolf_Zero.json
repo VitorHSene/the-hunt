@@ -1,0 +1,74 @@
+{
+  "Type": "Abstract",
+  "$Comment": "The werewolf from zero. Step 02: patrol, and when it sees you, stop and stare. Werewolf_Zero (players) and Werewolf_Zero_Test (test prey) are its variants.",
+  "Parameters": {
+    "MaxSpeed": { "Value": 8, "Description": "Top speed, blocks/s. Every RelativeSpeed is a fraction of it." },
+    "WalkSpeed": { "Value": 0.4, "Description": "Patrol speed (fraction of MaxSpeed)." },
+    "ViewRange": { "Value": 24, "Description": "How far it sees, blocks." },
+    "ViewSector": { "Value": 100, "Description": "Width of its view, degrees, centred on where the head looks." },
+    "ForgetTime": { "Value": [ 2, 3 ], "Description": "Seconds it keeps staring at the spot after losing sight, before it patrols again." },
+    "TestPrey": { "Value": false, "Description": "true: it sees Werewolf_Test_Prey NPCs instead of players." }
+  },
+  "Appearance": "Werewolf",
+  "MaxHealth": 283,
+  "KnockbackScale": 0,
+  "NameTranslationKey": "server.npcRoles.Werewolf.name",
+  "StartState": "Patrol",
+  "MotionControllerList": [
+    {
+      "Type": "Walk",
+      "MaxWalkSpeed": { "Compute": "MaxSpeed" },
+      "Gravity": 10,
+      "MaxFallSpeed": 15,
+      "MaxRotationSpeed": 180,
+      "Acceleration": 10,
+      "RunThreshold": 0.55,
+      "MaxClimbHeight": 1,
+      "MinJumpHeight": 0.8
+    }
+  ],
+  "Instructions": [
+    {
+      "Sensor": { "Type": "State", "State": "Patrol" },
+      "Instructions": [
+        {
+          "Tag": "Patrol.See",
+          "Sensor": { "Reference": "Component_Werewolf_Eyes", "Modify": { "Range": { "Compute": "ViewRange" }, "Sector": { "Compute": "ViewSector" }, "TestPrey": { "Compute": "TestPrey" } } },
+          "Actions": [ { "Type": "State", "State": "Spotted" } ]
+        },
+        {
+          "Tag": "Patrol.Wander",
+          "BodyMotion": {
+            "Type": "Sequence",
+            "Looped": true,
+            "Motions": [
+              { "Type": "Timer", "Time": [ 3, 6 ], "Motion": { "Type": "Wander", "RelativeSpeed": { "Compute": "WalkSpeed" } } },
+              { "Type": "Timer", "Time": [ 2, 4 ], "Motion": { "Type": "Nothing" } }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "Sensor": { "Type": "State", "State": "Spotted" },
+      "Instructions": [
+        {
+          "Tag": "Spotted.Stare",
+          "Sensor": { "Type": "Target", "Range": { "Compute": "ViewRange" }, "Filters": [ { "Type": "LineOfSight" } ] },
+          "HeadMotion": { "Type": "Watch" },
+          "BodyMotion": { "Type": "Nothing" }
+        },
+        {
+          "Tag": "Spotted.Lost",
+          "BodyMotion": { "Type": "Nothing" },
+          "ActionsBlocking": true,
+          "Actions": [
+            { "Type": "Timeout", "Delay": { "Compute": "ForgetTime" } },
+            { "Type": "ReleaseTarget" },
+            { "Type": "State", "State": "Patrol" }
+          ]
+        }
+      ]
+    }
+  ]
+}

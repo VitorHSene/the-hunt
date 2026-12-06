@@ -1,0 +1,10 @@
+{
+  "Type": "Generic",
+  "$Comment": "A player stand-in for console tests: Werewolf_Zero_Test sees, chases and attacks it. Stands still.",
+  "Appearance": "Mannequin",
+  "MaxHealth": 20,
+  "KnockbackScale": 0,
+  "NameTranslationKey": "server.npcRoles.Werewolf_Test_Prey.name",
+  "MotionControllerList": [ { "Type": "Walk", "MaxWalkSpeed": 3 } ],
+  "Instructions": [ { "BodyMotion": { "Type": "Nothing" } } ]
+}
