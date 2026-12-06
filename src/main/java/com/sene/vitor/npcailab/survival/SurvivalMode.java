@@ -125,7 +125,7 @@ public final class SurvivalMode {
     private final Set<UUID> overlay = ConcurrentHashMap.newKeySet();
     private final Set<Spot> secretsUsed = new HashSet<>();
 
-    private long startNanos, endAtNanos, nextMarkerNanos, nextOverlayNanos;
+    private long startNanos, endAtNanos, nextMarkerNanos, nextOverlayNanos, nextGuideNanos;
     private ScheduledFuture<?> clock, introFallback;
     private long introToken;
 
@@ -756,6 +756,10 @@ public final class SurvivalMode {
             nextMarkerNanos = now + (long) (config.markerEverySeconds * 1e9);
             for (Spot key : match.remainingKeys()) particle(store, config.keyParticle, new Vector3d(key.x, key.y + 0.6, key.z), null, 48);
         }
+        if (config.guideRange > 0 && now >= nextGuideNanos) {
+            nextGuideNanos = now + (long) (config.guideEverySeconds * 1e9);
+            guide(w, store, ref, pos);
+        }
         for (Spot secret : layout.spots(Type.secret)) {
             if (!secretsUsed.contains(secret) && secret.distanceTo(pos.x, pos.y, pos.z) <= radius(secret, config.secretRadius)) {
                 secretsUsed.add(secret);
@@ -774,6 +778,22 @@ public final class SurvivalMode {
         hunter.tick(w, store, (now - startNanos) / 1e9);
         updateStatus(uuid, ps);
         if (ps.hud != null && ps.hiddenIn == null) ps.hud.hint(aimHint(store, ref));
+    }
+
+    private void guide(World w, Store<EntityStore> store, Ref<EntityStore> ref, Vector3d pos) {
+        Spot near = null;
+        for (Spot k : match.remainingKeys()) if (near == null || k.distanceTo(pos.x, pos.y, pos.z) < near.distanceTo(pos.x, pos.y, pos.z)) near = k;
+        if (near == null || near.distanceTo(pos.x, pos.y, pos.z) > config.guideRange) return;
+        long t0 = System.nanoTime();
+        int[] from = {(int) Math.floor(pos.x), (int) Math.floor(pos.y + 0.2), (int) Math.floor(pos.z)};
+        List<int[]> path = KeyGuide.path(KeyGuide.cells(w, config.doorBlocks), from, new int[]{near.bx(), near.by(), near.bz()}, config.guideMaxNodes);
+        if (config.debug) log("guide: %s to %s, %.1f ms", path == null ? "no path" : path.size() + " steps", near.describe(), (System.nanoTime() - t0) / 1e6);
+        if (path == null) return;
+        List<Ref<EntityStore>> viewer = List.of(ref);
+        for (int i = 1; i < Math.min(path.size(), config.guideLength + 1); i++) {
+            int[] c = path.get(i);
+            ParticleUtil.spawnParticleEffect(config.guideParticle, new Vector3d(c[0] + 0.5, c[1] + 0.3, c[2] + 0.5), 0f, 0f, 0f, 1f, null, viewer, store);
+        }
     }
 
     private void trackTorch(Store<EntityStore> store, Ref<EntityStore> ref, UUID uuid, PlayerState ps) {
@@ -891,7 +911,8 @@ public final class SurvivalMode {
         ps.hideFrom = pos;
         ps.hideFromYaw = head == null ? 0f : head.getRotation().yaw();
         ps.hiddenIn = spot;
-        teleport(store, ref, w, spot.x, spot.y, spot.z, spot.yaw, 0f);
+        Vector3d body = hideBody(spot);
+        teleport(store, ref, w, body.x, body.y, body.z, spot.yaw, 0f);
         lockMovement(store, ref, playerRef, true);
         Player player = store.getComponent(ref, Player.getComponentType());
         if (player != null) player.executeBlockDamage = false;
@@ -909,8 +930,9 @@ public final class SurvivalMode {
             return;
         }
         Spot s = ps.hiddenIn;
-        if (Math.hypot(pos.x - s.x, pos.z - s.z) > config.hideDrift || Math.abs(pos.y - s.y) > 1.5) {
-            teleport(store, ref, w, s.x, s.y, s.z, s.yaw, 0f);
+        Vector3d body = hideBody(s);
+        if (Math.hypot(pos.x - body.x, pos.z - body.z) > config.hideDrift || Math.abs(pos.y - body.y) > 1.5) {
+            teleport(store, ref, w, body.x, body.y, body.z, s.yaw, 0f);
         }
     }
 
@@ -960,18 +982,21 @@ public final class SurvivalMode {
         mm.update(playerRef.getPacketHandler());
     }
 
+    private Vector3d hideBody(Spot spot) {
+        return new Vector3d(spot.x - Math.sin(spot.yaw) * config.hidePeekForward, spot.y, spot.z - Math.cos(spot.yaw) * config.hidePeekForward);
+    }
+
     private void peekCamera(PlayerRef playerRef, Spot spot) {
         double peek = spot.low() ? config.hidePeekLow : config.hidePeekHigh;
-        double fx = -Math.sin(spot.yaw), fz = -Math.cos(spot.yaw);
         ServerCameraSettings s = new ServerCameraSettings();
-        s.attachedToType = AttachedToType.None;
-        s.isFirstPerson = false;
-        s.positionType = PositionType.Custom;
-        s.position = new Position(spot.x + fx * config.hidePeekForward, spot.y + peek, spot.z + fz * config.hidePeekForward);
+        s.attachedToType = AttachedToType.LocalPlayer;
+        s.isFirstPerson = true;
+        s.positionType = PositionType.AttachedToPlusOffset;
+        s.positionOffset = new Position(0, peek, 0);
         s.rotationType = RotationType.Custom;
         s.rotation = new Direction(spot.yaw, (float) Math.toRadians(config.hidePeekPitchDegrees), 0f);
-        s.applyLookType = ApplyLookType.Rotation;
         s.allowPitchControls = false;
+        s.hideHeldItem = true;
         s.positionLerpSpeed = 0.3f;
         s.rotationLerpSpeed = 0.3f;
         s.displayCursor = false;

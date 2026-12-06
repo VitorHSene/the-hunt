@@ -29,6 +29,11 @@ public final class SurvivalConfig {
     public String keyItem = "Coffer_Key";
     public String keyParticle = "Block_Treasure_Sparks";
     public double markerEverySeconds = 1;
+    public double guideRange = 24;
+    public double guideEverySeconds = 2;
+    public int guideLength = 16;
+    public int guideMaxNodes = 20000;
+    public String guideParticle = "Block_Treasure_Sparks";
     public String rewardItems = "Armor_Iron_Head,Armor_Iron_Chest,Armor_Iron_Hands,Armor_Iron_Legs,Weapon_Shield_Iron";
     public double secretRadius = 2.5;
     public String doorBlock = "Wood_Blackwood_Planks";
@@ -42,7 +47,7 @@ public final class SurvivalConfig {
     public double hidePeekHigh = 1.5;
     public double hidePeekLow = 0.5;
     public double hidePeekPitchDegrees = -8;
-    public double hidePeekForward = 0.75;
+    public double hidePeekForward = 0.85;
     public boolean hideLeaveOnJump = true;
     public int hideLeaveGraceMillis = 600;
     public double hideDrift = 0.6;
