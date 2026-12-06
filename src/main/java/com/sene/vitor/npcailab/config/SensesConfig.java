@@ -16,12 +16,12 @@ public final class SensesConfig {
 
     public double stepEveryBlocks = 2;
     public double stepStartDistance = 2;
-    public double walkStepDistance = 6;
-    public double runStepDistance = 14;
-    public double sprintStepDistance = 22;
-    public double jumpDistance = 8;
-    public double landDistance = 10;
-    public double hardLandDistance = 18;
+    public double walkStepDistance = 8;
+    public double runStepDistance = 16;
+    public double sprintStepDistance = 24;
+    public double jumpDistance = 12;
+    public double landDistance = 14;
+    public double hardLandDistance = 22;
 
     public double packShareRange = 16;
     public double packShareFactor = 0.8;

@@ -15,8 +15,8 @@ public final class WerewolfConfig {
     public double spawnDelaySeconds = 6;
     public String modelAsset = "Lab_Werewolf";
 
-    public double bodyWidth = 0.9;
-    public double bodyHeight = 1.95;
+    public double bodyWidth = 0.6;
+    public double bodyHeight = 1.9;
     public double bodyCrouchHeight = 1.6;
     public int maxStep = 1;
     public int maxJump = 2;
