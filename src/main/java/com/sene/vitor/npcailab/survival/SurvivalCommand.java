@@ -39,6 +39,7 @@ final class SurvivalCommand extends AbstractCommandCollection {
         this.mode = mode;
         setPermissionGroups("hytale:Adventurer");
         addSubCommand(new Play());
+        addSubCommand(new Bug());
         addSubCommand(new Leave());
         addSubCommand(new Start());
         addSubCommand(new Reset());
@@ -260,7 +261,7 @@ final class SurvivalCommand extends AbstractCommandCollection {
         int[][] hit = {null};
         BlockIterator.iterateFromTo(from.x, from.y, from.z, to.x, to.y, to.z, (x, y, z, a, b, c, d, e, f) -> {
             String id = SurvivalMode.blockAt(world, x, y, z);
-            if (id != null && !id.equals("Empty")) {
+            if (id != null && !id.equals("Empty") && !id.equals("Barrier")) {
                 hit[0] = new int[]{x, y, z};
                 return false;
             }
@@ -337,6 +338,33 @@ final class SurvivalCommand extends AbstractCommandCollection {
                     com.hypixel.hytale.server.core.modules.entity.teleport.Teleport.createForPlayer(w, new Vector3d(s.x, s.y, s.z),
                             new com.hypixel.hytale.math.vector.Rotation3f(0f, s.yaw, 0f)));
             reply(ctx, "To " + s.describe() + ".");
+        }
+    }
+
+    private final class Bug extends AbstractPlayerCommand {
+        private final RequiredArg<String> note = withRequiredArg("note", "What is wrong here", ArgTypes.GREEDY_STRING);
+
+        Bug() { super("bug", "Note a map problem where you stand and look (survival/bugs.txt)"); setPermissionGroups("OP"); }
+
+        @Override
+        protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player, World world) {
+            Vector3d feet = SurvivalMode.position(store, ref);
+            HeadRotation head = store.getComponent(ref, HeadRotation.getComponentType());
+            if (feet == null) return;
+            int[] hit = lookedAt(store, ref, world, feet, head);
+            String line = String.format("%s | at %.1f %.1f %.1f | yaw %.0f pitch %.0f | aiming %s | %s%n", java.time.LocalDateTime.now().withNano(0),
+                    feet.x, feet.y, feet.z, head == null ? 0 : Math.toDegrees(head.getRotation().yaw()), head == null ? 0 : Math.toDegrees(head.getRotation().pitch()),
+                    hit == null ? "nothing within 8" : hit[0] + " " + hit[1] + " " + hit[2] + " " + SurvivalMode.blockAt(world, hit[0], hit[1], hit[2]), note.get(ctx));
+            try {
+                Path file = mode.dataDir().resolve("bugs.txt");
+                Files.createDirectories(file.getParent());
+                Files.writeString(file, line, java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+            } catch (java.io.IOException e) {
+                reply(ctx, "Could not write bugs.txt: " + e.getMessage());
+                return;
+            }
+            mode.log("bug: %s", line.trim());
+            reply(ctx, "Noted: " + line.trim());
         }
     }
 

@@ -18,7 +18,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 
 final class PlayPage extends InteractiveCustomUIPage<PlayPage.Data> {
 
-    static final String CREDIT = "Map: Gothic Castle by Nighthearted (planetminecraft.com/member/nighthearted), expanded. Esc closes; /sv play opens this again.";
+    static final String CREDIT = "Mod by VitorHS  -  Build by Nighthearted (expanded, ported and modified by VitorHS)";
 
     private final SurvivalMode mode;
     private final String info;
