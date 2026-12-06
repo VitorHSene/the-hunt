@@ -1,17 +1,27 @@
 {
   "Type": "Abstract",
-  "$Comment": "The werewolf from zero. Patrol; sees you (engine Player sensor); chases if the nav says it can get within KillReach of you; attacks with the engine melee chain (Grab); a hit on the match player is caught. Werewolf_Zero (players) and Werewolf_Zero_Test (test prey) are its variants.",
+  "$Comment": "The werewolf from zero. Patrol; hears noises (lab HeardNoise) and walks or sprints to them; sees you (engine Player sensor); chases if the nav says it can get within KillReach of you; attacks with the engine melee chain (Grab); a hit on the match player is caught. Werewolf_Zero (players) and Werewolf_Zero_Test (test prey) are its variants.",
   "Parameters": {
-    "Appearance": { "Value": "Lab_Werewolf", "Description": "Model. Lab_Werewolf = the vanilla werewolf with a 0.9 wide hitbox, so it fits the castle's 1 block doors." },
+    "Appearance": {
+      "Value": "Lab_Werewolf",
+      "Description": "Model. Lab_Werewolf = the vanilla werewolf with a 0.9 wide hitbox, so it fits the castle's 1 block doors."
+    },
     "MaxSpeed": { "Value": 8, "Description": "Top speed, blocks/s. Every RelativeSpeed is a fraction of it." },
     "WalkSpeed": { "Value": 0.4, "Description": "Patrol speed (fraction of MaxSpeed)." },
     "RunSpeed": { "Value": 0.8, "Description": "Chase speed (fraction of MaxSpeed)." },
+    "SprintSpeed": { "Value": 1, "Description": "Rush speed: a noise it is sure of (fraction of MaxSpeed)." },
     "ViewRange": { "Value": 24, "Description": "How far it sees, blocks." },
     "ViewSector": { "Value": 100, "Description": "Width of its view, degrees, centred on where the head looks." },
     "ForgetTime": { "Value": [ 2, 3 ], "Description": "Seconds it stares at the last-seen spot before it patrols again." },
-    "KillReach": { "Value": 2.5, "Description": "Chase only if the wolf nav has a walkable cell this close to the target (2 to 3). Otherwise it acts as if it saw nothing." },
+    "KillReach": {
+      "Value": 2.5,
+      "Description": "Chase only if the wolf nav has a walkable cell this close to the target (2 to 3). Otherwise it acts as if it saw nothing."
+    },
     "AttackDistance": { "Value": 2.5, "Description": "Attacks when the target is this close and in line of sight." },
-    "AttackPause": { "Value": [ 1.0, 1.5 ], "Description": "Seconds between attacks." },
+    "AttackPause": { "Value": [ 1, 1.5 ], "Description": "Seconds between attacks." },
+    "HearMinVolume": { "Value": 0.15, "Description": "Quietest noise (0..1, as it arrived at the wolf) it goes to check, walking." },
+    "HearSureVolume": { "Value": 0.6, "Description": "At this volume it is sure where the noise was and sprints there." },
+    "LookAroundTime": { "Value": [ 2, 3 ], "Description": "Seconds it looks around where a noise was before patrolling again." },
     "TestPrey": { "Value": false, "Description": "true: it sees Werewolf_Test_Prey NPCs instead of players." }
   },
   "Appearance": { "Compute": "Appearance" },
@@ -35,30 +45,56 @@
   "InteractionVars": {
     "Melee_Start": {
       "Interactions": [
-        { "Parent": "NPC_Attack_Melee_Simple", "Effects": { "ItemPlayerAnimationsId": "Outlander_Brute_Default", "ItemAnimationId": "Grab" }, "RunTime": 0.333 }
+        {
+          "Parent": "NPC_Attack_Melee_Simple",
+          "Effects": { "ItemPlayerAnimationsId": "Outlander_Brute_Default", "ItemAnimationId": "Grab" },
+          "RunTime": 0.333
+        }
       ]
     },
-    "Melee_Damage": {
-      "Interactions": [
-        { "Parent": "NPC_Attack_Melee_Damage", "DamageCalculator": { "Type": "Absolute", "BaseDamage": { "Physical": 1000 } } }
-      ]
-    }
+    "Melee_Damage": { "Interactions": [ { "Parent": "NPC_Attack_Melee_Damage", "DamageCalculator": { "Type": "Absolute", "BaseDamage": { "Physical": 1000 } } } ] }
   },
   "Instructions": [
     {
-      "Sensor": { "Type": "State", "State": "Patrol" },
+      "Tag": "Senses",
+      "Continue": true,
+      "Sensor": { "Type": "Not", "Sensor": { "Type": "State", "State": "Chase" } },
       "Instructions": [
         {
-          "Tag": "Patrol.See",
+          "Tag": "Senses.See",
           "Sensor": {
             "Type": "And",
             "Sensors": [
-              { "Reference": "Component_Werewolf_Eyes", "Modify": { "Range": { "Compute": "ViewRange" }, "Sector": { "Compute": "ViewSector" }, "TestPrey": { "Compute": "TestPrey" } } },
+              {
+                "Reference": "Component_Werewolf_Eyes",
+                "Modify": { "Range": { "Compute": "ViewRange" }, "Sector": { "Compute": "ViewSector" }, "TestPrey": { "Compute": "TestPrey" } }
+              },
               { "Type": "WolfReach", "Reach": { "Compute": "KillReach" } }
             ]
           },
           "Actions": [ { "Type": "State", "State": "Chase" } ]
         },
+        {
+          "Tag": "Senses.HearSure",
+          "Sensor": { "Type": "HeardNoise", "MinVolume": { "Compute": "HearSureVolume" } },
+          "Actions": [ { "Type": "StorePosition", "Slot": "Noise" }, { "Type": "State", "State": "Rush" } ]
+        },
+        {
+          "Tag": "Senses.Hear",
+          "Sensor": {
+            "Type": "And",
+            "Sensors": [
+              { "Type": "Not", "Sensor": { "Type": "State", "State": "Rush" } },
+              { "Type": "HeardNoise", "MinVolume": { "Compute": "HearMinVolume" } }
+            ]
+          },
+          "Actions": [ { "Type": "StorePosition", "Slot": "Noise" }, { "Type": "State", "State": "Investigate" } ]
+        }
+      ]
+    },
+    {
+      "Sensor": { "Type": "State", "State": "Patrol" },
+      "Instructions": [
         {
           "Tag": "Patrol.Wander",
           "BodyMotion": {
@@ -73,15 +109,57 @@
       ]
     },
     {
+      "Sensor": { "Type": "State", "State": "Investigate" },
+      "Instructions": [
+        {
+          "Tag": "Investigate.Go",
+          "Sensor": { "Type": "WolfRoute", "Slot": "Noise" },
+          "BodyMotion": { "Type": "Seek", "RelativeSpeed": { "Compute": "WalkSpeed" }, "StopDistance": 0.4, "SlowDownDistance": 1.2, "UseBestPath": true }
+        },
+        {
+          "Tag": "Investigate.LookAround",
+          "BodyMotion": { "Type": "Nothing" },
+          "HeadMotion": { "Type": "Observe", "AngleRange": [ -90, 90 ], "PauseTimeRange": [ 0.5, 1 ] },
+          "ActionsBlocking": true,
+          "Actions": [
+            { "Type": "PlayAnimation", "Slot": "Status", "Animation": "Search" },
+            { "Type": "Timeout", "Delay": { "Compute": "LookAroundTime" } },
+            { "Type": "PlayAnimation", "Slot": "Status" },
+            { "Type": "State", "State": "Patrol" }
+          ]
+        }
+      ]
+    },
+    {
+      "Sensor": { "Type": "State", "State": "Rush" },
+      "Instructions": [
+        {
+          "Tag": "Rush.Go",
+          "Sensor": { "Type": "WolfRoute", "Slot": "Noise" },
+          "BodyMotion": { "Type": "Seek", "RelativeSpeed": { "Compute": "SprintSpeed" }, "StopDistance": 0.4, "SlowDownDistance": 1.2, "UseBestPath": true }
+        },
+        {
+          "Tag": "Rush.LookAround",
+          "BodyMotion": { "Type": "Nothing" },
+          "HeadMotion": { "Type": "Observe", "AngleRange": [ -90, 90 ], "PauseTimeRange": [ 0.5, 1 ] },
+          "ActionsBlocking": true,
+          "Actions": [
+            { "Type": "PlayAnimation", "Slot": "Status", "Animation": "Search" },
+            { "Type": "Timeout", "Delay": { "Compute": "LookAroundTime" } },
+            { "Type": "PlayAnimation", "Slot": "Status" },
+            { "Type": "State", "State": "Patrol" }
+          ]
+        }
+      ]
+    },
+    {
       "Sensor": { "Type": "State", "State": "Chase" },
       "Instructions": [
         {
           "Tag": "Chase.Attack",
           "Sensor": { "Type": "Target", "Range": { "Compute": "AttackDistance" }, "Filters": [ { "Type": "LineOfSight" } ] },
           "HeadMotion": { "Type": "Aim" },
-          "Actions": [
-            { "Type": "Attack", "Attack": "Root_NPC_Attack_Melee", "AttackPauseRange": { "Compute": "AttackPause" }, "AvoidFriendlyFire": false }
-          ]
+          "Actions": [ { "Type": "Attack", "Attack": "Root_NPC_Attack_Melee", "AttackPauseRange": { "Compute": "AttackPause" }, "AvoidFriendlyFire": false } ]
         },
         {
           "Tag": "Chase.Unreachable",
@@ -98,7 +176,12 @@
           "Tag": "Chase.Run",
           "Sensor": { "Type": "Target", "Range": { "Compute": "ViewRange" }, "Filters": [ { "Type": "LineOfSight" } ] },
           "HeadMotion": { "Type": "Watch" },
-          "BodyMotion": { "Type": "Seek", "RelativeSpeed": { "Compute": "RunSpeed" }, "SlowDownDistance": { "Compute": "AttackDistance" }, "StopDistance": { "Compute": "AttackDistance * 0.8" } }
+          "BodyMotion": {
+            "Type": "Seek",
+            "RelativeSpeed": { "Compute": "RunSpeed" },
+            "SlowDownDistance": { "Compute": "AttackDistance" },
+            "StopDistance": { "Compute": "AttackDistance * 0.8" }
+          }
         },
         {
           "Tag": "Chase.LastSeen",
@@ -109,11 +192,7 @@
           "Tag": "Chase.Lost",
           "BodyMotion": { "Type": "Nothing" },
           "ActionsBlocking": true,
-          "Actions": [
-            { "Type": "Timeout", "Delay": { "Compute": "ForgetTime" } },
-            { "Type": "ReleaseTarget" },
-            { "Type": "State", "State": "Patrol" }
-          ]
+          "Actions": [ { "Type": "Timeout", "Delay": { "Compute": "ForgetTime" } }, { "Type": "ReleaseTarget" }, { "Type": "State", "State": "Patrol" } ]
         }
       ]
     }

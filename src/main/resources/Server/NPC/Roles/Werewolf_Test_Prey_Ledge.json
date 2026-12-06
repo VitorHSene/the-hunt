@@ -5,6 +5,6 @@
   "MaxHealth": 20,
   "KnockbackScale": 0,
   "NameTranslationKey": "server.npcRoles.Werewolf_Test_Prey.name",
-  "MotionControllerList": [ { "Type": "Walk", "MaxWalkSpeed": 3, "Gravity": 0 } ],
+  "MotionControllerList": [ { "Type": "Walk", "MaxWalkSpeed": 3, "Gravity": 0.0001, "MaxFallSpeed": 0.001 } ],
   "Instructions": [ { "BodyMotion": { "Type": "Nothing" } } ]
 }
