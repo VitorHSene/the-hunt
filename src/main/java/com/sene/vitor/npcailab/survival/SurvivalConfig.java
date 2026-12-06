@@ -22,6 +22,7 @@ public final class SurvivalConfig {
     public boolean retryPlaysIntro = false;
     public boolean clearInventory = true;
     public boolean environmentDamage = false;
+    public double oobSeconds = 1.0;
     public String matchGameMode = "Adventure";
     public String matchHud = "Hotbar,Reticle,EventTitle,Chat,Notifications,Health";
     public String torchItem = "Furniture_Crude_Torch";

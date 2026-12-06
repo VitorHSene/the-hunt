@@ -71,7 +71,7 @@ final class SurvivalSystems {
                 if (playing) mode.interact(uuid, "old door");
                 return;
             }
-            if (!mode.claimsBlock(uuid, at.x, at.y, at.z)) return;
+            if (SensesConfig.matchesAny(event.getBlockType().getId(), mode.config().doorBlocks) || !mode.claimsBlock(uuid, at.x, at.y, at.z)) return;
             event.setCancelled(true);
             mode.interact(uuid, "use block " + event.getBlockType().getId());
         }

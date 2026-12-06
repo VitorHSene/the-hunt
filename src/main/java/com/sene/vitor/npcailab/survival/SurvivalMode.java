@@ -111,6 +111,8 @@ public final class SurvivalMode {
     private static final class PlayerState {
         Spot hiddenIn;
         Vector3d hideFrom;
+        Vector3d lastSafe;
+        long offNavSince;
         float hideFromYaw;
         boolean torchLit;
         long lastInteract;
@@ -174,7 +176,21 @@ public final class SurvivalMode {
     }
 
 
+    private volatile NavMap nav;
+
+    private void loadNav() {
+        String res = "/survival/maps/" + config.mapName + ".nav.gz";
+        try (var in = SurvivalMode.class.getResourceAsStream(res)) {
+            nav = in == null ? null : NavMap.read(in);
+            if (nav == null) warn("no %s: out-of-bounds returns are off", res);
+        } catch (java.io.IOException e) {
+            nav = null;
+            warn("could not read %s: %s", res, e);
+        }
+    }
+
     void loadLayout() {
+        loadNav();
         Path file = layoutFile();
         if (!Files.exists(file)) {
             warn("no layout at %s; the bundled default should have been copied there", file);
@@ -799,6 +815,7 @@ public final class SurvivalMode {
         Vector3d pos = position(store, ref);
         if (pos == null) return;
         if (ps.hiddenIn != null) holdHidden(store, ref, w, uuid, ps, pos);
+        else keepInBounds(store, ref, w, playerRef, ps, pos, now);
 
         if (now >= nextMarkerNanos) {
             nextMarkerNanos = now + (long) (config.markerEverySeconds * 1e9);
@@ -879,6 +896,31 @@ public final class SurvivalMode {
             int[] c = path.get(i);
             ParticleUtil.spawnParticleEffect(config.guideParticle, new Vector3d(c[0] + 0.5, c[1] + 0.2, c[2] + 0.5), 0f, 0f, 0f, 1f, tint, viewer, store);
         }
+    }
+
+    private void keepInBounds(Store<EntityStore> store, Ref<EntityStore> ref, World w, PlayerRef playerRef, PlayerState ps, Vector3d pos, long now) {
+        if (nav == null || config.oobSeconds <= 0) return;
+        int x = (int) Math.floor(pos.x) - config.mapOriginX, y = (int) Math.floor(pos.y + 0.05) - config.mapOriginY, z = (int) Math.floor(pos.z) - config.mapOriginZ;
+        if (nav.has(x, y, z) || nav.has(x, y - 1, z) || nav.has(x, y + 1, z)) {
+            ps.lastSafe = pos;
+            ps.offNavSince = 0;
+            return;
+        }
+        MovementStatesComponent movement = store.getComponent(ref, MovementStatesComponent.getComponentType());
+        if (movement == null || !movement.getMovementStates().onGround) return;
+        if (ps.offNavSince == 0) {
+            ps.offNavSince = now;
+            return;
+        }
+        if (now - ps.offNavSince < config.oobSeconds * 1e9) return;
+        ps.offNavSince = 0;
+        Spot start = layout.first(Type.start);
+        Vector3d back = ps.lastSafe != null ? ps.lastSafe : start == null ? null : new Vector3d(start.x, start.y, start.z);
+        if (back == null) return;
+        HeadRotation head = store.getComponent(ref, HeadRotation.getComponentType());
+        teleport(store, ref, w, back.x, back.y, back.z, head == null ? 0f : head.getRotation().yaw(), 0f);
+        if (ps.hud != null) ps.hud.hint("You can't go there.");
+        log("bounds: %s stood at %.1f %.1f %.1f, off the nav map; back to %.1f %.1f %.1f", playerRef.getUsername(), pos.x, pos.y, pos.z, back.x, back.y, back.z);
     }
 
     private void trackTorch(Store<EntityStore> store, Ref<EntityStore> ref, UUID uuid, PlayerState ps) {
