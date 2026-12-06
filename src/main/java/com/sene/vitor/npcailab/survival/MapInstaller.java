@@ -124,7 +124,14 @@ final class MapInstaller {
                 return;
             }
             validate();
-            mode.mapInstalled();
+            int[] b;
+            try {
+                b = box();
+            } catch (IOException ex) {
+                mode.warn("could not read the map's box: %s", ex);
+                b = null;
+            }
+            mode.mapInstalled(b);
             mode.log("ready: world %s, map %s, %d layout spots", c.worldName, c.mapName, mode.layout().spots.size());
         });
     }

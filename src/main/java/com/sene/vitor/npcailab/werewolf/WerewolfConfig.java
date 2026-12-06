@@ -1,0 +1,58 @@
+package com.sene.vitor.npcailab.werewolf;
+
+import com.sene.vitor.npcailab.config.Tunables;
+import com.sene.vitor.npcailab.nav.Body;
+import com.sene.vitor.npcailab.nav.WalkGrid;
+
+import java.nio.file.Path;
+
+public final class WerewolfConfig {
+
+    public boolean debug = true;
+
+    public String role = "Lab_Werewolf_Hunter";
+    public String modelAsset = "Lab_Werewolf";
+
+    public double bodyWidth = 0.9;
+    public double bodyHeight = 2.6;
+    public double bodyCrouchHeight = 1.6;
+    public int maxStep = 1;
+    public int maxJump = 2;
+    public int maxDrop = 4;
+
+    public double costStep = 0.5;
+    public double costJumpPerBlock = 1;
+    public double costDropPerBlock = 0.5;
+    public double costDoor = 4;
+    public double costCrouch = 1;
+
+    public int pathBudgetPerTick = 4000;
+    public int pathMaxExpansions = 200000;
+
+    public double directorEverySeconds = 0.5;
+    public double menaceNearDistance = 12;
+    public double menacePerSecondNear = 6;
+    public double menacePerSecondSeen = 15;
+    public double menaceDecayPerSecond = 2;
+    public double hintEverySeconds = 20;
+    public double hintRadiusCalm = 30;
+    public double hintRadiusTense = 8;
+    public double menaceBreak = 85;
+    public double backStageSeconds = 30;
+    public double menaceAfterBreak = 30;
+
+    public double debugPathRange = 24;
+    public String debugParticle = "SeneLab_Interact_Glint";
+
+    public Body body() {
+        return new Body(bodyWidth, bodyHeight, bodyCrouchHeight, maxStep, maxJump, maxDrop);
+    }
+
+    public WalkGrid.Costs costs() {
+        return new WalkGrid.Costs(costStep, costJumpPerBlock, costDropPerBlock, costDoor, costCrouch);
+    }
+
+    public static WerewolfConfig load(Path file) {
+        return Tunables.load(new WerewolfConfig(), file, "Werewolf tunables (nav body, path budget, director). Behaviour tunables are role JSON parameters.");
+    }
+}

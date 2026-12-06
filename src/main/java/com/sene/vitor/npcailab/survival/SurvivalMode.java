@@ -217,14 +217,18 @@ public final class SurvivalMode {
         return "Survival config and layout reloaded (" + layout.spots.size() + " spots).";
     }
 
-    void mapInstalled() {
+    void mapInstalled(int[] box) {
         mapReady = true;
+        SurvivalEvents.fire(new SurvivalEvents.MapReadyEvent(config.worldName, box, config.mapOriginX, config.mapOriginY, config.mapOriginZ));
         hunter = newHunter();
         startClock();
     }
 
     private HunterBrain newHunter() {
-        return switch (config.hunter.toLowerCase()) {
+        String name = config.hunter.toLowerCase();
+        var registered = Survival.hunters().get(name);
+        if (registered != null) return registered.get();
+        return switch (name) {
             case "none" -> new NoHunter();
             default -> new PlaceholderHunter(this);
         };
@@ -711,7 +715,9 @@ public final class SurvivalMode {
         BlockType type = id < 0 ? null : BlockType.getAssetMap().getAsset(id);
         Ref<ChunkStore> section = world.getChunkStore().getChunkSectionReferenceAtBlock(x, y, z);
         if (type == null || section == null || !section.isValid()) return false;
-        return BlockOperations.setBlock(world.getChunkStore(), section, x, y, z, id, type, rotation, FillerBlockUtil.NO_FILLER, SetBlockSettings.NONE);
+        boolean set = BlockOperations.setBlock(world.getChunkStore(), section, x, y, z, id, type, rotation, FillerBlockUtil.NO_FILLER, SetBlockSettings.NONE);
+        if (set) SurvivalEvents.fire(new SurvivalEvents.BlockChangedEvent(x, y, z, blockId));
+        return set;
     }
 
     private static boolean setBlockIfFree(World world, int x, int y, int z, String blockId, int rotation) {
@@ -1256,7 +1262,7 @@ public final class SurvivalMode {
     }
 
 
-    void noise(World w, Vector3d at, double loudness, NoiseSource source, UUID player) {
+    public void noise(World w, Vector3d at, double loudness, NoiseSource source, UUID player) {
         if (w == null || loudness <= 0) return;
         if (config.debug) log("noise: %s at %.1f %.1f %.1f, %.0f blocks", source, at.x, at.y, at.z, loudness);
         SurvivalEvents.fire(new SurvivalEvents.NoiseEvent(w.getName(), new Vector3d(at), loudness, source, player));
@@ -1327,6 +1333,10 @@ public final class SurvivalMode {
                 ps.hud = new SurvivalHud(p);
                 Player player = store.getComponent(ref, Player.getComponentType());
                 if (player != null) player.getHudManager().addCustomHud(p, ps.hud);
+            }
+            for (Survival.DebugSource source : Survival.debugSources()) {
+                String more = source.lines(store, ref, pos);
+                if (more != null && !more.isEmpty()) sb.append(more).append('\n');
             }
             ps.hud.debug(sb.toString());
         }

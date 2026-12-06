@@ -1,0 +1,22 @@
+{
+  "Layers": [
+    {
+      "Files": [
+        "Sounds/NPC/Shared/Footsteps/Hoof/Hoof_Large_Walk_01.ogg",
+        "Sounds/NPC/Shared/Footsteps/Hoof/Hoof_Large_Walk_02.ogg",
+        "Sounds/NPC/Shared/Footsteps/Hoof/Hoof_Large_Walk_03.ogg",
+        "Sounds/NPC/Shared/Footsteps/Hoof/Hoof_Large_Walk_04.ogg"
+      ],
+      "RandomSettings": {
+        "MinPitch": -4,
+        "MaxPitch": 0,
+        "MinVolume": -2
+      },
+      "Looping": true
+    }
+  ],
+  "Volume": 6,
+  "PreventSoundInterruption": true,
+  "AudioCategory": "AudioCat_SFX",
+  "Parent": "SFX_Attn_Loud"
+}

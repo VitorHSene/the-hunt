@@ -1,8 +1,19 @@
 package com.sene.vitor.npcailab.survival;
 
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.sene.vitor.npcailab.survival.hunter.HunterBrain;
+import org.joml.Vector3d;
 
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Supplier;
 
 public final class Survival {
 
@@ -56,5 +67,38 @@ public final class Survival {
     public static String worldName() {
         SurvivalMode m = mode;
         return m == null ? null : m.config().worldName;
+    }
+
+    public static World world() {
+        SurvivalMode m = mode;
+        return m == null ? null : m.world();
+    }
+
+    public static void noise(Vector3d at, double loudness, SurvivalEvents.NoiseSource source) {
+        SurvivalMode m = mode;
+        if (m != null) m.noise(m.world(), at, loudness, source, m.match().player());
+    }
+
+    public interface DebugSource {
+        String lines(Store<EntityStore> store, Ref<EntityStore> viewer, Vector3d pos);
+    }
+
+    private static final List<DebugSource> debugSources = new CopyOnWriteArrayList<>();
+    private static final Map<String, Supplier<HunterBrain>> hunters = new ConcurrentHashMap<>();
+
+    public static void addDebugSource(DebugSource source) {
+        debugSources.add(source);
+    }
+
+    static List<DebugSource> debugSources() {
+        return debugSources;
+    }
+
+    public static void registerHunter(String name, Supplier<HunterBrain> factory) {
+        hunters.put(name.toLowerCase(), factory);
+    }
+
+    static Map<String, Supplier<HunterBrain>> hunters() {
+        return hunters;
     }
 }

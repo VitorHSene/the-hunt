@@ -27,6 +27,10 @@ public final class SurvivalEvents {
 
     public record BatsEvent(Vector3d position, UUID player) {}
 
+    public record MapReadyEvent(String world, int[] box, int originX, int originY, int originZ) {}
+
+    public record BlockChangedEvent(int x, int y, int z, String blockId) {}
+
     private static final Logger LOG = Logger.getLogger("NpcAiLab");
     private static final List<Consumer<NoiseEvent>> noise = new CopyOnWriteArrayList<>();
     private static final List<Consumer<HideEvent>> hide = new CopyOnWriteArrayList<>();
@@ -34,6 +38,8 @@ public final class SurvivalEvents {
     private static final List<Consumer<KeyEvent>> key = new CopyOnWriteArrayList<>();
     private static final List<Consumer<MatchStateEvent>> matchState = new CopyOnWriteArrayList<>();
     private static final List<Consumer<BatsEvent>> bats = new CopyOnWriteArrayList<>();
+    private static final List<Consumer<MapReadyEvent>> mapReady = new CopyOnWriteArrayList<>();
+    private static final List<Consumer<BlockChangedEvent>> blockChanged = new CopyOnWriteArrayList<>();
 
     public static Runnable onNoise(Consumer<NoiseEvent> l) { return add(noise, l); }
     public static Runnable onHide(Consumer<HideEvent> l) { return add(hide, l); }
@@ -41,6 +47,8 @@ public final class SurvivalEvents {
     public static Runnable onKeyPicked(Consumer<KeyEvent> l) { return add(key, l); }
     public static Runnable onMatchState(Consumer<MatchStateEvent> l) { return add(matchState, l); }
     public static Runnable onBatsDisturbed(Consumer<BatsEvent> l) { return add(bats, l); }
+    public static Runnable onMapReady(Consumer<MapReadyEvent> l) { return add(mapReady, l); }
+    public static Runnable onBlockChanged(Consumer<BlockChangedEvent> l) { return add(blockChanged, l); }
 
     static void fire(NoiseEvent e) { call(noise, e); }
 
@@ -61,6 +69,8 @@ public final class SurvivalEvents {
     static void fire(KeyEvent e) { call(key, e); }
     static void fire(MatchStateEvent e) { call(matchState, e); }
     static void fire(BatsEvent e) { call(bats, e); }
+    static void fire(MapReadyEvent e) { call(mapReady, e); }
+    static void fire(BlockChangedEvent e) { call(blockChanged, e); }
 
     private static <T> Runnable add(List<Consumer<T>> list, Consumer<T> l) {
         list.add(l);

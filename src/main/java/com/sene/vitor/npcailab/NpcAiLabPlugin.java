@@ -20,6 +20,7 @@ import com.sene.vitor.npcailab.systems.BreakNoiseSystem;
 import com.sene.vitor.npcailab.systems.MovementNoiseSystem;
 import com.sene.vitor.npcailab.systems.PlaceNoveltySystem;
 import com.sene.vitor.npcailab.systems.ScentTrailSystem;
+import com.sene.vitor.npcailab.werewolf.Werewolf;
 
 import java.nio.file.Path;
 import java.util.logging.Level;
@@ -51,7 +52,8 @@ public class NpcAiLabPlugin extends JavaPlugin {
         getCommandRegistry().registerCommand(new AiLabCommand());
         getCommandRegistry().registerCommand(new AiSensesCommand(hearing, sensesConfig));
 
-        survival = SurvivalSetup.install(this, hearing);
+        Werewolf werewolf = new Werewolf(getLogger(), getDataDirectory());
+        survival = SurvivalSetup.install(this, hearing, werewolf.commands());
         getLogger().at(Level.INFO).log("[NpcAiLab] ready, senses config at %s", sensesConfig);
     }
 

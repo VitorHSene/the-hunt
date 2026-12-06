@@ -1,5 +1,6 @@
 package com.sene.vitor.npcailab.survival;
 
+import com.hypixel.hytale.server.core.command.system.AbstractCommand;
 import com.hypixel.hytale.server.core.event.events.player.PlayerDisconnectEvent;
 import com.hypixel.hytale.server.core.io.adapter.PacketAdapters;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
@@ -10,7 +11,7 @@ public final class SurvivalSetup {
 
     private SurvivalSetup() {}
 
-    public static SurvivalMode install(JavaPlugin plugin, Hearing hearing) {
+    public static SurvivalMode install(JavaPlugin plugin, Hearing hearing, AbstractCommand... extraCommands) {
         SurvivalMode mode = new SurvivalMode(plugin.getLogger(), hearing, plugin.getDataDirectory());
         MapInstaller installer = new MapInstaller(mode);
         installer.copyDefaultLayout();
@@ -26,7 +27,9 @@ public final class SurvivalSetup {
         systems.registerSystem(new SurvivalSystems.ProtectDamage(mode));
         PacketAdapters.registerInbound(new InputWatcher(mode));
 
-        plugin.getCommandRegistry().registerCommand(new SurvivalCommand(mode, installer));
+        SurvivalCommand command = new SurvivalCommand(mode, installer);
+        for (AbstractCommand c : extraCommands) command.addSubCommand(c);
+        plugin.getCommandRegistry().registerCommand(command);
         plugin.getEventRegistry().registerGlobal(AllWorldsLoadedEvent.class, e -> installer.install());
         plugin.getEventRegistry().registerGlobal(PlayerDisconnectEvent.class, e -> mode.onPlayerLeft(e.getPlayerRef().getUuid()));
         return mode;
