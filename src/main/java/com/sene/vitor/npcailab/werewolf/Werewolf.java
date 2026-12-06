@@ -84,6 +84,13 @@ public final class Werewolf {
             World w = Survival.world();
             Ref<EntityStore> ref = wolf();
             if (w != null && ref != null) w.execute(() -> {
+                if (ref.isValid()) footsteps.tick(config, w.getEntityStore().getStore(), ref, config.stepsEverySeconds, stateOf(w.getEntityStore().getStore(), ref));
+            });
+        }, 1000, (long) (config.stepsEverySeconds * 1000), TimeUnit.MILLISECONDS);
+        HytaleServer.get().getTaskScheduler().scheduleAtFixedRate(() -> {
+            World w = Survival.world();
+            Ref<EntityStore> ref = wolf();
+            if (w != null && ref != null) w.execute(() -> {
                 if (ref.isValid()) debugDraw.draw(this, w.getEntityStore().getStore(), ref, WolfMind.of(ref));
             });
         }, 1000, (long) (config.debugEverySeconds * 1000), TimeUnit.MILLISECONDS);
@@ -92,6 +99,7 @@ public final class Werewolf {
     public WerewolfConfig config() { return config; }
     public WolfNav nav() { return nav; }
     final WolfDebugDraw debugDraw = new WolfDebugDraw();
+    private final WolfFootsteps footsteps = new WolfFootsteps();
     public Director director() { return director; }
     Ref<EntityStore> wolf() { return wolf != null && wolf.isValid() ? wolf : null; }
     boolean isWolf(Ref<EntityStore> ref) { return ref.equals(wolf); }
@@ -226,10 +234,10 @@ public final class Werewolf {
         if (at != null && (lastWhere == null || at.distance(lastWhere) > 1.5) && System.currentTimeMillis() - lastWhereMillis > 2000) {
             int[] cells = mind.routeCells;
             Vector3d wp = mind.waypoint;
-            log("at %.1f %.1f %.1f, %s%s, target %s, route %s, meters%s, menace %.0f %s", at.x, at.y, at.z, state, crouching(store, ref) ? " crouched" : "", target(store, ref, at),
+            log("at %.1f %.1f %.1f, %s%s, target %s, route %s, meters%s, menace %.0f %s, steps %d (%d running), sniffs %d", at.x, at.y, at.z, state, crouching(store, ref) ? " crouched" : "", target(store, ref, at),
                     cells == null ? "-" : mind.routeIndex + "/" + cells.length + (wp == null ? "" : String.format(" toward %.1f %.1f %.1f", wp.x, wp.y, wp.z)),
                     mind.meters(),
-                    director.menace(), director.stage());
+                    director.menace(), director.stage(), footsteps.steps, footsteps.runSteps, footsteps.sniffs);
             lastWhere = at;
             lastWhereMillis = System.currentTimeMillis();
         }

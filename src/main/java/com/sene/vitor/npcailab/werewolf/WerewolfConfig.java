@@ -49,6 +49,21 @@ public final class WerewolfConfig {
     public double debugEverySeconds = 0.2;
     public String debugParticle = "SeneLab_Debug_Dot";
     public double debugScentSeconds = 30;
+    public String stepSound = "SFX_Lab_Werewolf_Step";
+    public String stepRunSound = "SFX_Lab_Werewolf_Step_Run";
+    public double stepStrideWalk = 1.6;
+    public double stepStrideRun = 2.4;
+    public double stepRunSpeed = 4.5;
+    public double stepsEverySeconds = 0.1;
+    public String growlSound = "SFX_Bear_Voidtaken_Growl";
+    public double growlMinSeconds = 20;
+    public double growlMaxSeconds = 45;
+    public String soundOnChase = "SFX_Bear_Voidtaken_Roar";
+    public String soundOnRush = "SFX_Bear_Voidtaken_Charge_Roar";
+    public String soundOnInvestigate = "SFX_Wolf_Alerted";
+    public String sniffSound = "SFX_Fen_Stalker_Sniff";
+    public double sniffMinSeconds = 3;
+    public double sniffMaxSeconds = 6;
 
     public Body body() {
         return new Body(bodyWidth, bodyHeight, bodyCrouchHeight, maxStep, maxJump, maxDrop);
