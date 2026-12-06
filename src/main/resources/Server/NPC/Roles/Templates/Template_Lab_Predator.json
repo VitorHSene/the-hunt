@@ -13,18 +13,6 @@
       "Value": 0.15,
       "Description": "Quietest heard noise (0..1, as it arrived) that makes this NPC investigate. NPC AI lab HeardNoise sensor."
     },
-    "SurvivalMode": {
-      "Value": false,
-      "Description": "Driven by the survival mode brain (SurvivalDirective sensor) while a run is on. NPC AI lab."
-    },
-    "SurvivalRoamSpeed": { "Value": 0.35, "Description": "Survival: walking to the director's hint, relative to max speed" },
-    "SurvivalInvestigateSpeed": { "Value": 0.45, "Description": "Survival: walking to a faint noise" },
-    "SurvivalTrackSpeed": { "Value": 0.5, "Description": "Survival: following a scent trail" },
-    "SurvivalStalkSpeed": { "Value": 0.3, "Description": "Survival: crouch-walking towards a loud noise or a player it sees" },
-    "SurvivalChaseSpeed": { "Value": 0.8, "Description": "Survival: sprinting at the player or where it last saw them" },
-    "SurvivalSearchSpeed": { "Value": 0.2, "Description": "Survival: moving while sniffing around a spot" },
-    "SurvivalFearSpeed": { "Value": 0.9, "Description": "Survival: backing off from fire" },
-    "SurvivalCircleSpeed": { "Value": 0.45, "Description": "Survival: circling fire at a distance" },
     "Appearance": {
       "Value": "Fox",
       "Description": "Model to be used."
@@ -742,19 +730,6 @@
       ]
     },
     {
-      "$Comment": "NPC AI lab survival mode: while the brain drives this NPC, every state hands back to Idle, where Component_Lab_Instruction_Survival comes first.",
-      "Enabled": { "Compute": "SurvivalMode" },
-      "Continue": true,
-      "Sensor": {
-        "Type": "And",
-        "Sensors": [
-          { "Type": "SurvivalDirective" },
-          { "Type": "Not", "Sensor": { "Type": "State", "State": "Idle" } }
-        ]
-      },
-      "Actions": [ { "Type": "State", "State": "Idle" } ]
-    },
-    {
       "Instructions": [
         {
           "Sensor": {
@@ -762,29 +737,6 @@
             "State": "Idle"
           },
           "Instructions": [
-            {
-              "Enabled": { "Compute": "SurvivalMode" },
-              "Sensor": { "Type": "SurvivalDirective" },
-              "Instructions": [
-                {
-                  "Reference": "Component_Lab_Instruction_Survival",
-                  "Modify": {
-                    "Attack": { "Compute": "Attack" },
-                    "AttackDistance": { "Compute": "AttackDistance" },
-                    "AttackPauseRange": { "Compute": "AttackPauseRange" },
-                    "CombatRelativeTurnSpeed": { "Compute": "CombatRelativeTurnSpeed" },
-                    "RoamSpeed": { "Compute": "SurvivalRoamSpeed" },
-                    "InvestigateSpeed": { "Compute": "SurvivalInvestigateSpeed" },
-                    "TrackSpeed": { "Compute": "SurvivalTrackSpeed" },
-                    "StalkSpeed": { "Compute": "SurvivalStalkSpeed" },
-                    "ChaseSpeed": { "Compute": "SurvivalChaseSpeed" },
-                    "SearchSpeed": { "Compute": "SurvivalSearchSpeed" },
-                    "FearSpeed": { "Compute": "SurvivalFearSpeed" },
-                    "CircleSpeed": { "Compute": "SurvivalCircleSpeed" }
-                  }
-                }
-              ]
-            },
             {
               "$Comment": "Switch to combat state if any flock member engages a target.",
               "Enabled": { "Compute": "!isEmptyStringArray(FlockArray)" },

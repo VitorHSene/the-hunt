@@ -9,29 +9,29 @@
   },
   "Modify": {
     "Appearance": "Werewolf",
-    "SurvivalMode": true,
+    "AttitudeGroup": "PredatorsBig",
     "DropList": "Drop_Werewolf",
     "MaxHealth": 1000,
     "MaxSpeed": 10,
-    "WanderRadius": 6,
-    "ViewRange": 12,
+    "WanderRadius": 15,
+    "ViewRange": 24,
     "HearingRange": 0.1,
+    "AbsoluteDetectionRange": 3,
+    "AlertedRange": 32,
+    "AlertedTime": [ 3, 3 ],
+    "FleeIfNotThreatened": false,
     "AlwaysSleepAtNight": false,
     "DayTimeNapWeight": 0,
     "LeashDistance": 200,
     "HardLeashDistance": 400,
     "ClimbHeight": 3,
     "AscentAnimationType": "Climb",
+    "CombatBehaviorDistance": 4,
+    "CombatStrafeWeight": 0,
+    "CombatBackOffAfterAttack": false,
+    "CombatTurns": true,
     "Attack": "Root_NPC_Attack_Melee",
     "AttackDistance": 2.5,
-    "SurvivalRoamSpeed": 0.35,
-    "SurvivalInvestigateSpeed": 0.45,
-    "SurvivalTrackSpeed": 0.5,
-    "SurvivalStalkSpeed": 0.3,
-    "SurvivalChaseSpeed": 0.8,
-    "SurvivalSearchSpeed": 0.2,
-    "SurvivalFearSpeed": 0.9,
-    "SurvivalCircleSpeed": 0.45,
     "_InteractionVars": {
       "Melee_Start": {
         "Interactions": [
@@ -50,7 +50,7 @@
         "Interactions": [
           {
             "Parent": "NPC_Attack_Melee_Damage",
-            "$Comment": "Survival mode ends the run on a grab itself; the hit only has to land",
+            "$Comment": "The damage when the grab lands",
             "DamageCalculator": {
               "Type": "Absolute",
               "BaseDamage": {

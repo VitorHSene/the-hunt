@@ -27,20 +27,11 @@ public final class NoveltyMemory {
 
     private NoveltyMemory() {}
 
-    public static long key(int x, int y, int z) {
-        return ((long) x & 0x3FFFFFF) << 38 | ((long) z & 0x3FFFFFF) << 12 | (y & 0xFFF);
-    }
-
     public static void add(String world, int x, int y, int z, String blockId, boolean fearful) {
-        long key = key(x, y, z);
+        long key = ((long) x & 0x3FFFFFF) << 38 | ((long) z & 0x3FFFFFF) << 12 | (y & 0xFFF);
         List<NovelThing> list = THINGS.computeIfAbsent(world, w -> new CopyOnWriteArrayList<>());
         list.removeIf(t -> t.key() == key);
         list.add(new NovelThing(key, new Vector3d(x + 0.5, y, z + 0.5), blockId, fearful, System.currentTimeMillis()));
-    }
-
-    public static void remove(String world, long key) {
-        List<NovelThing> list = THINGS.get(world);
-        if (list != null) list.removeIf(t -> t.key() == key);
     }
 
     public static List<NovelThing> fresh(String world, double maxAgeSeconds) {
