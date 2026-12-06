@@ -32,6 +32,7 @@ public class SensorWolfSight extends SensorBase {
         this.cone = builder.getCone(support);
         this.minMeter = builder.getMinMeter(support);
         this.updates = builder.isUpdatesMeters(support);
+        if (updates) meterCones = cones;
         Werewolf w = Werewolf.get();
         if (w != null && w.config().debug) w.log("sight sensor built: cone %s, updates meters %s", cone, updates);
     }
@@ -43,13 +44,14 @@ public class SensorWolfSight extends SensorBase {
             return false;
         }
         WolfMind mind = WolfMind.of(ref);
-        if (updates && !mind.sightEvaluated) {
+        BuilderSensorWolfSight.Cones useCones = meterCones != null ? meterCones : cones;
+        if (!mind.sightEvaluated) {
             mind.sightEvaluated = true;
             Werewolf w = Werewolf.get();
             if (w != null) w.log("sight: the meter sensor runs for this wolf");
         }
-        Ref<EntityStore> player = WolfSenses.target(ref, store, cones.mainRange());
-        if (updates) update(mind, ref, player, support, store);
+        Ref<EntityStore> player = WolfSenses.target(ref, store, useCones.mainRange());
+        update(mind, ref, player, support, store, useCones);
         double meter = switch (cone) {
             case "Focused" -> mind.focused;
             case "Main" -> mind.main;
@@ -64,7 +66,8 @@ public class SensorWolfSight extends SensorBase {
         return true;
     }
 
-    private boolean lineOfSight(Ref<EntityStore> wolf, Ref<EntityStore> player, Vector3d eye, Vector3d feet, ExecutionSupport support, Store<EntityStore> store) {
+    private boolean lineOfSight(Ref<EntityStore> wolf, Ref<EntityStore> player, Vector3d eye, Vector3d feet, ExecutionSupport support, Store<EntityStore> store,
+                                BuilderSensorWolfSight.Cones cones) {
         Werewolf w = Werewolf.get();
         var grid = w == null ? null : w.nav().grid();
         if (cones.engineLineOfSight() || grid == null) return support.getPositionCache().hasLineOfSight(wolf, player, store);
@@ -74,8 +77,10 @@ public class SensorWolfSight extends SensorBase {
     }
 
     private static boolean warnedNoPlayerRef;
+    private static volatile BuilderSensorWolfSight.Cones meterCones;
 
-    private void update(WolfMind mind, Ref<EntityStore> wolf, Ref<EntityStore> player, ExecutionSupport support, Store<EntityStore> store) {
+    private void update(WolfMind mind, Ref<EntityStore> wolf, Ref<EntityStore> player, ExecutionSupport support, Store<EntityStore> store,
+                        BuilderSensorWolfSight.Cones cones) {
         long now = System.nanoTime();
         double dt = Math.min(0.5, (now - mind.sightUpdatedNanos) / 1e9);
         if (dt < 0.02) return;
@@ -107,11 +112,11 @@ public class SensorWolfSight extends SensorBase {
                     : angle <= cones.mainAngle() / 2 && distance <= cones.mainRange() ? "Main"
                     : angle <= cones.peripheralAngle() / 2 && distance <= cones.peripheralRange() ? "Peripheral" : "";
             String coneBeforeSight = in;
-            boolean los = !in.isEmpty() && lineOfSight(wolf, player, eye, body, support, store);
+            boolean los = !in.isEmpty() && lineOfSight(wolf, player, eye, body, support, store, cones);
             if (distance <= cones.mainRange()) {
                 mind.rayFrom = new Vector3d(eye);
                 mind.rayTo = new Vector3d(chest);
-                mind.rayClear = !in.isEmpty() ? los : lineOfSight(wolf, player, eye, body, support, store);
+                mind.rayClear = !in.isEmpty() ? los : lineOfSight(wolf, player, eye, body, support, store, cones);
             }
             if (!los) in = "";
             Werewolf w = Werewolf.get();
