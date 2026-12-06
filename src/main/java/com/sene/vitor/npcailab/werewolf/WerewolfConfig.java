@@ -11,6 +11,7 @@ public final class WerewolfConfig {
     public boolean debug = true;
 
     public String role = "Lab_Werewolf_Hunter";
+    public double spawnDelaySeconds = 6;
     public String modelAsset = "Lab_Werewolf";
 
     public double bodyWidth = 0.9;

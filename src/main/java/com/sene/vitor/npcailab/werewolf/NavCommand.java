@@ -42,7 +42,7 @@ final class NavCommand extends AbstractCommandCollection {
     }
 
     static Vector3d place(String text) {
-        String[] xyz = text.split(",");
+        String[] xyz = text.split("[,/]");
         if (xyz.length == 3) {
             try {
                 return new Vector3d(Double.parseDouble(xyz[0]), Double.parseDouble(xyz[1]), Double.parseDouble(xyz[2]));
@@ -95,7 +95,7 @@ final class NavCommand extends AbstractCommandCollection {
     }
 
     private final class Reach extends CommandBase {
-        private final RequiredArg<String> from = withRequiredArg("from", "den, start, ... or x,y,z", ArgTypes.STRING);
+        private final RequiredArg<String> from = withRequiredArg("from", "den, start, ... or x/y/z", ArgTypes.STRING);
 
         Reach() { super("reach", "Flood the walk grid from a spot: cells reached and spots within 2.5 blocks of them, per type"); setPermissionGroups("OP"); }
 
@@ -110,38 +110,29 @@ final class NavCommand extends AbstractCommandCollection {
             }
             w.execute(() -> {
                 int s = g.nearest(a.x, a.y, a.z, 3);
-                java.util.BitSet seen = new java.util.BitSet();
-                java.util.ArrayDeque<Integer> q = new java.util.ArrayDeque<>();
-                if (s >= 0) { seen.set(s); q.add(s); }
-                while (!q.isEmpty()) for (WalkGrid.Edge e : g.edges(q.poll())) if (!seen.get(e.to())) { seen.set(e.to()); q.add(e.to()); }
+                int cells = 0;
+                int[] box = g.blocks().box();
+                for (int y = box[1]; y <= box[4]; y++) for (int z = box[2]; z <= box[5]; z++) for (int x = box[0]; x <= box[3]; x++) {
+                    int c = g.cell(x, y, z);
+                    if (s >= 0 && g.walkable(c) && g.component(c) == g.component(s)) cells++;
+                }
                 StringBuilder per = new StringBuilder();
                 for (MapLayout.Type t : MapLayout.Type.values()) {
                     List<MapLayout.Spot> spots = Survival.layout().spots(t);
                     if (spots.isEmpty()) continue;
-                    long ok = spots.stream().filter(sp -> nearReached(g, seen, sp.x, sp.y, sp.z, 2.5)).count();
+                    long ok = s < 0 ? 0 : spots.stream().filter(sp -> g.approach(sp.x, sp.y, sp.z, 2.5, s) >= 0).count();
                     per.append(' ').append(t).append(' ').append(ok).append('/').append(spots.size());
                 }
-                String text = String.format("nav: reach from %s: %d of %d wolf cells;%s", from.get(ctx), seen.cardinality(), g.walkableCount(), per);
+                String text = String.format("nav: reach from %s: %d of %d wolf cells;%s", from.get(ctx), cells, g.walkableCount(), per);
                 wolf.log("%s", text);
                 reply(ctx, text);
             });
         }
     }
 
-    static boolean nearReached(WalkGrid g, java.util.BitSet reached, double x, double y, double z, double reach) {
-        int r = (int) Math.ceil(reach) + g.body().footprint();
-        for (int dy = -2; dy <= 2; dy++) for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) {
-            int c = g.cell((int) Math.floor(x) + dx, (int) Math.floor(y) + dy, (int) Math.floor(z) + dz);
-            if (c < 0 || !reached.get(c)) continue;
-            double[] p = g.center(c);
-            if (Math.hypot(p[0] - x, p[2] - z) <= reach) return true;
-        }
-        return false;
-    }
-
     private final class PathCmd extends CommandBase {
-        private final RequiredArg<String> from = withRequiredArg("from", "den, start, door, hide:3, key:0 ... or x,y,z", ArgTypes.STRING);
-        private final RequiredArg<String> to = withRequiredArg("to", "den, start, door, hide:3, key:0 ... or x,y,z", ArgTypes.STRING);
+        private final RequiredArg<String> from = withRequiredArg("from", "den, start, door, hide:3, key:0 ... or x/y/z", ArgTypes.STRING);
+        private final RequiredArg<String> to = withRequiredArg("to", "den, start, door, hide:3, key:0 ... or x/y/z", ArgTypes.STRING);
 
         PathCmd() { super("path", "Plan the wolf's path between two spots and print its length and the rooms it crosses"); setPermissionGroups("OP"); }
 
@@ -151,10 +142,17 @@ final class NavCommand extends AbstractCommandCollection {
             WalkGrid g = wolf.nav().grid();
             Vector3d a = place(from.get(ctx)), b = place(to.get(ctx));
             if (w == null || g == null || a == null || b == null) {
-                reply(ctx, g == null ? "No walk grid yet." : "Unknown place; use a spot like den, start, hide:3 or x,y,z.");
+                reply(ctx, g == null ? "No walk grid yet." : "Unknown place; use a spot like den, start, hide:3 or x/y/z.");
                 return;
             }
-            w.execute(() -> reply(ctx, plan(g, from.get(ctx), a, to.get(ctx), b)));
+            String fromName = from.get(ctx), toName = to.get(ctx);
+            w.execute(() -> {
+                try {
+                    reply(ctx, plan(g, fromName, a, toName, b));
+                } catch (RuntimeException e) {
+                    wolf.warn("nav: path %s -> %s failed: %s", fromName, toName, e);
+                }
+            });
         }
     }
 

@@ -1,0 +1,9 @@
+{
+  "Type": "Variant",
+  "Reference": "Template_Werewolf_Base",
+  "$Comment": "The survival mode's werewolf. Change its tunables here (any Parameter of Template_Werewolf_Base) without touching the template.",
+  "Modify": {
+    "MaxSpeed": 8,
+    "KillReach": 2.5
+  }
+}

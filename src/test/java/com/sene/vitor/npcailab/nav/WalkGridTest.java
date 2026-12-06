@@ -129,6 +129,31 @@ class WalkGridTest {
     }
 
     @Test
+    void aStepUnderALowCeilingIsLeftOut() {
+        BlockSnapshot s = floor(10, 4);
+        for (int z = 0; z < 4; z++) {
+            s.set(5, 1, z, true, false);
+            for (int x = 0; x < 5; x++) s.set(x, 4, z, true, false);
+        }
+        WalkGrid g = grid(s);
+        assertNull(g.edge(g.cell(3, 1, 1), g.cell(4, 2, 1)), "standing, the head hits the ceiling on the way up");
+        WalkGrid.Edge flat = g.edge(g.cell(1, 1, 1), g.cell(2, 1, 1));
+        assertFalse(flat.crouch());
+    }
+
+    @Test
+    void reachNeedsACellInTheSamePieceWithinReach() {
+        BlockSnapshot s = floor(12, 6);
+        wall(s, 6, 0, 5, 1, 8);
+        WalkGrid g = grid(s);
+        int from = g.cell(1, 1, 1);
+        assertTrue(g.approach(4.5, 1, 2.5, 2.5, from) >= 0, "same side of the wall");
+        assertEquals(-1, g.approach(9.5, 1, 2.5, 2.5, from), "the other side is a different piece");
+        assertTrue(g.approach(9.5, 1, 2.5, 2.5, -1) >= 0, "from anywhere it is fine");
+        assertNotEquals(g.component(g.cell(1, 1, 1)), g.component(g.cell(9, 1, 1)));
+    }
+
+    @Test
     void searchRunsInSlices() {
         BlockSnapshot s = floor(40, 40);
         WalkGrid g = grid(s);

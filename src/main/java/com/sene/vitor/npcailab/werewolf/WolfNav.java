@@ -12,6 +12,18 @@ import com.sene.vitor.npcailab.survival.BoxReader;
 import com.sene.vitor.npcailab.survival.MapLayout;
 import com.sene.vitor.npcailab.survival.SurvivalEvents;
 
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.server.core.universe.world.chunk.BlockOperations;
+import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hypixel.hytale.server.core.util.FillerBlockUtil;
+import com.hypixel.hytale.math.util.ChunkUtil;
+import com.hypixel.hytale.server.core.universe.world.chunk.WorldChunk;
+import com.hypixel.hytale.server.core.universe.world.chunk.section.ChunkSection;
+import com.hypixel.hytale.server.core.universe.world.storage.GetChunkFlags;
+
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
@@ -53,6 +65,93 @@ public final class WolfNav {
 
     private static boolean solid(BlockType t) {
         return t != null && t.getMaterial() != BlockMaterial.Empty;
+    }
+
+    private final java.util.Set<Long> doorsPending = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    public void openDoors(Store<EntityStore> store, WalkGrid g, int cell) {
+        World w = store.getExternalData().getWorld();
+        int f = g.body().footprint();
+        for (int i = 0; i < f; i++) for (int j = 0; j < f; j++) for (int h = 0; h < g.body().standCells(); h++) {
+            int x = g.x(cell) + i, y = g.y(cell) + h, z = g.z(cell) + j;
+            long key = ((long) x & 0x1FFFFF) << 42 | ((long) y & 0x1FFFFF) << 21 | ((long) z & 0x1FFFFF);
+            if (!g.blocks().door(x, y, z) || !doorsPending.add(key)) continue;
+            w.execute(() -> {
+                doorsPending.remove(key);
+                openDoor(w, x, y, z);
+            });
+        }
+    }
+
+    private void openDoor(World w, int x, int y, int z) {
+        Ref<ChunkStore> section = w.getChunkStore().getChunkSectionReferenceAtBlock(x, y, z);
+        BlockSection s = section == null || !section.isValid() ? null : w.getChunkStore().getStore().getComponent(section, BlockSection.getComponentType());
+        if (s == null) return;
+        int filler = s.getFiller(x, y, z);
+        if (filler != 0) {
+            x -= FillerBlockUtil.unpackX(filler);
+            y -= FillerBlockUtil.unpackY(filler);
+            z -= FillerBlockUtil.unpackZ(filler);
+            section = w.getChunkStore().getChunkSectionReferenceAtBlock(x, y, z);
+            s = section == null || !section.isValid() ? null : w.getChunkStore().getStore().getComponent(section, BlockSection.getComponentType());
+            if (s == null) return;
+        }
+        BlockType t = BlockType.getAssetMap().getAsset(s.get(x, y, z));
+        if (t == null || !t.isDoor()) return;
+        String state = t.getStateForBlock(t);
+        if (state != null && state.startsWith("Open")) return;
+        BlockOperations.setBlockInteractionState(w.getChunkStore(), section, x, y, z, t, "OpenDoorIn", false);
+        if (wolf.config().debug) wolf.log("door: opened %s at %d %d %d", t.getId(), x, y, z);
+    }
+
+    private final List<WorldChunk> held = new java.util.ArrayList<>();
+    private volatile boolean holding;
+
+    public CompletableFuture<Void> holdMap(boolean hold) {
+        holding = hold;
+        if (world == null || box == null) return CompletableFuture.completedFuture(null);
+        World w = world;
+        if (!hold) {
+            return CompletableFuture.runAsync(() -> {
+                held.forEach(WorldChunk::removeKeepLoaded);
+                held.clear();
+            }, w);
+        }
+        List<CompletableFuture<Ref<ChunkStore>>> loads = new java.util.ArrayList<>();
+        for (int cx = box[0] >> ChunkUtil.BITS; cx <= box[3] >> ChunkUtil.BITS; cx++)
+            for (int cz = box[2] >> ChunkUtil.BITS; cz <= box[5] >> ChunkUtil.BITS; cz++)
+                loads.add(w.getChunkStore().getChunkReferenceAsync(ChunkUtil.indexChunk(cx, cz), GetChunkFlags.SET_TICKING));
+        return CompletableFuture.allOf(loads.toArray(CompletableFuture[]::new)).thenComposeAsync(v -> {
+            if (held.isEmpty()) {
+                for (var load : loads) {
+                    Ref<ChunkStore> ref = load.join();
+                    WorldChunk chunk = ref == null || !ref.isValid() ? null : w.getChunkStore().getStore().getComponent(ref, WorldChunk.getComponentType());
+                    if (chunk == null) continue;
+                    chunk.addKeepLoaded();
+                    held.add(chunk);
+                }
+                wolf.log("nav: holding %d map chunk columns loaded and ticking", held.size());
+            }
+            return keepTicking();
+        }, w);
+    }
+
+    CompletableFuture<Void> keepTicking() {
+        World w = world;
+        if (!holding || w == null || box == null) return CompletableFuture.completedFuture(null);
+        held.forEach(WorldChunk::resetActiveTimer);
+        List<CompletableFuture<Ref<ChunkStore>>> sections = new java.util.ArrayList<>();
+        for (int cx = box[0] >> ChunkUtil.BITS; cx <= box[3] >> ChunkUtil.BITS; cx++)
+            for (int cz = box[2] >> ChunkUtil.BITS; cz <= box[5] >> ChunkUtil.BITS; cz++) {
+                sections.add(w.getChunkStore().getChunkReferenceAsync(ChunkUtil.indexChunk(cx, cz), GetChunkFlags.SET_TICKING));
+                for (int sy = box[1] >> ChunkUtil.BITS; sy <= box[4] >> ChunkUtil.BITS; sy++)
+                    sections.add(w.getChunkStore().getChunkSectionReferenceAsync(cx, sy, cz, GetChunkFlags.SET_TICKING).thenApply(ref -> {
+                        ChunkSection s = ref == null || !ref.isValid() ? null : w.getChunkStore().getStore().getComponent(ref, ChunkSection.getComponentType());
+                        if (s != null) s.resetActiveTimer();
+                        return ref;
+                    }));
+            }
+        return CompletableFuture.allOf(sections.toArray(CompletableFuture[]::new));
     }
 
     public CompletableFuture<WalkGrid> rebuild() {

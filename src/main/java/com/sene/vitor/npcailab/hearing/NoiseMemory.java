@@ -10,7 +10,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public final class NoiseMemory {
 
-    public record Heard(Vector3d estimatedPosition, double uncertainty, double volume, long heardAtMillis) {
+    public record Heard(String kind, Vector3d estimatedPosition, double uncertainty, double volume, long heardAtMillis) {
         double ageSeconds(long now) {
             return (now - heardAtMillis) / 1000.0;
         }
@@ -19,6 +19,7 @@ public final class NoiseMemory {
     private static final Map<Ref<EntityStore>, Heard> HEARD = new ConcurrentHashMap<>();
 
     private static final Set<Ref<EntityStore>> LISTENERS = ConcurrentHashMap.newKeySet();
+    private static final Map<Ref<EntityStore>, Heard> TAKEN = new ConcurrentHashMap<>();
 
     private NoiseMemory() {}
 
@@ -50,10 +51,15 @@ public final class NoiseMemory {
         }
         if (heard.volume() < minVolume) return null;
         HEARD.remove(listener);
+        TAKEN.put(listener, heard);
         return heard;
     }
 
     public static Heard peek(Ref<EntityStore> listener) {
         return HEARD.get(listener);
+    }
+
+    public static Heard lastTaken(Ref<EntityStore> listener) {
+        return TAKEN.get(listener);
     }
 }

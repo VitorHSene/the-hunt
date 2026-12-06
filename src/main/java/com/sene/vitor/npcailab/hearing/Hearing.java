@@ -74,7 +74,7 @@ public final class Hearing {
             double volume = distanceGain * wallGain;
             if (volume < config.minAudible) continue;
 
-            NoiseMemory.remember(listener, new NoiseMemory.Heard(estimate(noise.position(), volume),
+            NoiseMemory.remember(listener, new NoiseMemory.Heard(noise.kind(), estimate(noise.position(), volume),
                     uncertainty(volume), volume, System.currentTimeMillis()), config.forgetSeconds);
 
             if (config.debug) {
@@ -99,7 +99,7 @@ public final class Hearing {
             if (mate.equals(listener) || mate.equals(noise.source()) || !mate.isValid() || !NoiseMemory.isListening(mate) || !told.add(mate)) continue;
             NPCEntity other = store.getComponent(mate, NPCEntity.getComponentType());
             if (other == null || !other.getRoleName().equals(npc.getRoleName())) continue;
-            NoiseMemory.remember(mate, new NoiseMemory.Heard(estimate(noise.position(), shared),
+            NoiseMemory.remember(mate, new NoiseMemory.Heard(noise.kind(), estimate(noise.position(), shared),
                     uncertainty(shared), shared, System.currentTimeMillis()), config.forgetSeconds);
             count++;
         }

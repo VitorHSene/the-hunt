@@ -12,7 +12,7 @@ public final class RoomGraph {
 
     static final int MIN_ROOM = 6;
 
-    public record Region(int id, boolean doorway, int band, double x, double y, double z, int cells) {}
+    public record Region(int id, boolean doorway, int band, double x, double y, double z, int cells, int cell) {}
 
     private final WalkGrid grid;
     private final int[] regionOf;
@@ -51,7 +51,9 @@ public final class RoomGraph {
             double sx = 0, sy = 0, sz = 0;
             for (int m : list) { sx += g.x(m); sy += g.y(m); sz += g.z(m); }
             int size = list.size();
-            r.regions.add(new Region(id, doorish[c] || size < MIN_ROOM, b, sx / size, sy / size, sz / size, size));
+            double cx = sx / size, cy = sy / size, cz = sz / size;
+            int middle = list.stream().min(java.util.Comparator.comparingDouble(m -> sq(g.x(m) - cx) + sq(g.y(m) - cy) + sq(g.z(m) - cz))).orElse(c);
+            r.regions.add(new Region(id, doorish[c] || size < MIN_ROOM, b, cx, cy, cz, size, middle));
             r.links.add(new TreeMap<>());
         }
         for (int c = 0; c < n; c++) {

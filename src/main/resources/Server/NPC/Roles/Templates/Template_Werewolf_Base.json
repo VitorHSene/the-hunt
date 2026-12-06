@@ -1,0 +1,335 @@
+{
+  "Type": "Abstract",
+  "$Comment": "The werewolf hunter, written from scratch (no vanilla AI template). States: Patrol, Investigate, Rush, Hunt, Search (thorough, crouched, silent), Chase, Attack, BackStage. The Wolf* sensors and actions come from the NPC AI lab mod; everything else is the engine's own. See docs/werewolf-ai.md.",
+  "Parameters": {
+    "Appearance": { "Value": "Lab_Werewolf", "Description": "Model: the vanilla werewolf with a 0.9 wide hitbox and loud footsteps." },
+    "MaxHealth": { "Value": 1000, "Description": "Health. The wolf is invulnerable in the survival mode anyway." },
+    "MaxSpeed": { "Value": 8, "Description": "Top speed, blocks per second. Every speed below is relative to it." },
+    "WalkSpeed": { "Value": 0.35, "Description": "Patrol, Investigate, Hunt, BackStage." },
+    "RunSpeed": { "Value": 0.75, "Description": "Chase." },
+    "SprintSpeed": { "Value": 1.0, "Description": "Rush: a noise it is sure of." },
+    "CrouchSpeed": { "Value": 0.22, "Description": "Search: crouched and silent (crouch-walk has no footstep sound)." },
+    "RunThreshold": { "Value": 0.55, "Description": "Relative speed above which the run animation (and its louder footsteps) plays." },
+    "ClimbHeight": { "Value": 1.3, "Description": "Steps it walks up. Keep werewolf.properties maxStep at or under it." },
+    "JumpHeight": { "Value": 1.0, "Description": "Extra height it jumps above ClimbHeight (maxJump in werewolf.properties)." },
+    "DropHeight": { "Value": 4.5, "Description": "Highest drop it takes (maxDrop in werewolf.properties)." },
+
+    "FocusedAngle": { "Value": 30, "Description": "WolfSight: focused cone width, degrees." },
+    "FocusedRange": { "Value": 12, "Description": "WolfSight: focused cone reach." },
+    "FocusedFill": { "Value": 5, "Description": "WolfSight: focused meter per second (near instant)." },
+    "MainAngle": { "Value": 100, "Description": "WolfSight: main cone width." },
+    "MainRange": { "Value": 24, "Description": "WolfSight: main cone reach." },
+    "MainFill": { "Value": 0.8, "Description": "WolfSight: main meter per second." },
+    "PeripheralAngle": { "Value": 200, "Description": "WolfSight: peripheral cone width." },
+    "PeripheralRange": { "Value": 14, "Description": "WolfSight: peripheral cone reach." },
+    "PeripheralFill": { "Value": 0.6, "Description": "WolfSight: peripheral meter per second." },
+    "SightDrain": { "Value": 0.25, "Description": "WolfSight: meter lost per second unseen." },
+    "DarkVisibility": { "Value": 0.25, "Description": "WolfSight: how well it sees a player in full darkness (0..1)." },
+    "TorchVisibility": { "Value": 1.0, "Description": "WolfSight: a lit torch makes the player at least this visible." },
+    "CrouchVisibility": { "Value": 0.6, "Description": "WolfSight: visibility multiplier for a crouching player." },
+
+    "FocusedChase": { "Value": 0.6, "Description": "Focused meter at which it chases (if it can reach the player)." },
+    "MainChase": { "Value": 0.8, "Description": "Main meter at which it chases (if it can reach the player)." },
+    "MainCurious": { "Value": 0.35, "Description": "Main meter at which it walks over to look." },
+    "PeripheralLook": { "Value": 0.3, "Description": "Peripheral meter at which it stops and turns its head." },
+    "LoseSight": { "Value": 0.15, "Description": "Chase: below this meter it is chasing a memory (the last seen spot)." },
+    "KillReach": { "Value": 2.5, "Description": "WolfReach: a walkable cell must be this close to the player to kill (2 to 3)." },
+    "AttackDistance": { "Value": 2.5, "Description": "How close it must be to attack." },
+
+    "HearMinVolume": { "Value": 0.15, "Description": "HeardNoise: quietest noise (as it arrived, 0..1) it goes to check." },
+    "HearSureVolume": { "Value": 0.7, "Description": "HeardNoise: at this volume it is sure where it was and sprints there." },
+
+    "RoomRevisitSeconds": { "Value": 120, "Description": "WolfSearchTarget: seconds before a searched room is worth a patrol again." },
+    "SpotRevisitSeconds": { "Value": 90, "Description": "WolfSearchTarget: seconds before an opened hiding spot is worth opening again." },
+    "Recheck": { "Value": 0.1, "Description": "WolfSearchTarget: chance a recently searched place is checked anyway." },
+    "SearchRadius": { "Value": 10, "Description": "Search: hiding spots this close get opened." },
+    "FindChance": { "Value": 0.85, "Description": "WolfMarkSearched: chance to find a player hiding in a spot it opens." },
+    "OpenSpotTime": { "Value": [ 1.2, 2.0 ], "Description": "Search: seconds spent at each hiding spot." },
+
+    "HiddenRange": { "Value": 5, "Description": "WolfHidden: how close a hiding spot must be to give the player away." },
+    "HiddenAngle": { "Value": 50, "Description": "WolfHidden: and how straight ahead, degrees." },
+    "NameTranslationKey": { "Value": "server.npcRoles.Lab_Werewolf_Hunter.name", "Description": "Name shown over it." }
+  },
+  "Appearance": { "Compute": "Appearance" },
+  "MaxHealth": { "Compute": "MaxHealth" },
+  "KnockbackScale": 0,
+  "DefaultPlayerAttitude": "Neutral",
+  "DefaultNPCAttitude": "Ignore",
+  "StartState": "Patrol",
+  "MotionControllerList": [
+    {
+      "Type": "Walk",
+      "MaxWalkSpeed": { "Compute": "MaxSpeed" },
+      "RunThreshold": { "Compute": "RunThreshold" },
+      "Gravity": 10,
+      "MaxFallSpeed": 15,
+      "MaxRotationSpeed": 360,
+      "Acceleration": 10,
+      "MaxClimbHeight": { "Compute": "ClimbHeight" },
+      "JumpHeight": { "Compute": "JumpHeight" },
+      "MaxDropHeight": { "Compute": "DropHeight" }
+    }
+  ],
+  "StateTransitions": [
+    {
+      "$Comment": "The thorough search is done crouched: slow, and silent (the crouch-walk animation has no footsteps).",
+      "States": [ { "From": [], "To": [ "Search" ] } ],
+      "Actions": [ { "Type": "Crouch", "Crouch": true } ]
+    },
+    {
+      "States": [ { "From": [ "Search" ], "To": [] } ],
+      "Actions": [ { "Type": "Crouch", "Crouch": false } ]
+    },
+    {
+      "$Comment": "Spotted: a roar before the chase.",
+      "States": [ { "From": [], "To": [ "Chase" ] } ],
+      "Actions": [ { "Type": "PlayAnimation", "Slot": "Status", "Animation": "Alerted" } ]
+    }
+  ],
+  "Instructions": [
+    {
+      "$Comment": "The one WolfSight that moves the sight meters each tick, with the cone tunables. Every other WolfSight only reads them.",
+      "Continue": true,
+      "Sensor": {
+        "Type": "WolfSight", "UpdatesMeters": true, "MinMeter": 1,
+        "FocusedAngle": { "Compute": "FocusedAngle" }, "FocusedRange": { "Compute": "FocusedRange" }, "FocusedFill": { "Compute": "FocusedFill" },
+        "MainAngle": { "Compute": "MainAngle" }, "MainRange": { "Compute": "MainRange" }, "MainFill": { "Compute": "MainFill" },
+        "PeripheralAngle": { "Compute": "PeripheralAngle" }, "PeripheralRange": { "Compute": "PeripheralRange" }, "PeripheralFill": { "Compute": "PeripheralFill" },
+        "Drain": { "Compute": "SightDrain" }, "DarkVisibility": { "Compute": "DarkVisibility" }, "TorchVisibility": { "Compute": "TorchVisibility" },
+        "CrouchMultiplier": { "Compute": "CrouchVisibility" }
+      }
+    },
+    {
+      "$Comment": "Interrupts while searching, in priority order: a found hidden player, sight it can act on, sure noises, any noise, the director.",
+      "Continue": true,
+      "Sensor": {
+        "Type": "Or",
+        "Sensors": [
+          { "Type": "State", "State": "Patrol" }, { "Type": "State", "State": "Investigate" }, { "Type": "State", "State": "Rush" },
+          { "Type": "State", "State": "Hunt" }, { "Type": "State", "State": "Search" }
+        ]
+      },
+      "Instructions": [
+        {
+          "Sensor": { "Type": "WolfHidden", "Range": { "Compute": "HiddenRange" }, "Angle": { "Compute": "HiddenAngle" } },
+          "Actions": [ { "Type": "StorePosition", "Slot": "Target" }, { "Type": "State", "State": "Chase" } ]
+        },
+        {
+          "$Comment": "Seen, and it can reach the player: chase. Seen but out of reach (a crawlspace): nothing, it keeps searching.",
+          "Sensor": {
+            "Type": "And",
+            "Sensors": [
+              {
+                "Type": "Or",
+                "Sensors": [
+                  { "Type": "WolfSight", "Cone": "Focused", "MinMeter": { "Compute": "FocusedChase" } },
+                  { "Type": "WolfSight", "Cone": "Main", "MinMeter": { "Compute": "MainChase" } }
+                ]
+              },
+              { "Type": "WolfReach", "Reach": { "Compute": "KillReach" } }
+            ]
+          },
+          "Actions": [ { "Type": "StorePosition", "Slot": "Target" }, { "Type": "State", "State": "Chase" } ]
+        },
+        {
+          "Sensor": { "Type": "HeardNoise", "MinVolume": { "Compute": "HearSureVolume" } },
+          "Actions": [ { "Type": "StorePosition", "Slot": "Noise" }, { "Type": "State", "State": "Rush" } ]
+        },
+        {
+          "Sensor": { "Type": "HeardNoise", "MinVolume": { "Compute": "HearMinVolume" } },
+          "Actions": [ { "Type": "StorePosition", "Slot": "Noise" }, { "Type": "State", "State": "Investigate" } ]
+        },
+        {
+          "$Comment": "Half seen: walk over to where it saw something.",
+          "Sensor": {
+            "Type": "And",
+            "Sensors": [
+              { "Type": "WolfSight", "Cone": "Main", "MinMeter": { "Compute": "MainCurious" } },
+              { "Type": "Not", "Sensor": { "Type": "State", "State": "Investigate" } }
+            ]
+          },
+          "Actions": [ { "Type": "StorePosition", "Slot": "Noise" }, { "Type": "State", "State": "Investigate" } ]
+        },
+        {
+          "Sensor": { "Type": "WolfDirector", "Stage": "Back" },
+          "Actions": [ { "Type": "State", "State": "BackStage" } ]
+        },
+        {
+          "Sensor": { "Type": "WolfDirector", "Stage": "Front", "OnlyNew": true },
+          "Actions": [ { "Type": "StorePosition", "Slot": "Hunt" }, { "Type": "State", "State": "Hunt" } ]
+        }
+      ]
+    },
+    {
+      "Sensor": { "Type": "State", "State": "Patrol" },
+      "Instructions": [
+        {
+          "$Comment": "Something at the edge of its view: stop and turn to look. The main cone may then fill.",
+          "Sensor": { "Type": "WolfSight", "Cone": "Peripheral", "MinMeter": { "Compute": "PeripheralLook" } },
+          "HeadMotion": { "Type": "Watch" },
+          "BodyMotion": { "Type": "Nothing" }
+        },
+        {
+          "Continue": true,
+          "Sensor": { "Type": "WolfSearchTarget", "Kind": "Room", "RevisitSeconds": { "Compute": "RoomRevisitSeconds" }, "Recheck": { "Compute": "Recheck" } },
+          "Actions": [ { "Type": "StorePosition", "Slot": "Search" } ]
+        },
+        {
+          "Sensor": { "Type": "WolfRoute", "Slot": "Search" },
+          "BodyMotion": { "Type": "Seek", "RelativeSpeed": { "Compute": "WalkSpeed" }, "StopDistance": 0.4, "SlowDownDistance": 1.2, "UseBestPath": true }
+        },
+        {
+          "$Comment": "Arrived in the room, or no route to it: remember it as searched and look around.",
+          "Sensor": { "Type": "WolfSearchTarget", "Kind": "Room" },
+          "Actions": [ { "Type": "WolfMarkSearched" }, { "Type": "State", "State": "Search" } ]
+        },
+        {
+          "BodyMotion": { "Type": "Wander", "RelativeSpeed": { "Compute": "WalkSpeed" } }
+        }
+      ]
+    },
+    {
+      "Sensor": { "Type": "State", "State": "Investigate" },
+      "Instructions": [
+        {
+          "Sensor": { "Type": "WolfRoute", "Slot": "Noise" },
+          "BodyMotion": { "Type": "Seek", "RelativeSpeed": { "Compute": "WalkSpeed" }, "StopDistance": 0.4, "SlowDownDistance": 1.2, "UseBestPath": true }
+        },
+        {
+          "ActionsBlocking": true,
+          "Actions": [ { "Type": "PlayAnimation", "Slot": "Status", "Animation": "Search" }, { "Type": "Timeout", "Delay": [ 1, 1.5 ] }, { "Type": "State", "State": "Search" } ]
+        }
+      ]
+    },
+    {
+      "Sensor": { "Type": "State", "State": "Rush" },
+      "Instructions": [
+        {
+          "Sensor": { "Type": "WolfRoute", "Slot": "Noise" },
+          "BodyMotion": { "Type": "Seek", "RelativeSpeed": { "Compute": "SprintSpeed" }, "StopDistance": 0.4, "SlowDownDistance": 1.2, "UseBestPath": true }
+        },
+        {
+          "Actions": [ { "Type": "State", "State": "Search" } ]
+        }
+      ]
+    },
+    {
+      "$Comment": "The director's search area near the player.",
+      "Sensor": { "Type": "State", "State": "Hunt" },
+      "Instructions": [
+        {
+          "Sensor": { "Type": "WolfRoute", "Slot": "Hunt" },
+          "BodyMotion": { "Type": "Seek", "RelativeSpeed": { "Compute": "WalkSpeed" }, "StopDistance": 0.4, "SlowDownDistance": 1.2, "UseBestPath": true }
+        },
+        {
+          "Actions": [ { "Type": "State", "State": "Search" } ]
+        }
+      ]
+    },
+    {
+      "$Comment": "Thorough search: open every hiding spot nearby it has not opened lately, crouched and silent, then patrol on.",
+      "Sensor": { "Type": "State", "State": "Search" },
+      "Instructions": [
+        {
+          "Continue": true,
+          "Sensor": { "Type": "WolfSearchTarget", "Kind": "HideSpot", "Radius": { "Compute": "SearchRadius" }, "RevisitSeconds": { "Compute": "SpotRevisitSeconds" }, "Recheck": { "Compute": "Recheck" } },
+          "Actions": [ { "Type": "StorePosition", "Slot": "Spot" } ]
+        },
+        {
+          "Sensor": { "Type": "WolfRoute", "Slot": "Spot", "AutoCrouch": false },
+          "BodyMotion": { "Type": "Seek", "RelativeSpeed": { "Compute": "CrouchSpeed" }, "StopDistance": 0.4, "SlowDownDistance": 1.2, "UseBestPath": true }
+        },
+        {
+          "Sensor": { "Type": "WolfSearchTarget", "Kind": "HideSpot", "Radius": { "Compute": "SearchRadius" } },
+          "ActionsBlocking": true,
+          "Actions": [
+            { "Type": "PlayAnimation", "Slot": "Status", "Animation": "Search" },
+            { "Type": "Timeout", "Delay": { "Compute": "OpenSpotTime" } },
+            { "Type": "WolfMarkSearched", "FindChance": { "Compute": "FindChance" } }
+          ]
+        },
+        {
+          "Actions": [ { "Type": "PlayAnimation", "Slot": "Status" }, { "Type": "State", "State": "Patrol" } ]
+        }
+      ]
+    },
+    {
+      "Sensor": { "Type": "State", "State": "Chase" },
+      "Instructions": [
+        {
+          "Sensor": {
+            "Type": "And",
+            "Sensors": [
+              { "Type": "Or", "Sensors": [ { "Type": "WolfSight", "MinMeter": { "Compute": "LoseSight" } }, { "Type": "WolfHidden" } ] },
+              { "Type": "WolfReach", "Reach": { "Compute": "KillReach" }, "Within": { "Compute": "AttackDistance" } }
+            ]
+          },
+          "Actions": [ { "Type": "State", "State": "Attack" } ]
+        },
+        {
+          "Continue": true,
+          "Sensor": { "Type": "Or", "Sensors": [ { "Type": "WolfSight", "MinMeter": { "Compute": "LoseSight" } }, { "Type": "WolfHidden" } ] },
+          "Actions": [ { "Type": "StorePosition", "Slot": "Target" } ]
+        },
+        {
+          "Sensor": { "Type": "WolfRoute", "Slot": "Target", "ReplanDistance": 1.5 },
+          "BodyMotion": { "Type": "Seek", "RelativeSpeed": { "Compute": "RunSpeed" }, "StopDistance": 0.4, "SlowDownDistance": 1.2, "UseBestPath": true }
+        },
+        {
+          "$Comment": "Lost them at the last place it saw them: investigate from there.",
+          "Sensor": { "Type": "ReadPosition", "Slot": "Target", "Range": 256 },
+          "Actions": [ { "Type": "StorePosition", "Slot": "Noise" }, { "Type": "State", "State": "Investigate" } ]
+        },
+        {
+          "Actions": [ { "Type": "State", "State": "Patrol" } ]
+        }
+      ]
+    },
+    {
+      "Sensor": { "Type": "State", "State": "Attack" },
+      "Instructions": [
+        {
+          "Sensor": { "Type": "WolfReach", "Reach": { "Compute": "KillReach" }, "Within": { "Compute": "AttackDistance" } },
+          "ActionsBlocking": true,
+          "Actions": [
+            { "Type": "PlayAnimation", "Slot": "Status", "Animation": "Alerted" },
+            { "Type": "WolfCatch" },
+            { "Type": "Timeout", "Delay": [ 2, 2 ] },
+            { "Type": "State", "State": "Patrol" }
+          ]
+        },
+        {
+          "Actions": [ { "Type": "State", "State": "Chase" } ]
+        }
+      ]
+    },
+    {
+      "$Comment": "The director gives the player a break: back to the den until it lets the wolf out again.",
+      "Sensor": { "Type": "State", "State": "BackStage" },
+      "Instructions": [
+        {
+          "$Comment": "The director let it out again.",
+          "Sensor": { "Type": "Not", "Sensor": { "Type": "WolfDirector", "Stage": "Back" } },
+          "Actions": [ { "Type": "State", "State": "Patrol" } ]
+        },
+        {
+          "Continue": true,
+          "Sensor": { "Type": "WolfDirector", "Stage": "Back" },
+          "Actions": [ { "Type": "StorePosition", "Slot": "Den" } ]
+        },
+        {
+          "Sensor": { "Type": "WolfRoute", "Slot": "Den" },
+          "BodyMotion": { "Type": "Seek", "RelativeSpeed": { "Compute": "WalkSpeed" }, "StopDistance": 0.4, "SlowDownDistance": 1.2, "UseBestPath": true }
+        },
+        {
+          "Sensor": { "Type": "WolfDirector", "Stage": "Back" },
+          "BodyMotion": { "Type": "Nothing" }
+        },
+        {
+          "Actions": [ { "Type": "State", "State": "Patrol" } ]
+        }
+      ]
+    }
+  ],
+  "NameTranslationKey": { "Compute": "NameTranslationKey" }
+}

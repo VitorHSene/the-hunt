@@ -52,7 +52,7 @@ public class NpcAiLabPlugin extends JavaPlugin {
         getCommandRegistry().registerCommand(new AiLabCommand());
         getCommandRegistry().registerCommand(new AiSensesCommand(hearing, sensesConfig));
 
-        Werewolf werewolf = new Werewolf(getLogger(), getDataDirectory());
+        Werewolf werewolf = new Werewolf(this);
         survival = SurvivalSetup.install(this, hearing, werewolf.commands());
         getLogger().at(Level.INFO).log("[NpcAiLab] ready, senses config at %s", sensesConfig);
     }
