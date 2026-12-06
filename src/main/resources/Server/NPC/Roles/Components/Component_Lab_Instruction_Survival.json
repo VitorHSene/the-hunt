@@ -1,0 +1,111 @@
+{
+  "Type": "Component",
+  "Class": "Instruction",
+  "Parameters": {
+    "Attack": { "Value": "Root_NPC_Attack_Melee", "Description": "Attack used when the player is in reach" },
+    "AttackDistance": { "Value": 2.5, "Description": "Reach of the attack" },
+    "AttackPauseRange": { "Value": [ 1, 1.5 ], "Description": "Pause between attacks" },
+    "CombatRelativeTurnSpeed": { "Value": 1.5, "Description": "Turn speed while aiming the attack" },
+    "FireKeepAway": { "Value": 3, "Description": "Fire closer than this pushes it away whatever the brain says" },
+    "RoamSpeed": { "Value": 0.35, "Description": "Walking to the director's hint" },
+    "InvestigateSpeed": { "Value": 0.45, "Description": "Walking to a faint noise" },
+    "TrackSpeed": { "Value": 0.5, "Description": "Following a scent trail" },
+    "StalkSpeed": { "Value": 0.3, "Description": "Crouch-walking towards a loud noise or a player it sees" },
+    "ChaseSpeed": { "Value": 0.8, "Description": "Sprinting at the player or where it last saw them" },
+    "SearchSpeed": { "Value": 0.2, "Description": "Moving while sniffing around a spot" },
+    "FearSpeed": { "Value": 0.9, "Description": "Backing off from fire" },
+    "CircleSpeed": { "Value": 0.45, "Description": "Circling fire at a distance" }
+  },
+  "Content": {
+    "$Comment": "NPC AI lab survival mode: the brain (Java, SurvivalRun) decides, this is the body. One instruction per directive mode: how fast, crouched or not, and the attack.",
+    "Sensor": { "Type": "SurvivalDirective" },
+    "Instructions": [
+      {
+        "Reference": "Component_Lab_Instruction_Avoid_Fire",
+        "Modify": { "KeepAway": { "Compute": "FireKeepAway" } }
+      },
+      {
+        "$Comment": "Chase: lock the player the brain sensed, attack in reach, otherwise run at them.",
+        "Sensor": { "Type": "SurvivalDirective", "Mode": "Chase" },
+        "Instructions": [
+          {
+            "Continue": true,
+            "Sensor": { "Type": "SurvivalDirective", "Mode": "Chase" },
+            "Actions": [
+              { "Type": "SetMarkedTarget", "TargetSlot": "LockedTarget" },
+              { "Type": "Crouch", "Crouch": false }
+            ]
+          },
+          {
+            "Continue": true,
+            "Sensor": {
+              "Type": "Target",
+              "TargetSlot": "LockedTarget",
+              "Range": { "Compute": "AttackDistance" },
+              "Filters": [ { "Type": "LineOfSight" } ]
+            },
+            "HeadMotion": { "Type": "Aim", "RelativeTurnSpeed": { "Compute": "CombatRelativeTurnSpeed" } },
+            "ActionsBlocking": true,
+            "Actions": [
+              { "Type": "Attack", "Attack": { "Compute": "Attack" }, "AttackPauseRange": { "Compute": "AttackPauseRange" } }
+            ]
+          },
+          {
+            "Sensor": { "Type": "SurvivalDirective", "Mode": "Chase" },
+            "BodyMotion": {
+              "Type": "Seek",
+              "SlowDownDistance": { "Compute": "AttackDistance" },
+              "StopDistance": { "Compute": "AttackDistance * 0.8" },
+              "RelativeSpeed": { "Compute": "ChaseSpeed" }
+            }
+          }
+        ]
+      },
+      {
+        "Sensor": { "Type": "SurvivalDirective", "Mode": "Fear" },
+        "Actions": [ { "Type": "Crouch", "Crouch": false } ],
+        "BodyMotion": { "Type": "Seek", "SlowDownDistance": 1, "StopDistance": 0.5, "RelativeSpeed": { "Compute": "FearSpeed" } }
+      },
+      {
+        "Sensor": { "Type": "SurvivalDirective", "Mode": "Circle" },
+        "Actions": [ { "Type": "Crouch", "Crouch": false } ],
+        "BodyMotion": { "Type": "Seek", "SlowDownDistance": 0.5, "StopDistance": 0.2, "RelativeSpeed": { "Compute": "CircleSpeed" } }
+      },
+      {
+        "Sensor": { "Type": "SurvivalDirective", "Mode": "Pursue" },
+        "Actions": [ { "Type": "Crouch", "Crouch": false } ],
+        "BodyMotion": { "Type": "Seek", "SlowDownDistance": 1.5, "StopDistance": 1, "RelativeSpeed": { "Compute": "ChaseSpeed" } }
+      },
+      {
+        "Sensor": { "Type": "SurvivalDirective", "Mode": "Stalk" },
+        "Actions": [ { "Type": "Crouch", "Crouch": true } ],
+        "BodyMotion": { "Type": "Seek", "SlowDownDistance": 2, "StopDistance": 1, "RelativeSpeed": { "Compute": "StalkSpeed" } }
+      },
+      {
+        "Sensor": { "Type": "SurvivalDirective", "Mode": "Investigate" },
+        "Actions": [ { "Type": "Crouch", "Crouch": false } ],
+        "BodyMotion": { "Type": "Seek", "SlowDownDistance": 2, "StopDistance": 1.5, "RelativeSpeed": { "Compute": "InvestigateSpeed" } }
+      },
+      {
+        "Sensor": { "Type": "SurvivalDirective", "Mode": "Track" },
+        "Actions": [ { "Type": "Crouch", "Crouch": false } ],
+        "BodyMotion": { "Type": "Seek", "SlowDownDistance": 1, "StopDistance": 0.5, "RelativeSpeed": { "Compute": "TrackSpeed" } }
+      },
+      {
+        "Sensor": { "Type": "SurvivalDirective", "Mode": "CheckHide" },
+        "Actions": [ { "Type": "Crouch", "Crouch": false } ],
+        "BodyMotion": { "Type": "Seek", "SlowDownDistance": 2, "StopDistance": 1, "RelativeSpeed": { "Compute": "InvestigateSpeed" } }
+      },
+      {
+        "Sensor": { "Type": "SurvivalDirective", "Mode": "Search" },
+        "Actions": [ { "Type": "Crouch", "Crouch": false } ],
+        "BodyMotion": { "Type": "Seek", "SlowDownDistance": 1.5, "StopDistance": 1, "RelativeSpeed": { "Compute": "SearchSpeed" } }
+      },
+      {
+        "Sensor": { "Type": "SurvivalDirective", "Mode": "Roam" },
+        "Actions": [ { "Type": "Crouch", "Crouch": false } ],
+        "BodyMotion": { "Type": "Seek", "SlowDownDistance": 2, "StopDistance": 1.5, "RelativeSpeed": { "Compute": "RoamSpeed" } }
+      }
+    ]
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "Type": "Variant",
+  "Reference": "Template_Lab_Predator",
+  "Parameters": {
+    "NameTranslationKey": {
+      "Value": "server.npcRoles.Lab_Werewolf.name",
+      "Description": "Translation key for NPC name display"
+    }
+  },
+  "Modify": {
+    "Appearance": "Werewolf",
+    "SurvivalMode": true,
+    "DropList": "Drop_Werewolf",
+    "MaxHealth": 1000,
+    "MaxSpeed": 10,
+    "WanderRadius": 6,
+    "ViewRange": 12,
+    "HearingRange": 0.1,
+    "AlwaysSleepAtNight": false,
+    "DayTimeNapWeight": 0,
+    "LeashDistance": 200,
+    "HardLeashDistance": 400,
+    "ClimbHeight": 3,
+    "AscentAnimationType": "Climb",
+    "Attack": "Root_NPC_Attack_Melee",
+    "AttackDistance": 2.5,
+    "SurvivalRoamSpeed": 0.35,
+    "SurvivalInvestigateSpeed": 0.45,
+    "SurvivalTrackSpeed": 0.5,
+    "SurvivalStalkSpeed": 0.3,
+    "SurvivalChaseSpeed": 0.8,
+    "SurvivalSearchSpeed": 0.2,
+    "SurvivalFearSpeed": 0.9,
+    "SurvivalCircleSpeed": 0.45,
+    "_InteractionVars": {
+      "Melee_Start": {
+        "Interactions": [
+          {
+            "Parent": "NPC_Attack_Melee_Simple",
+            "$Comment": "The game's werewolf grab: animation and the delay before the hit",
+            "Effects": {
+              "ItemPlayerAnimationsId": "Outlander_Brute_Default",
+              "ItemAnimationId": "Grab"
+            },
+            "RunTime": 0.333
+          }
+        ]
+      },
+      "Melee_Damage": {
+        "Interactions": [
+          {
+            "Parent": "NPC_Attack_Melee_Damage",
+            "$Comment": "Survival mode ends the run on a grab itself; the hit only has to land",
+            "DamageCalculator": {
+              "Type": "Absolute",
+              "BaseDamage": {
+                "Physical": 5
+              },
+              "RandomPercentageModifier": 0.1
+            }
+          }
+        ]
+      }
+    },
+    "NameTranslationKey": { "Compute": "NameTranslationKey" }
+  }
+}
