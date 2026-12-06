@@ -46,13 +46,36 @@ public final class WolfMind {
     public int light;
     public boolean torch;
 
+
+    private final Map<String, double[]> meters = new HashMap<>();
+    private static final double GRACE_SECONDS = 0.15;
+
     public double meter(String name) {
-        return switch (name) {
-            case "Focused" -> focused;
-            case "Main" -> main;
-            case "Peripheral" -> peripheral;
-            default -> 0;
-        };
+        double[] m = meters.get(name);
+        if (m == null) return 0;
+        long now = System.nanoTime();
+        double since = Math.max(m[2] + GRACE_SECONDS * 1e9, m[3]);
+        if (now > since) {
+            m[0] = Math.max(0, m[0] - m[1] * (now - since) / 1e9);
+            m[3] = now;
+        }
+        return m[0];
+    }
+
+    public void feed(String name, double perSecond, double drain, double dt) {
+        double v = meter(name);
+        double[] m = meters.computeIfAbsent(name, k -> new double[4]);
+        long now = System.nanoTime();
+        m[0] = Math.min(1, v + perSecond * dt);
+        m[1] = drain;
+        m[2] = now;
+        m[3] = now;
+    }
+
+    public String meters() {
+        StringBuilder b = new StringBuilder();
+        for (String k : new java.util.TreeSet<>(meters.keySet())) b.append(String.format(" %s %.2f", k, meter(k)));
+        return b.length() == 0 ? " -" : b.toString();
     }
 
     public double strongest() {

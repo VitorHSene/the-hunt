@@ -1,6 +1,6 @@
 {
   "Type": "Abstract",
-  "$Comment": "The werewolf from zero. Patrol; hears noises (lab HeardNoise) and walks or sprints to them; sees you (engine Player sensor); chases if the nav says it can get within KillReach of you; attacks with the engine melee chain (Grab); a hit on the match player is caught. Werewolf_Zero (players) and Werewolf_Zero_Test (test prey) are its variants.",
+  "$Comment": "The werewolf from zero. Three view cones (engine Player sensors) feed detection meters; hears noises (lab HeardNoise) and walks or sprints to them; chases when the focused or main meter is high and the nav says it can get within KillReach; attacks with the engine melee chain (Grab); a hit on the match player is caught. Werewolf_Zero (players) and Werewolf_Zero_Test (test prey) are its variants.",
   "Parameters": {
     "Appearance": {
       "Value": "Lab_Werewolf",
@@ -10,8 +10,22 @@
     "WalkSpeed": { "Value": 0.4, "Description": "Patrol speed (fraction of MaxSpeed)." },
     "RunSpeed": { "Value": 0.8, "Description": "Chase speed (fraction of MaxSpeed)." },
     "SprintSpeed": { "Value": 1, "Description": "Rush speed: a noise it is sure of (fraction of MaxSpeed)." },
-    "ViewRange": { "Value": 24, "Description": "How far it sees, blocks." },
-    "ViewSector": { "Value": 100, "Description": "Width of its view, degrees, centred on where the head looks." },
+    "FocusedRange": { "Value": 10, "Description": "Focused cone reach, blocks: it reacts almost at once to what is here." },
+    "FocusedSector": { "Value": 30, "Description": "Focused cone width, degrees." },
+    "FocusedFill": { "Value": 6, "Description": "Focused meter per second at full visibility (6 = full in 0.17 s)." },
+    "MainRange": { "Value": 24, "Description": "Main cone reach, blocks." },
+    "MainSector": { "Value": 100, "Description": "Main cone width, degrees." },
+    "MainFill": { "Value": 0.8, "Description": "Main meter per second at full visibility (0.8 = full in 1.25 s)." },
+    "PeripheralRange": { "Value": 14, "Description": "Peripheral cone reach, blocks." },
+    "PeripheralSector": { "Value": 200, "Description": "Peripheral cone width, degrees." },
+    "PeripheralFill": { "Value": 1, "Description": "Peripheral meter per second." },
+    "MeterDrain": { "Value": 0.3, "Description": "Meter lost per second once a cone stops seeing you." },
+    "CrouchVisibility": { "Value": 0.6, "Description": "Meters fill this much slower on a crouching target." },
+    "DarkVisibility": { "Value": 0.35, "Description": "Visibility in full darkness (1 = light does not matter); a lit torch makes you fully visible." },
+    "ChaseFocused": { "Value": 0.6, "Description": "Focused meter at which it chases." },
+    "ChaseMain": { "Value": 1, "Description": "Main meter at which it chases." },
+    "MainCurious": { "Value": 0.35, "Description": "Main meter at which it walks over to look (Investigate)." },
+    "PeripheralLook": { "Value": 0.3, "Description": "Peripheral meter at which it turns its head to look." },
     "ForgetTime": { "Value": [ 2, 3 ], "Description": "Seconds it stares at the last-seen spot before it patrols again." },
     "KillReach": {
       "Value": 2.5,
@@ -56,6 +70,60 @@
   },
   "Instructions": [
     {
+      "Tag": "Eyes.Focused",
+      "Continue": true,
+      "Sensor": {
+        "Reference": "Component_Werewolf_Eyes",
+        "Modify": { "Range": { "Compute": "FocusedRange" }, "Sector": { "Compute": "FocusedSector" }, "TestPrey": { "Compute": "TestPrey" } }
+      },
+      "Actions": [
+        {
+          "Type": "WolfMeter",
+          "Meter": "Focused",
+          "Fill": { "Compute": "FocusedFill" },
+          "Drain": { "Compute": "MeterDrain" },
+          "CrouchVisibility": { "Compute": "CrouchVisibility" },
+          "DarkVisibility": { "Compute": "DarkVisibility" }
+        }
+      ]
+    },
+    {
+      "Tag": "Eyes.Main",
+      "Continue": true,
+      "Sensor": {
+        "Reference": "Component_Werewolf_Eyes",
+        "Modify": { "Range": { "Compute": "MainRange" }, "Sector": { "Compute": "MainSector" }, "TestPrey": { "Compute": "TestPrey" } }
+      },
+      "Actions": [
+        {
+          "Type": "WolfMeter",
+          "Meter": "Main",
+          "Fill": { "Compute": "MainFill" },
+          "Drain": { "Compute": "MeterDrain" },
+          "CrouchVisibility": { "Compute": "CrouchVisibility" },
+          "DarkVisibility": { "Compute": "DarkVisibility" }
+        }
+      ]
+    },
+    {
+      "Tag": "Eyes.Peripheral",
+      "Continue": true,
+      "Sensor": {
+        "Reference": "Component_Werewolf_Eyes",
+        "Modify": { "Range": { "Compute": "PeripheralRange" }, "Sector": { "Compute": "PeripheralSector" }, "TestPrey": { "Compute": "TestPrey" } }
+      },
+      "Actions": [
+        {
+          "Type": "WolfMeter",
+          "Meter": "Peripheral",
+          "Fill": { "Compute": "PeripheralFill" },
+          "Drain": { "Compute": "MeterDrain" },
+          "CrouchVisibility": { "Compute": "CrouchVisibility" },
+          "DarkVisibility": { "Compute": "DarkVisibility" }
+        }
+      ]
+    },
+    {
       "Tag": "Senses",
       "Continue": true,
       "Sensor": { "Type": "Not", "Sensor": { "Type": "State", "State": "Chase" } },
@@ -66,8 +134,11 @@
             "Type": "And",
             "Sensors": [
               {
-                "Reference": "Component_Werewolf_Eyes",
-                "Modify": { "Range": { "Compute": "ViewRange" }, "Sector": { "Compute": "ViewSector" }, "TestPrey": { "Compute": "TestPrey" } }
+                "Type": "Or",
+                "Sensors": [
+                  { "Type": "WolfMeter", "Meter": "Focused", "Min": { "Compute": "ChaseFocused" } },
+                  { "Type": "WolfMeter", "Meter": "Main", "Min": { "Compute": "ChaseMain" } }
+                ]
               },
               { "Type": "WolfReach", "Reach": { "Compute": "KillReach" } }
             ]
@@ -89,6 +160,33 @@
             ]
           },
           "Actions": [ { "Type": "StorePosition", "Slot": "Noise" }, { "Type": "State", "State": "Investigate" } ]
+        },
+        {
+          "Tag": "Senses.Curious",
+          "Sensor": {
+            "Type": "And",
+            "Sensors": [
+              { "Type": "WolfMeter", "Meter": "Main", "Min": { "Compute": "MainCurious" } },
+              { "Type": "Not", "Sensor": { "Type": "State", "State": "Investigate" } },
+              { "Type": "Not", "Sensor": { "Type": "State", "State": "Rush" } },
+              { "Type": "Target", "Range": { "Compute": "MainRange" }, "Filters": [ { "Type": "LineOfSight" } ] }
+            ]
+          },
+          "Actions": [ { "Type": "StorePosition", "Slot": "Noise" }, { "Type": "State", "State": "Investigate" } ]
+        },
+        {
+          "Tag": "Senses.Look",
+          "Sensor": {
+            "Type": "And",
+            "Sensors": [
+              { "Type": "WolfMeter", "Meter": "Peripheral", "Min": { "Compute": "PeripheralLook" } },
+              { "Type": "WolfMeter", "Meter": "Main", "Min": 0, "Max": { "Compute": "MainCurious" } },
+              { "Type": "State", "State": "Patrol" },
+              { "Type": "Target", "Range": { "Compute": "PeripheralRange" } }
+            ]
+          },
+          "HeadMotion": { "Type": "Watch" },
+          "BodyMotion": { "Type": "Nothing" }
         }
       ]
     },
@@ -169,12 +267,12 @@
         {
           "Tag": "Chase.Remember",
           "Continue": true,
-          "Sensor": { "Type": "Target", "Range": { "Compute": "ViewRange" }, "Filters": [ { "Type": "LineOfSight" } ] },
+          "Sensor": { "Type": "Target", "Range": { "Compute": "MainRange" }, "Filters": [ { "Type": "LineOfSight" } ] },
           "Actions": [ { "Type": "StorePosition", "Slot": "LastSeen" } ]
         },
         {
           "Tag": "Chase.Run",
-          "Sensor": { "Type": "Target", "Range": { "Compute": "ViewRange" }, "Filters": [ { "Type": "LineOfSight" } ] },
+          "Sensor": { "Type": "Target", "Range": { "Compute": "MainRange" }, "Filters": [ { "Type": "LineOfSight" } ] },
           "HeadMotion": { "Type": "Watch" },
           "BodyMotion": {
             "Type": "Seek",

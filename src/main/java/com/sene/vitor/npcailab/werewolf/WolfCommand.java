@@ -82,10 +82,9 @@ final class WolfCommand extends AbstractCommandCollection {
         Vector3d at = Werewolf.position(store, ref);
         StringBuilder eyes = new StringBuilder();
         for (WolfEyes.Eye e : WolfEyes.of(store, ref)) eyes.append(String.format(" %s %.0fb/%.0fdeg", e.tag(), e.range(), e.sectorDegrees()));
-        return String.format("wolf: %s at %.1f %.1f %.1f; target %s; eyes%s; sight focused %.2f main %.2f peripheral %.2f (in %s, light %d%s); hidden %.2f%s; "
+        return String.format("wolf: %s at %.1f %.1f %.1f; target %s; eyes%s; meters%s; hidden %.2f%s; "
                         + "route %s (%s); searched %d rooms %d spots, next %s; %s; last: %s",
-                Werewolf.stateOf(store, ref), at == null ? 0 : at.x, at == null ? 0 : at.y, at == null ? 0 : at.z, Werewolf.target(store, ref, at), eyes,
-                m.focused, m.main, m.peripheral, m.inCone.isEmpty() ? "no cone" : m.inCone, m.light, m.torch ? ", torch" : "",
+                Werewolf.stateOf(store, ref), at == null ? 0 : at.x, at == null ? 0 : at.y, at == null ? 0 : at.z, Werewolf.target(store, ref, at), eyes, m.meters(),
                 m.hiddenMeter, m.foundHidden ? " FOUND" : "",
                 m.routeCells == null ? "-" : m.routeIndex + "/" + m.routeCells.length, m.routeNote,
                 m.searchedRooms.size(), m.searchedSpots.size(), m.searchKind.isEmpty() ? "-" : m.searchKind + " " + m.searchId,
@@ -153,6 +152,8 @@ final class WolfCommand extends AbstractCommandCollection {
     private final class Prey extends CommandBase {
         private final RequiredArg<String> where = withRequiredArg("place", "ahead, behind, clear, or a place (den, hide:3, x/y/z)", ArgTypes.STRING);
         private final OptionalArg<Double> distance = withOptionalArg("distance", "Blocks, for ahead/behind (default 8)", ArgTypes.DOUBLE);
+        private final OptionalArg<Double> angle = withOptionalArg("angle", "Degrees off where the wolf looks, for ahead (+ = to its left)", ArgTypes.DOUBLE);
+        private final OptionalArg<Double> up = withOptionalArg("up", "Blocks above the wolf's feet", ArgTypes.DOUBLE);
         private final OptionalArg<String> role = withOptionalArg("role", "Prey role (default werewolf.properties preyRole; Werewolf_Test_Prey_Runner flees)", ArgTypes.STRING);
 
         Prey() { super("prey", "Spawn a test prey NPC (Werewolf_Zero_Test sees it as a player)"); setPermissionGroups("OP"); }
@@ -181,8 +182,8 @@ final class WolfCommand extends AbstractCommandCollection {
                         wolf.log("prey: no wolf to place it from");
                         return;
                     }
-                    double yaw = head.getRotation().yaw(), k = behind ? -d : d;
-                    at = new Vector3d(w.x - Math.sin(yaw) * k, w.y, w.z - Math.cos(yaw) * k);
+                    double yaw = head.getRotation().yaw() + Math.toRadians(ctx.provided(angle) ? angle.get(ctx) : 0), k = behind ? -d : d;
+                    at = new Vector3d(w.x - Math.sin(yaw) * k, w.y + (ctx.provided(up) ? up.get(ctx) : 0), w.z - Math.cos(yaw) * k);
                 }
                 wolf.spawnPrey(store, at, ctx.provided(role) ? role.get(ctx) : wolf.config().preyRole);
             });
@@ -205,7 +206,7 @@ final class WolfCommand extends AbstractCommandCollection {
                     return;
                 }
                 var set = text.equalsIgnoreCase("off") ? java.util.EnumSet.noneOf(com.hypixel.hytale.server.npc.role.RoleDebugFlags.class)
-                        : com.hypixel.hytale.server.npc.role.RoleDebugFlags.getFlags(text.split(","));
+                        : com.hypixel.hytale.server.npc.role.RoleDebugFlags.getFlags(text.split("[,+]"));
                 debug.setDebugFlags(set);
                 wolf.log("trace: engine debug flags %s", set);
             });

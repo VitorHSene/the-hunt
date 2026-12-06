@@ -20,6 +20,8 @@ import com.hypixel.hytale.server.npc.role.support.StateSupport;
 import com.sene.vitor.npcailab.survival.Match;
 import com.sene.vitor.npcailab.survival.Survival;
 import com.sene.vitor.npcailab.werewolf.components.builders.BuilderActionWolfCatch;
+import com.sene.vitor.npcailab.werewolf.components.builders.BuilderActionWolfMeter;
+import com.sene.vitor.npcailab.werewolf.components.builders.BuilderSensorWolfMeter;
 import com.sene.vitor.npcailab.werewolf.components.builders.BuilderActionWolfMarkSearched;
 import com.sene.vitor.npcailab.werewolf.components.builders.BuilderSensorWolfDirector;
 import com.sene.vitor.npcailab.werewolf.components.builders.BuilderSensorWolfHidden;
@@ -69,6 +71,8 @@ public final class Werewolf {
         npc.registerCoreComponentType(BuilderSensorWolfSearchTarget.TYPE, BuilderSensorWolfSearchTarget::new);
         npc.registerCoreComponentType(BuilderActionWolfMarkSearched.TYPE, BuilderActionWolfMarkSearched::new);
         npc.registerCoreComponentType(BuilderActionWolfCatch.TYPE, BuilderActionWolfCatch::new);
+        npc.registerCoreComponentType(BuilderActionWolfMeter.TYPE, BuilderActionWolfMeter::new);
+        npc.registerCoreComponentType(BuilderSensorWolfMeter.TYPE, BuilderSensorWolfMeter::new);
         Survival.registerHunter("werewolf", () -> new WerewolfHunter(this));
         plugin.getEntityStoreRegistry().registerSystem(new WolfRemovalLog(this));
         HytaleServer.get().getTaskScheduler().scheduleAtFixedRate(() -> {
@@ -195,21 +199,21 @@ public final class Werewolf {
         logPreyDeaths(store);
         WolfMind mind = WolfMind.of(ref);
         Vector3d at = position(store, ref);
-        String line = director.tick(dt, config, player(store), at, mind.main >= 0.5, nav.grid());
+        String line = director.tick(dt, config, player(store), at, mind.meter("Main") >= 0.5, nav.grid());
         if (line != null) log("%s", line);
         if (!config.debug) return;
         String state = stateOf(store, ref);
         if (!state.equals(mind.state)) {
-            log("state %s -> %s (target %s%s%s)", mind.state.isEmpty() ? "spawn" : mind.state, state, target(store, ref, at),
+            log("state %s -> %s (target %s, meters%s%s%s)", mind.state.isEmpty() ? "spawn" : mind.state, state, target(store, ref, at), mind.meters(),
                     mind.note.isEmpty() ? "" : "; " + mind.note, mind.routeNote.isEmpty() ? "" : "; " + mind.routeNote);
             mind.state = state;
         }
         if (at != null && (lastWhere == null || at.distance(lastWhere) > 1.5) && System.currentTimeMillis() - lastWhereMillis > 2000) {
             int[] cells = mind.routeCells;
             Vector3d wp = mind.waypoint;
-            log("at %.1f %.1f %.1f, %s, target %s, route %s, sight F%.2f M%.2f P%.2f, menace %.0f %s", at.x, at.y, at.z, state, target(store, ref, at),
+            log("at %.1f %.1f %.1f, %s, target %s, route %s, meters%s, menace %.0f %s", at.x, at.y, at.z, state, target(store, ref, at),
                     cells == null ? "-" : mind.routeIndex + "/" + cells.length + (wp == null ? "" : String.format(" toward %.1f %.1f %.1f", wp.x, wp.y, wp.z)),
-                    mind.focused, mind.main, mind.peripheral,
+                    mind.meters(),
                     director.menace(), director.stage());
             lastWhere = at;
             lastWhereMillis = System.currentTimeMillis();
