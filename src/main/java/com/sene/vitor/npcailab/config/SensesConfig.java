@@ -1,14 +1,6 @@
 package com.sene.vitor.npcailab.config;
 
-import java.io.IOException;
-import java.io.Reader;
-import java.io.Writer;
-import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
-import java.util.Properties;
 
 public final class SensesConfig {
 
@@ -50,37 +42,6 @@ public final class SensesConfig {
     }
 
     public static SensesConfig load(Path file) {
-        SensesConfig config = new SensesConfig();
-        try {
-            Properties p = new Properties();
-            if (Files.exists(file)) {
-                try (Reader r = Files.newBufferedReader(file)) { p.load(r); }
-            }
-            for (Field f : fields()) {
-                String value = p.getProperty(f.getName());
-                if (value == null) continue;
-                Class<?> type = f.getType();
-                if (type == boolean.class) f.setBoolean(config, Boolean.parseBoolean(value.trim()));
-                else if (type == double.class) f.setDouble(config, Double.parseDouble(value.trim()));
-                else f.set(config, value.trim());
-            }
-            config.save(file);
-        } catch (IOException | NumberFormatException | IllegalAccessException e) {
-            throw new IllegalStateException("Bad senses config " + file + ": " + e.getMessage(), e);
-        }
-        return config;
-    }
-
-    private void save(Path file) throws IOException, IllegalAccessException {
-        Properties p = new Properties();
-        for (Field f : fields()) p.setProperty(f.getName(), String.valueOf(f.get(this)));
-        Files.createDirectories(file.getParent());
-        try (Writer w = Files.newBufferedWriter(file)) { p.store(w, "NPC senses tunables, distances in blocks, 0 = off"); }
-    }
-
-    private static Field[] fields() {
-        return Arrays.stream(SensesConfig.class.getFields())
-                .filter(f -> !Modifier.isStatic(f.getModifiers()))
-                .toArray(Field[]::new);
+        return Tunables.load(new SensesConfig(), file, "NPC senses tunables, distances in blocks, 0 = off");
     }
 }
