@@ -1,5 +1,7 @@
 package com.sene.vitor.npcailab.werewolf.components;
 
+import com.sene.vitor.npcailab.werewolf.Werewolf;
+
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
@@ -72,7 +74,15 @@ public class SensorWolfSight extends SensorBase {
             in = angle <= cones.focusedAngle() / 2 && distance <= cones.focusedRange() ? "Focused"
                     : angle <= cones.mainAngle() / 2 && distance <= cones.mainRange() ? "Main"
                     : angle <= cones.peripheralAngle() / 2 && distance <= cones.peripheralRange() ? "Peripheral" : "";
-            if (!in.isEmpty() && !support.getPositionCache().hasLineOfSight(wolf, player, store)) in = "";
+            String coneBeforeSight = in;
+            boolean los = !in.isEmpty() && support.getPositionCache().hasLineOfSight(wolf, player, store);
+            if (!los) in = "";
+            Werewolf w = Werewolf.get();
+            if (w != null && w.config().debug && distance < 20 && System.currentTimeMillis() - mind.sightLogMillis > 1000) {
+                mind.sightLogMillis = System.currentTimeMillis();
+                w.log("sight: player %.1f blocks, angle %.0f deg, head yaw %.0f, cone %s, line of sight %s, light %d", distance, Math.toDegrees(angle),
+                        Math.toDegrees(WolfSenses.headYaw(store, wolf)), coneBeforeSight.isEmpty() ? "none" : coneBeforeSight, los, WolfSenses.light(store, chest));
+            }
             if (!in.isEmpty()) {
                 mind.light = WolfSenses.light(store, chest);
                 mind.torch = Survival.torchLit(uuid);

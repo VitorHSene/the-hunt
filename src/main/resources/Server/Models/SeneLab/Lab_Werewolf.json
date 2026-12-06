@@ -40,7 +40,6 @@
         {
           "Animation": "NPC/Undead/Werewolf/Animations/Default/Walk.blockyanim",
           "Speed": 0.8,
-          "SoundEventId": "SFX_Lab_Werewolf_Walk",
           "FootstepIntervals": [
             25,
             75
@@ -53,7 +52,6 @@
         {
           "Animation": "NPC/Undead/Werewolf/Animations/Default/Walk_Backward.blockyanim",
           "Speed": 0.8,
-          "SoundEventId": "SFX_Lab_Werewolf_Walk",
           "FootstepIntervals": [
             25,
             75
@@ -66,7 +64,6 @@
         {
           "Animation": "NPC/Undead/Werewolf/Animations/Default/Run.blockyanim",
           "Speed": 0.9,
-          "SoundEventId": "SFX_Lab_Werewolf_Run",
           "FootstepIntervals": [
             25,
             75
@@ -79,7 +76,6 @@
         {
           "Animation": "NPC/Undead/Werewolf/Animations/Default/Sprint.blockyanim",
           "Speed": 1.2,
-          "SoundEventId": "SFX_Lab_Werewolf_Run",
           "FootstepIntervals": [
             25,
             75

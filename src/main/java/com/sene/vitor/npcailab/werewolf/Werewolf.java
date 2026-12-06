@@ -178,7 +178,7 @@ public final class Werewolf {
         }
     }
 
-    void log(String format, Object... args) {
+    public void log(String format, Object... args) {
         logger.at(Level.INFO).log("[NpcAiLab] werewolf: %s", String.format(format, args));
     }
 

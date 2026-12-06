@@ -36,6 +36,7 @@ public final class WolfMind {
     public double focused, main, peripheral;
     public String inCone = "";
     public long sightUpdatedNanos;
+    public long sightLogMillis;
     public Vector3d lastSeen;
     public long lastSeenMillis;
     public int light;
