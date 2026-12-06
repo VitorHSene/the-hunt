@@ -1,0 +1,9 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "SeneLab_Debug_Dot"
+    }
+  ],
+  "BoundingRadius": 1,
+  "CullDistance": 48
+}

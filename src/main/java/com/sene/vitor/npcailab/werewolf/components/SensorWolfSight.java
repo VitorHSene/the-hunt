@@ -71,6 +71,8 @@ public class SensorWolfSight extends SensorBase {
         double dt = Math.min(0.5, (now - mind.sightUpdatedNanos) / 1e9);
         if (dt < 0.02) return;
         mind.sightUpdatedNanos = now;
+        mind.cones = cones;
+        mind.rayFrom = null;
         String in = "";
         double distance = 0, gain = 0;
         UUID uuid = WolfSenses.uuid(store, player);
@@ -85,6 +87,11 @@ public class SensorWolfSight extends SensorBase {
                     : angle <= cones.peripheralAngle() / 2 && distance <= cones.peripheralRange() ? "Peripheral" : "";
             String coneBeforeSight = in;
             boolean los = !in.isEmpty() && lineOfSight(wolf, player, eye, body, support, store);
+            if (distance <= cones.mainRange()) {
+                mind.rayFrom = new Vector3d(eye);
+                mind.rayTo = new Vector3d(chest);
+                mind.rayClear = !in.isEmpty() ? los : lineOfSight(wolf, player, eye, body, support, store);
+            }
             if (!los) in = "";
             Werewolf w = Werewolf.get();
             if (w != null && w.config().debug && distance < 20 && System.currentTimeMillis() - mind.sightLogMillis > 1000) {

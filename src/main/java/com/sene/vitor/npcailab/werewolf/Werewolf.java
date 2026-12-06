@@ -75,10 +75,18 @@ public final class Werewolf {
             World w = Survival.world();
             if (w != null) w.execute(this::tick);
         }, 1000, (long) (config.directorEverySeconds * 1000), TimeUnit.MILLISECONDS);
+        HytaleServer.get().getTaskScheduler().scheduleAtFixedRate(() -> {
+            World w = Survival.world();
+            Ref<EntityStore> ref = wolf();
+            if (w != null && ref != null) w.execute(() -> {
+                if (ref.isValid()) debugDraw.draw(this, w.getEntityStore().getStore(), ref, WolfMind.of(ref));
+            });
+        }, 1000, (long) (config.debugEverySeconds * 1000), TimeUnit.MILLISECONDS);
     }
 
     public WerewolfConfig config() { return config; }
     public WolfNav nav() { return nav; }
+    final WolfDebugDraw debugDraw = new WolfDebugDraw();
     public Director director() { return director; }
     Ref<EntityStore> wolf() { return wolf != null && wolf.isValid() ? wolf : null; }
     boolean isWolf(Ref<EntityStore> ref) { return ref.equals(wolf); }

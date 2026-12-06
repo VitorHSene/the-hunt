@@ -35,6 +35,9 @@ public final class WolfMind {
 
     public double focused, main, peripheral;
     public String inCone = "";
+    public com.sene.vitor.npcailab.werewolf.components.builders.BuilderSensorWolfSight.Cones cones;
+    public Vector3d rayFrom, rayTo;
+    public boolean rayClear;
     public long sightUpdatedNanos;
     public long sightLogMillis;
     public Vector3d lastSeen;

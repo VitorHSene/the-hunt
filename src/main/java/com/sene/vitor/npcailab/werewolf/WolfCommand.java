@@ -8,7 +8,9 @@ import com.hypixel.hytale.server.core.command.system.arguments.system.OptionalAr
 import com.hypixel.hytale.server.core.command.system.arguments.system.RequiredArg;
 import com.hypixel.hytale.server.core.command.system.arguments.types.ArgTypes;
 import com.hypixel.hytale.server.core.command.system.basecommands.AbstractCommandCollection;
+import com.hypixel.hytale.server.core.command.system.basecommands.AbstractPlayerCommand;
 import com.hypixel.hytale.server.core.command.system.basecommands.CommandBase;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.sene.vitor.npcailab.survival.Survival;
@@ -28,6 +30,7 @@ final class WolfCommand extends AbstractCommandCollection {
         setPermissionGroups("OP");
         addSubCommand(new Spawn());
         addSubCommand(new Simple("despawn", "Remove the werewolf", store -> wolf.despawn(store)));
+        addSubCommand(new Debug());
         addSubCommand(new Noise());
         addSubCommand(new PlaceCmd("goto", "The director orders the wolf to search at a place (as a front-stage hint)", at -> {
             Director.Hint h = wolf.director().order(at);
@@ -80,6 +83,18 @@ final class WolfCommand extends AbstractCommandCollection {
                 m.routeCells == null ? "-" : m.routeIndex + "/" + m.routeCells.length, m.routeNote,
                 m.searchedRooms.size(), m.searchedSpots.size(), m.searchKind.isEmpty() ? "-" : m.searchKind + " " + m.searchId,
                 director, m.note);
+    }
+
+    private final class Debug extends AbstractPlayerCommand {
+        Debug() { super("debug", "Toggle live particles of the wolf's sight cones, sight ray, route, search spot, heard noise, scent and director area"); setPermissionGroups("OP"); }
+
+        @Override
+        protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player, World world) {
+            boolean on = wolf.debugDraw.toggle(player.getUuid());
+            ctx.sendMessage(Message.raw(on ? "Wolf debug on: red/orange/yellow cones (brighter = meter filling), green/grey sight ray, cyan route, magenta search spot, blue heard noise, green scent, purple director area."
+                    : "Wolf debug off."));
+            wolf.log("debug drawing %s for %s", on ? "on" : "off", player.getUsername());
+        }
     }
 
     private final class Simple extends CommandBase {

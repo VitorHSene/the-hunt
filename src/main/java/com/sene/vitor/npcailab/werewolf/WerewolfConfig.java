@@ -43,7 +43,9 @@ public final class WerewolfConfig {
     public double menaceAfterBreak = 30;
 
     public double debugPathRange = 24;
-    public String debugParticle = "SeneLab_Interact_Glint";
+    public double debugEverySeconds = 0.2;
+    public String debugParticle = "SeneLab_Debug_Dot";
+    public double debugScentSeconds = 30;
 
     public Body body() {
         return new Body(bodyWidth, bodyHeight, bodyCrouchHeight, maxStep, maxJump, maxDrop);
