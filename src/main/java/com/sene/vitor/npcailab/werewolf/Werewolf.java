@@ -127,6 +127,7 @@ public final class Werewolf {
         director = new Director(DirectorHooks.NONE);
         lastWhere = null;
         log("spawned %s at %.1f %.1f %.1f", role, at.x, at.y, at.z);
+        log("footsteps: %s", footsteps(store, wolf));
     }
 
     void despawn(Store<EntityStore> store) {
@@ -225,13 +226,30 @@ public final class Werewolf {
         if (at != null && (lastWhere == null || at.distance(lastWhere) > 1.5) && System.currentTimeMillis() - lastWhereMillis > 2000) {
             int[] cells = mind.routeCells;
             Vector3d wp = mind.waypoint;
-            log("at %.1f %.1f %.1f, %s, target %s, route %s, meters%s, menace %.0f %s", at.x, at.y, at.z, state, target(store, ref, at),
+            log("at %.1f %.1f %.1f, %s%s, target %s, route %s, meters%s, menace %.0f %s", at.x, at.y, at.z, state, crouching(store, ref) ? " crouched" : "", target(store, ref, at),
                     cells == null ? "-" : mind.routeIndex + "/" + cells.length + (wp == null ? "" : String.format(" toward %.1f %.1f %.1f", wp.x, wp.y, wp.z)),
                     mind.meters(),
                     director.menace(), director.stage());
             lastWhere = at;
             lastWhereMillis = System.currentTimeMillis();
         }
+    }
+
+    static String footsteps(Store<EntityStore> store, Ref<EntityStore> ref) {
+        var mc = store.getComponent(ref, com.hypixel.hytale.server.core.modules.entity.component.ModelComponent.getComponentType());
+        if (mc == null) return "no model";
+        StringBuilder b = new StringBuilder(mc.getModel().getModelAssetId());
+        for (String set : new String[]{"Walk", "Run", "Sprint", "CrouchWalk"}) {
+            var s = mc.getModel().getAnimationSetMap().get(set);
+            int[] f = s == null || s.getAnimations().length == 0 ? null : s.getAnimations()[0].toPacket().footstepIntervals;
+            b.append(' ').append(set).append(' ').append(f == null || f.length == 0 ? "silent" : java.util.Arrays.toString(f));
+        }
+        return b.toString();
+    }
+
+    static boolean crouching(Store<EntityStore> store, Ref<EntityStore> ref) {
+        var m = store.getComponent(ref, com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent.getComponentType());
+        return m != null && m.getMovementStates().crouching;
     }
 
     static String target(Store<EntityStore> store, Ref<EntityStore> wolf, Vector3d at) {
