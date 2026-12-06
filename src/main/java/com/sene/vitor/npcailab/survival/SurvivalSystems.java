@@ -1,16 +1,19 @@
 package com.sene.vitor.npcailab.survival;
 
+import com.hypixel.hytale.component.AddReason;
 import com.hypixel.hytale.component.ArchetypeChunk;
 import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.component.SystemGroup;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.EntityEventSystem;
+import com.hypixel.hytale.component.system.RefSystem;
 import com.hypixel.hytale.component.system.CancellableEcsEvent;
 import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.entity.entities.ProjectileComponent;
 import com.hypixel.hytale.server.core.event.events.ecs.BreakBlockEvent;
-import com.hypixel.hytale.server.core.event.events.ecs.DropItemEvent;
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.event.events.ecs.UseBlockEvent;
 import com.hypixel.hytale.server.core.modules.entity.damage.Damage;
@@ -97,28 +100,29 @@ final class SurvivalSystems {
         }
     }
 
-    static final class Drop extends EntityEventSystem<EntityStore, DropItemEvent.Drop> {
+    static final class Thrown extends RefSystem<EntityStore> {
         private final SurvivalMode mode;
 
-        Drop(SurvivalMode mode) {
-            super(DropItemEvent.Drop.class);
+        Thrown(SurvivalMode mode) {
             this.mode = mode;
         }
 
         @Override
         public Query<EntityStore> getQuery() {
-            return Query.and(Player.getComponentType(), PlayerRef.getComponentType());
+            return ProjectileComponent.getComponentType();
         }
 
         @Override
-        public void handle(int index, @Nonnull ArchetypeChunk<EntityStore> chunk, @Nonnull Store<EntityStore> store,
-                           @Nonnull CommandBuffer<EntityStore> buffer, @Nonnull DropItemEvent.Drop event) {
-            UUID uuid = uuid(chunk, index);
-            if (uuid == null || event.isCancelled() || !uuid.equals(mode.match().player())
-                    || mode.match().state() != Match.State.RUNNING
-                    || !SensesConfig.matchesAny(event.getItemStack().getItemId(), mode.config().throwableItems)) return;
-            event.setCancelled(true);
-            mode.throwHeld(uuid, event.getItemStack());
+        public void onEntityAdded(@Nonnull Ref<EntityStore> ref, @Nonnull AddReason reason, @Nonnull Store<EntityStore> store,
+                                  @Nonnull CommandBuffer<EntityStore> buffer) {
+            ProjectileComponent p = store.getComponent(ref, ProjectileComponent.getComponentType());
+            UUID creator = p == null ? null : p.getCreatorUuid();
+            if (creator != null && mode.playing(creator)) mode.trackThrown(ref, p.getProjectileAssetName(), creator);
+        }
+
+        @Override
+        public void onEntityRemove(@Nonnull Ref<EntityStore> ref, @Nonnull RemoveReason reason, @Nonnull Store<EntityStore> store,
+                                   @Nonnull CommandBuffer<EntityStore> buffer) {
         }
     }
 
@@ -146,6 +150,10 @@ final class SurvivalSystems {
             UUID uuid = uuid(chunk, index);
             if (uuid == null || !uuid.equals(mode.match().player()) || mode.match().state() == Match.State.LOBBY) return;
             if (damage.getSource() instanceof Damage.EntitySource source && mode.hunterHit(uuid, source.getRef())) {
+                damage.setCancelled(true);
+                return;
+            }
+            if (mode.hideSpot(uuid) != null) {
                 damage.setCancelled(true);
                 return;
             }

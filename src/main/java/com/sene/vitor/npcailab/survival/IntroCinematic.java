@@ -12,8 +12,8 @@ import java.util.List;
 final class IntroCinematic {
 
     private static final float CUT = 0.05f;
-    private static final float SETTLE = 2.5f;
-    private static final float HOLD = 0.5f;
+    private static final float HOLD = 1.0f;
+    static final float AFTER_CUT = CUT + 0.4f;
 
     private IntroCinematic() {}
 
@@ -29,10 +29,12 @@ final class IntroCinematic {
             seq.keyframeLookingAt(new Vector3d(s.x, s.y, s.z), new Vector3d(s.lookX, s.lookY, s.lookZ), seconds, EasingType.SineInOut);
             total += seconds;
         }
+        MapLayout.Shot last = shots.get(shots.size() - 1);
+        seq.keyframeLookingAt(new Vector3d(last.x, last.y, last.z), new Vector3d(last.lookX, last.lookY, last.lookZ), HOLD, EasingType.Linear);
         Rotation3f look = new Rotation3f(0f, endYaw, 0f);
-        seq.keyframe(new Vector3d(endEye), look, SETTLE, EasingType.SineOut);
-        seq.keyframe(new Vector3d(endEye), look, HOLD, EasingType.Linear);
+        seq.keyframe(new Vector3d(endEye), look, CUT, EasingType.Linear);
+        seq.keyframe(new Vector3d(endEye), look, 0.4f, EasingType.Linear);
         seq.sendTo(playerRef);
-        return total + SETTLE + HOLD;
+        return total + HOLD + AFTER_CUT;
     }
 }

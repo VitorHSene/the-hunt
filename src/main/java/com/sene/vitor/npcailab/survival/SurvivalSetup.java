@@ -19,7 +19,7 @@ public final class SurvivalSetup {
         var systems = plugin.getEntityStoreRegistry();
         systems.registerSystem(new SurvivalSystems.UsePre(mode));
         systems.registerSystem(new SurvivalSystems.UsePost(mode));
-        systems.registerSystem(new SurvivalSystems.Drop(mode));
+        systems.registerSystem(new SurvivalSystems.Thrown(mode));
         systems.registerSystem(new SurvivalSystems.HunterDamage(mode));
         systems.registerSystem(new SurvivalSystems.ProtectBreak(mode));
         systems.registerSystem(new SurvivalSystems.ProtectPlace(mode));

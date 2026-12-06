@@ -18,11 +18,13 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.zip.CRC32;
 import java.util.zip.GZIPInputStream;
 
 final class MapInstaller {
@@ -33,8 +35,36 @@ final class MapInstaller {
         this.mode = mode;
     }
 
+    private String stamp;
+
+    private String stamp() {
+        if (stamp != null) return stamp;
+        CRC32 crc = new CRC32();
+        try (InputStream in = MapInstaller.class.getResourceAsStream("/survival/maps/" + mode.config().mapName + ".prefab.json.gz")) {
+            if (in != null) crc.update(in.readAllBytes());
+        } catch (IOException ignored) {
+        }
+        return stamp = Long.toHexString(crc.getValue());
+    }
+
     void copyDefaultLayout() {
         Path target = mode.layoutFile();
+        Path bundle = mode.dataDir().resolve(mode.config().mapName + ".bundle");
+        try {
+            String had = Files.exists(bundle) ? Files.readString(bundle).trim() : "";
+            if (!had.equals(stamp())) {
+                Files.deleteIfExists(mode.dataDir().resolve(mode.config().mapName + ".prefab.json"));
+                if (Files.exists(target)) {
+                    Path bak = target.resolveSibling(target.getFileName() + ".old-" + (had.isEmpty() ? "map" : had));
+                    Files.move(target, bak, StandardCopyOption.REPLACE_EXISTING);
+                    mode.log("the bundled map changed; old layout kept as %s", bak.getFileName());
+                }
+                Files.createDirectories(bundle.getParent());
+                Files.writeString(bundle, stamp());
+            }
+        } catch (IOException e) {
+            mode.warn("could not check the bundled map version: %s", e);
+        }
         if (Files.exists(target)) return;
         String res = "/survival/maps/" + mode.config().mapName + ".layout.json";
         try (InputStream in = MapInstaller.class.getResourceAsStream(res)) {
@@ -73,14 +103,14 @@ final class MapInstaller {
         }
         world.thenCompose(w -> {
             Path marker = universe.getWorldsPath().resolve(c.worldName).resolve("senelab-" + c.mapName + ".installed");
-            if (Files.exists(marker)) {
+            if (Files.exists(marker) && readQuietly(marker).contains("stamp=" + stamp())) {
                 mode.log("map %s already in world %s (%s)", c.mapName, c.worldName, marker.getFileName());
                 return CompletableFuture.completedFuture(null);
             }
             long t0 = System.nanoTime();
             return paste(w).thenAccept(n -> {
                 try {
-                    Files.writeString(marker, "map=" + c.mapName + " origin=" + c.mapOriginX + "," + c.mapOriginY + "," + c.mapOriginZ + " blocks=" + n + "\n");
+                    Files.writeString(marker, "stamp=" + stamp() + " map=" + c.mapName + " origin=" + c.mapOriginX + "," + c.mapOriginY + "," + c.mapOriginZ + " blocks=" + n + "\n");
                 } catch (IOException e) {
                     mode.warn("pasted but could not write %s: %s", marker, e);
                 }
@@ -95,6 +125,14 @@ final class MapInstaller {
             mode.mapInstalled();
             mode.log("ready: world %s, map %s, %d layout spots", c.worldName, c.mapName, mode.layout().spots.size());
         });
+    }
+
+    private static String readQuietly(Path p) {
+        try {
+            return Files.readString(p);
+        } catch (IOException e) {
+            return "";
+        }
     }
 
     private CompletableFuture<Integer> paste(World world) {

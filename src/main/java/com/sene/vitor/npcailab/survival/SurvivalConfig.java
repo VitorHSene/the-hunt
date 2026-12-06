@@ -21,6 +21,8 @@ public final class SurvivalConfig {
     public double caughtScreenSeconds = 2.5;
     public boolean retryPlaysIntro = false;
     public boolean clearInventory = true;
+    public String matchGameMode = "Adventure";
+    public String matchHud = "Hotbar,Reticle,EventTitle,Chat,Notifications,Health";
     public String torchItem = "Furniture_Crude_Torch";
     public String torchItems = "*Torch*";
     public String keyItem = "Coffer_Key";
@@ -39,7 +41,9 @@ public final class SurvivalConfig {
     public double hidePeekHigh = 1.5;
     public double hidePeekLow = 0.5;
     public double hidePeekPitchDegrees = -8;
+    public double hidePeekForward = 0.75;
     public boolean hideLeaveOnJump = true;
+    public int hideLeaveGraceMillis = 600;
     public double hideDrift = 0.6;
 
     public double doorNoise = 12;
@@ -47,13 +51,11 @@ public final class SurvivalConfig {
     public double doorCrouchNoise = 5;
     public String doorBlocks = "*Door*";
 
-    public String throwableItems = "*Pot*,Deco_Bone_Full,Deco_Potion";
-    public double throwSpeed = 14;
     public double throwNoise = 28;
-    public String throwBreakSound = "SFX_Clay_Pot_Small_Break";
-    public String throwBreakParticle = "Block_Break_Clay";
+    public String throwBreakSound = "SFX_Stone_Break";
+    public String throwBreakParticle = "Stone_Death";
     public double throwMaxSeconds = 6;
-    public String throwableBlock = "Furniture_Village_Pot";
+    public String throwableBlock = "Rubble_Stone_Medium";
     public String hideFurniture = "wardrobe=Furniture_Human_Ruins_Wardrobe,bed=Furniture_Human_Ruins_Bed,table=Furniture_Human_Ruins_Table,chest=Furniture_Human_Ruins_Chest_Small";
 
     public double keyNoise = 6;

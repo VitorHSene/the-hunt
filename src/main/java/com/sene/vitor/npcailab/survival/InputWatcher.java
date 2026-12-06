@@ -4,10 +4,10 @@ import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.protocol.Packet;
 import com.hypixel.hytale.protocol.packets.interaction.SyncInteractionChain;
 import com.hypixel.hytale.protocol.packets.interaction.SyncInteractionChains;
+import com.hypixel.hytale.protocol.packets.player.ClientMovement;
 import com.hypixel.hytale.protocol.packets.player.ClientReady;
 import com.hypixel.hytale.server.core.io.adapter.PlayerPacketFilter;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
-import com.sene.vitor.npcailab.config.SensesConfig;
 
 import java.util.UUID;
 
@@ -26,13 +26,11 @@ final class InputWatcher implements PlayerPacketFilter {
             if (!uuid.equals(mode.match().player())) return false;
             for (SyncInteractionChain chain : sync.updates) {
                 if (chain == null || !chain.initial) continue;
-                if (chain.interactionType == InteractionType.Use) {
-                    mode.interact(uuid, "F");
-                } else if (chain.interactionType == InteractionType.Primary
-                        && SensesConfig.matchesAny(chain.itemInHandId, mode.config().throwableItems)) {
-                    mode.throwHeld(uuid, null);
-                }
+                if (chain.interactionType == InteractionType.Use) mode.interact(uuid, "F");
             }
+        } else if (packet instanceof ClientMovement move && move.movementStates != null
+                && (move.movementStates.jumping || move.movementStates.crouching) && mode.hideSpot(player.getUuid()) != null) {
+            mode.leaveHiding(player.getUuid(), move.movementStates.jumping ? "jump" : "crouch");
         } else if (packet instanceof ClientReady ready && ready.readyForGameplay) {
             mode.onWorld(() -> mode.onPlayerReady(player));
         }
