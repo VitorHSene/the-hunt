@@ -14,7 +14,7 @@ import java.util.List;
 
 public final class MapLayout {
 
-    public enum Type { hide, key, throwable, food, bats, start, lobby, secret, door, den }
+    public enum Type { hide, key, throwable, food, bats, start, lobby, secret, door, den, actor }
 
     public static final List<String> HIDE_KINDS = List.of("wardrobe", "bed", "table", "crawl", "chest");
 

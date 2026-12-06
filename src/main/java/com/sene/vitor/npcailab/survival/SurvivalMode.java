@@ -30,6 +30,10 @@ import com.hypixel.hytale.server.core.HytaleServer;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
+import com.hypixel.hytale.server.core.entity.AnimationUtils;
+import com.hypixel.hytale.server.core.entity.Frozen;
+import com.hypixel.hytale.protocol.AnimationSlot;
+import com.hypixel.hytale.server.core.modules.entity.component.Invulnerable;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.entities.player.CameraManager;
 import com.hypixel.hytale.server.core.entity.entities.player.movement.MovementManager;
@@ -395,9 +399,43 @@ public final class SurvivalMode {
         fadeTo(ps.hud, 0, config.introFadeSeconds, 0.3);
         fadeTo(ps.hud, SurvivalHud.MAX_FADE, config.introFadeSeconds, Math.max(0, seconds - IntroCinematic.AFTER_CUT - config.introFadeSeconds));
         log("intro: %d shots, %.1fs, for %s", layout.intro.size(), seconds, playerRef.getUsername());
+        stageActor(token);
         if (introFallback != null) introFallback.cancel(false);
         introFallback = HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> onWorld(() -> introDone(token, "fallback timer")),
                 (long) ((seconds + config.introFallbackSeconds) * 1000), TimeUnit.MILLISECONDS);
+    }
+
+    private Ref<EntityStore> actor;
+
+    private void stageActor(long token) {
+        Spot at = layout.first(Type.actor);
+        World w = world();
+        if (!config.introWolf || at == null || w == null || layout.intro.size() < 2) return;
+        Store<EntityStore> store = w.getEntityStore().getStore();
+        removeActor(store);
+        var spawned = NPCPlugin.get().spawnNPC(store, config.hunterRole, null, new Vector3d(at.x, at.y, at.z), new Rotation3f(0f, at.yaw, 0f));
+        if (spawned == null) {
+            warn("intro: could not spawn the actor %s", config.hunterRole);
+            return;
+        }
+        actor = spawned.first();
+        store.putComponent(actor, Frozen.getComponentType(), Frozen.get());
+        store.putComponent(actor, Invulnerable.getComponentType(), Invulnerable.INSTANCE);
+        store.putComponent(actor, EntityStore.REGISTRY.getNonSerializedComponentType(), NonSerialized.get());
+        double cue = config.introWolfAnimationDelay;
+        for (int i = 1; i < layout.intro.size() - 1; i++) cue += Math.max(0.1, layout.intro.get(i).seconds);
+        double at0 = cue;
+        HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> onWorld(() -> {
+            if (token != introToken || actor == null || !actor.isValid()) return;
+            AnimationUtils.playAnimation(actor, AnimationSlot.Action, config.introWolfAnimation, true, actor.getStore());
+            log("intro: actor plays %s at %.1fs", config.introWolfAnimation, at0);
+        }), (long) (cue * 1000), TimeUnit.MILLISECONDS);
+        log("intro: actor %s at %s", config.hunterRole, at.describe());
+    }
+
+    private void removeActor(Store<EntityStore> store) {
+        if (actor != null && actor.isValid()) store.removeEntity(actor, RemoveReason.REMOVE);
+        actor = null;
     }
 
     private void introDone(long token, String why) {
@@ -435,6 +473,7 @@ public final class SurvivalMode {
         Ref<EntityStore> ref = playerRef.getReference();
         Store<EntityStore> store = w.getEntityStore().getStore();
         if (start != null && ref != null && ref.isValid()) teleport(store, ref, w, start.x, start.y, start.z, start.yaw, 0f);
+        removeActor(store);
         fireState(uuid, State.INTRO, State.RUNNING);
         setVanillaHud(playerRef, config.matchHud);
         hunter = newHunter();
@@ -514,6 +553,7 @@ public final class SurvivalMode {
         Store<EntityStore> store = w == null ? null : w.getEntityStore().getStore();
         if (store != null) {
             hunter.stop(w, store);
+            removeActor(store);
             clearEntities(store);
             sealDoor(w, true);
         }

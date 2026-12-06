@@ -83,6 +83,9 @@ public final class SurvivalConfig {
     public String batsSound = "SFX_Bat_Alerted";
 
     public boolean introEnabled = true;
+    public boolean introWolf = true;
+    public String introWolfAnimation = "Alerted";
+    public double introWolfAnimationDelay = 1.0;
     public boolean introLetterbox = true;
     public double introFallbackSeconds = 4;
     public double introFadeSeconds = 0.8;
