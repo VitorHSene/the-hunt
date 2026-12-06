@@ -154,7 +154,7 @@ final class SurvivalSystems {
                 damage.setCancelled(true);
                 return;
             }
-            if (mode.hideSpot(uuid) != null) {
+            if (mode.hideSpot(uuid) != null || !mode.config().environmentDamage) {
                 damage.setCancelled(true);
                 return;
             }

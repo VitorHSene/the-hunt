@@ -21,6 +21,7 @@ public final class SurvivalConfig {
     public double caughtScreenSeconds = 2.5;
     public boolean retryPlaysIntro = false;
     public boolean clearInventory = true;
+    public boolean environmentDamage = false;
     public String matchGameMode = "Adventure";
     public String matchHud = "Hotbar,Reticle,EventTitle,Chat,Notifications,Health";
     public String torchItem = "Furniture_Crude_Torch";
