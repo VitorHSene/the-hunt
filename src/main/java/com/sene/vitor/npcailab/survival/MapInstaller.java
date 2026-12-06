@@ -40,9 +40,11 @@ final class MapInstaller {
     private String stamp() {
         if (stamp != null) return stamp;
         CRC32 crc = new CRC32();
-        try (InputStream in = MapInstaller.class.getResourceAsStream("/survival/maps/" + mode.config().mapName + ".prefab.json.gz")) {
-            if (in != null) crc.update(in.readAllBytes());
-        } catch (IOException ignored) {
+        for (String ext : new String[]{".prefab.json.gz", ".layout.json"}) {
+            try (InputStream in = MapInstaller.class.getResourceAsStream("/survival/maps/" + mode.config().mapName + ext)) {
+                if (in != null) crc.update(in.readAllBytes());
+            } catch (IOException ignored) {
+            }
         }
         return stamp = Long.toHexString(crc.getValue());
     }
