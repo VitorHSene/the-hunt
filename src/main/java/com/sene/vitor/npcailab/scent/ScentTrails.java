@@ -5,29 +5,44 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import org.joml.Vector3d;
 
 import java.util.Deque;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedDeque;
 
 public final class ScentTrails {
 
-    public record ScentPoint(Vector3d position, long laidAtMillis) {}
+    public record ScentPoint(Vector3d position, long laidAtMillis, double lifetimeScale) {
+        public double ageSeconds(long now) {
+            return (now - laidAtMillis) / 1000.0;
+        }
+    }
 
+    private static final long KEEP_MILLIS = 10 * 60 * 1000;
     private static final Map<String, Deque<ScentPoint>> TRAILS = new ConcurrentHashMap<>();
     private static final Map<Ref<EntityStore>, Long> FOLLOWED_UP_TO = new ConcurrentHashMap<>();
 
     private ScentTrails() {}
 
     public static void lay(String world, Vector3d position) {
-        TRAILS.computeIfAbsent(world, w -> new ConcurrentLinkedDeque<>()).addLast(new ScentPoint(position, System.currentTimeMillis()));
+        lay(world, position, 1);
     }
 
-    public static Iterable<ScentPoint> fresh(String world, double lifetimeSeconds) {
+    public static void lay(String world, Vector3d position, double lifetimeScale) {
+        TRAILS.computeIfAbsent(world, w -> new ConcurrentLinkedDeque<>())
+                .addLast(new ScentPoint(position, System.currentTimeMillis(), lifetimeScale));
+    }
+
+    public static List<ScentPoint> fresh(String world, double lifetimeSeconds) {
         Deque<ScentPoint> trail = TRAILS.get(world);
-        if (trail == null) return java.util.List.of();
-        long cutoff = System.currentTimeMillis() - (long) (lifetimeSeconds * 1000);
-        while (!trail.isEmpty() && trail.peekFirst().laidAtMillis() < cutoff) trail.pollFirst();
-        return trail;
+        if (trail == null) return List.of();
+        long now = System.currentTimeMillis();
+        while (!trail.isEmpty() && now - trail.peekFirst().laidAtMillis() > KEEP_MILLIS) trail.pollFirst();
+        return trail.stream().filter(p -> p.ageSeconds(now) <= lifetimeSeconds * p.lifetimeScale()).toList();
+    }
+
+    public static void clear(String world) {
+        TRAILS.remove(world);
     }
 
     public static long followedUpTo(Ref<EntityStore> npc) {

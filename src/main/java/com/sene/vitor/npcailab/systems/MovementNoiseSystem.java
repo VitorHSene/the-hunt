@@ -99,10 +99,12 @@ public final class MovementNoiseSystem extends EntityTickingSystem<EntityStore> 
         }
     }
 
-    private void emit(Store<EntityStore> store, Ref<EntityStore> source, String kind, Vector3d feet, double maxDistance) {
+    private void emit(Store<EntityStore> store, Ref<EntityStore> source, String kind, Vector3d feet, double baseDistance) {
+        World world = store.getExternalData().getWorld();
+        double maxDistance = baseDistance * hearing.floorNoise(world.getName(), feet);
+        if (maxDistance <= 0) return;
         Noise noise = new Noise(kind, new Vector3d(feet.x, feet.y + 0.1, feet.z),
                 Math.min(hearing.config().stepStartDistance, maxDistance), maxDistance, source);
-        World world = store.getExternalData().getWorld();
         world.execute(() -> hearing.emit(world, noise));
     }
 }

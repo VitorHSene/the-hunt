@@ -10,7 +10,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public final class NoiseMemory {
 
-    public record Heard(Vector3d estimatedPosition, double uncertainty, double volume, long heardAtMillis) {
+    public record Heard(String kind, Vector3d estimatedPosition, double uncertainty, double volume, long heardAtMillis) {
         double ageSeconds(long now) {
             return (now - heardAtMillis) / 1000.0;
         }

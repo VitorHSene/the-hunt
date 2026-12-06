@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.ToDoubleBiFunction;
 import java.util.logging.Level;
 
 public final class Hearing {
@@ -33,6 +34,7 @@ public final class Hearing {
     private final HytaleLogger logger;
     private SensesConfig config;
     private final Map<Integer, Double> muffleByBlockId = new HashMap<>();
+    private ToDoubleBiFunction<String, Vector3d> floorNoise = (world, at) -> 1;
 
     public Hearing(HytaleLogger logger, SensesConfig config) {
         this.logger = logger;
@@ -49,6 +51,14 @@ public final class Hearing {
 
     public void setConfig(SensesConfig config) {
         this.config = config;
+    }
+
+    public double floorNoise(String world, Vector3d at) {
+        return floorNoise.applyAsDouble(world, at);
+    }
+
+    public void setFloorNoise(ToDoubleBiFunction<String, Vector3d> floorNoise) {
+        this.floorNoise = floorNoise;
     }
 
     public void emit(World world, Noise noise) {
@@ -74,7 +84,7 @@ public final class Hearing {
             double volume = distanceGain * wallGain;
             if (volume < config.minAudible) continue;
 
-            NoiseMemory.remember(listener, new NoiseMemory.Heard(estimate(noise.position(), volume),
+            NoiseMemory.remember(listener, new NoiseMemory.Heard(noise.kind(), estimate(noise.position(), volume),
                     uncertainty(volume), volume, System.currentTimeMillis()), config.forgetSeconds);
 
             if (config.debug) {
@@ -99,7 +109,7 @@ public final class Hearing {
             if (mate.equals(listener) || mate.equals(noise.source()) || !mate.isValid() || !NoiseMemory.isListening(mate) || !told.add(mate)) continue;
             NPCEntity other = store.getComponent(mate, NPCEntity.getComponentType());
             if (other == null || !other.getRoleName().equals(npc.getRoleName())) continue;
-            NoiseMemory.remember(mate, new NoiseMemory.Heard(estimate(noise.position(), shared),
+            NoiseMemory.remember(mate, new NoiseMemory.Heard(noise.kind(), estimate(noise.position(), shared),
                     uncertainty(shared), shared, System.currentTimeMillis()), config.forgetSeconds);
             count++;
         }
