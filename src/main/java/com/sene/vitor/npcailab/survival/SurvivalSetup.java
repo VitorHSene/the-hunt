@@ -23,6 +23,7 @@ public final class SurvivalSetup {
         systems.registerSystem(new SurvivalSystems.HunterDamage(mode));
         systems.registerSystem(new SurvivalSystems.ProtectBreak(mode));
         systems.registerSystem(new SurvivalSystems.ProtectPlace(mode));
+        systems.registerSystem(new SurvivalSystems.ProtectDamage(mode));
         PacketAdapters.registerInbound(new InputWatcher(mode));
 
         plugin.getCommandRegistry().registerCommand(new SurvivalCommand(mode));

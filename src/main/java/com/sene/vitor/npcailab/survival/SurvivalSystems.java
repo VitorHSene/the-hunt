@@ -14,6 +14,7 @@ import com.hypixel.hytale.component.system.CancellableEcsEvent;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.entities.ProjectileComponent;
 import com.hypixel.hytale.server.core.event.events.ecs.BreakBlockEvent;
+import com.hypixel.hytale.server.core.event.events.ecs.DamageBlockEvent;
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.event.events.ecs.UseBlockEvent;
 import com.hypixel.hytale.server.core.modules.entity.damage.Damage;
@@ -184,12 +185,17 @@ final class SurvivalSystems {
                            @Nonnull CommandBuffer<EntityStore> buffer, @Nonnull E event) {
             if (!mode.config().protectMap || !inSurvivalWorld(mode, store)) return;
             Ref<EntityStore> ref = chunk.getReferenceTo(index);
-            if (!mode.isCreative(store, ref)) event.setCancelled(true);
+            UUID uuid = uuid(chunk, index);
+            if (!mode.isCreative(store, ref) || (uuid != null && uuid.equals(mode.match().player()))) event.setCancelled(true);
         }
     }
 
     static final class ProtectBreak extends Protect<BreakBlockEvent> {
         ProtectBreak(SurvivalMode mode) { super(mode, BreakBlockEvent.class); }
+    }
+
+    static final class ProtectDamage extends Protect<DamageBlockEvent> {
+        ProtectDamage(SurvivalMode mode) { super(mode, DamageBlockEvent.class); }
     }
 
     static final class ProtectPlace extends Protect<PlaceBlockEvent> {

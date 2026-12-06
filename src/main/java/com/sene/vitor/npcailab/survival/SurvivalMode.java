@@ -44,6 +44,8 @@ import com.hypixel.hytale.server.core.modules.entity.component.TransformComponen
 import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
 import com.hypixel.hytale.server.core.modules.entity.item.PreventPickup;
 import com.hypixel.hytale.server.core.modules.entity.teleport.Teleport;
+import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
+import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.ParticleUtil;
@@ -369,6 +371,7 @@ public final class SurvivalMode {
 
         prepareMap(w, store);
         kit(store, ref);
+        refill(store, ref);
         matchPlayerSetup(store, ref, playerRef, true);
         teleport(store, ref, w, start.x, start.y, start.z, start.yaw, 0f);
 
@@ -664,6 +667,13 @@ public final class SurvivalMode {
         }
         hotbar.getInventory().setItemStackForSlot((short) 0, new ItemStack(config.torchItem, 1));
         hotbar.setActiveSlot((byte) 0, ref, store);
+    }
+
+    private static void refill(Store<EntityStore> store, Ref<EntityStore> ref) {
+        EntityStatMap stats = store.getComponent(ref, EntityStatMap.getComponentType());
+        if (stats == null) return;
+        stats.maximizeStatValue(DefaultEntityStatTypes.getHealth());
+        stats.maximizeStatValue(DefaultEntityStatTypes.getStamina());
     }
 
     private void matchPlayerSetup(Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef playerRef, boolean on) {
