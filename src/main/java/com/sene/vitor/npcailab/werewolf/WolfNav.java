@@ -53,7 +53,7 @@ public final class WolfNav {
             WalkGrid g = grid;
             if (g == null) return;
             BlockType t = BlockType.getAssetMap().getAsset(BlockType.getAssetMap().getIndex(e.blockId()));
-            boolean door = t != null && t.isDoor();
+            boolean door = t != null && t.isDoor() && !t.getId().contains("Trapdoor");
             int changed = g.setBlock(e.x(), e.y(), e.z(), !door && solid(t), door);
             if (changed > 0 && wolf.config().debug) wolf.log("nav: %s at %d %d %d changed %d wolf cells", e.blockId(), e.x(), e.y(), e.z(), changed);
         });
@@ -97,7 +97,7 @@ public final class WolfNav {
             if (s == null) return;
         }
         BlockType t = BlockType.getAssetMap().getAsset(s.get(x, y, z));
-        if (t == null || !t.isDoor()) return;
+        if (t == null || !t.isDoor() || t.getId().contains("Trapdoor")) return;
         String state = t.getStateForBlock(t);
         if (state != null && state.startsWith("Open")) return;
         BlockOperations.setBlockInteractionState(w.getChunkStore(), section, x, y, z, t, "OpenDoorIn", false);
@@ -174,7 +174,7 @@ public final class WolfNav {
         return BoxReader.read(world, box, (x, y, z, id, rotation, filler) -> {
             if (id == 0) return;
             BlockType t = id < 0 ? null : BlockType.getAssetMap().getAsset(id);
-            boolean door = t != null && t.isDoor();
+            boolean door = t != null && t.isDoor() && !t.getId().contains("Trapdoor");
             snapshot.set(x, y, z, id < 0 || (!door && solid(t)), door);
         }).thenApplyAsync(v -> {
             read[0] = System.nanoTime();
