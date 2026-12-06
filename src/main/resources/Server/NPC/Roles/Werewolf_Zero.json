@@ -1,0 +1,31 @@
+{
+  "Type": "Generic",
+  "Appearance": "Werewolf",
+  "MaxHealth": 283,
+  "NameTranslationKey": "server.npcRoles.Werewolf.name",
+  "MotionControllerList": [
+    {
+      "Type": "Walk",
+      "MaxWalkSpeed": 8,
+      "Gravity": 10,
+      "MaxFallSpeed": 15,
+      "MaxRotationSpeed": 180,
+      "Acceleration": 10,
+      "RunThreshold": 0.55,
+      "MaxClimbHeight": 1,
+      "MinJumpHeight": 0.8
+    }
+  ],
+  "Instructions": [
+    {
+      "BodyMotion": {
+        "Type": "Sequence",
+        "Looped": true,
+        "Motions": [
+          { "Type": "Timer", "Time": [ 3, 6 ], "Motion": { "Type": "Wander" } },
+          { "Type": "Timer", "Time": [ 2, 4 ], "Motion": { "Type": "Nothing" } }
+        ]
+      }
+    }
+  ]
+}
