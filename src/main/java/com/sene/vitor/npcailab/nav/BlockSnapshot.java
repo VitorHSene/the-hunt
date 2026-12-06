@@ -43,6 +43,20 @@ public final class BlockSnapshot {
         return i >= 0 && door.get(i);
     }
 
+    public boolean clearLine(double ax, double ay, double az, double bx, double by, double bz, boolean doorsBlock) {
+        double dx = bx - ax, dy = by - ay, dz = bz - az, len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        int steps = Math.max(1, (int) Math.ceil(len * 4));
+        int sx = (int) Math.floor(ax), sy = (int) Math.floor(ay), sz = (int) Math.floor(az);
+        int ex = (int) Math.floor(bx), ey = (int) Math.floor(by), ez = (int) Math.floor(bz);
+        for (int i = 1; i < steps; i++) {
+            double t = (double) i / steps;
+            int x = (int) Math.floor(ax + dx * t), y = (int) Math.floor(ay + dy * t), z = (int) Math.floor(az + dz * t);
+            if ((x == sx && y == sy && z == sz) || (x == ex && y == ey && z == ez)) continue;
+            if (solid(x, y, z) || (doorsBlock && door(x, y, z))) return false;
+        }
+        return true;
+    }
+
     public void set(int x, int y, int z, boolean isSolid, boolean isDoor) {
         int i = index(x, y, z);
         if (i < 0) return;

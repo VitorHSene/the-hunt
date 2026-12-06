@@ -24,10 +24,13 @@ public class BuilderSensorWolfSight extends BuilderSensorBase {
     public record Cones(double focusedAngle, double focusedRange, double focusedFill,
                         double mainAngle, double mainRange, double mainFill,
                         double peripheralAngle, double peripheralRange, double peripheralFill,
-                        double drain, double darkVisibility, double torchVisibility, double crouchMultiplier) {}
+                        double drain, double darkVisibility, double torchVisibility, double crouchMultiplier,
+                        boolean engineLineOfSight, boolean doorsBlockSight) {}
 
     private final StringHolder cone = new StringHolder();
     private final BooleanHolder updatesMeters = new BooleanHolder();
+    private final StringHolder lineOfSight = new StringHolder();
+    private final BooleanHolder doorsBlockSight = new BooleanHolder();
     private final DoubleHolder minMeter = new DoubleHolder();
     private final DoubleHolder focusedAngle = new DoubleHolder(), focusedRange = new DoubleHolder(), focusedFill = new DoubleHolder();
     private final DoubleHolder mainAngle = new DoubleHolder(), mainRange = new DoubleHolder(), mainFill = new DoubleHolder();
@@ -66,6 +69,8 @@ public class BuilderSensorWolfSight extends BuilderSensorBase {
         getDouble(data, "Drain", drain, 0.25, DoubleSingleValidator.greaterEqual0(), x, "Meter lost per second while not seen", null);
         getDouble(data, "DarkVisibility", darkVisibility, 0.25, DoubleRangeValidator.between01(), x, "Visibility in full darkness (1 = light makes no difference)", null);
         getDouble(data, "TorchVisibility", torchVisibility, 1, DoubleRangeValidator.between01(), x, "Visibility of a player holding a lit torch, at least", null);
+        getString(data, "LineOfSight", lineOfSight, "Grid", StringNotEmptyValidator.get(), x, "Grid: a ray through the wolf nav's block snapshot (works where chunk sections are unloaded). Engine: the NPC position cache's ray", null);
+        getBoolean(data, "DoorsBlockSight", doorsBlockSight, true, x, "Grid line of sight: doors block the view", null);
         getDouble(data, "CrouchMultiplier", crouchMultiplier, 0.6, DoubleRangeValidator.between01(), x, "Visibility multiplier for a crouching player", null);
         provideFeature(Feature.LiveEntity);
         return this;
@@ -79,6 +84,6 @@ public class BuilderSensorWolfSight extends BuilderSensorBase {
         var c = s.getExecutionContext();
         return new Cones(focusedAngle.get(c), focusedRange.get(c), focusedFill.get(c), mainAngle.get(c), mainRange.get(c), mainFill.get(c),
                 peripheralAngle.get(c), peripheralRange.get(c), peripheralFill.get(c), drain.get(c), darkVisibility.get(c),
-                torchVisibility.get(c), crouchMultiplier.get(c));
+                torchVisibility.get(c), crouchMultiplier.get(c), "Engine".equalsIgnoreCase(lineOfSight.get(c)), doorsBlockSight.get(c));
     }
 }

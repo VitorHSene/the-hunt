@@ -57,6 +57,15 @@ public class SensorWolfSight extends SensorBase {
         return true;
     }
 
+    private boolean lineOfSight(Ref<EntityStore> wolf, Ref<EntityStore> player, Vector3d eye, Vector3d feet, ExecutionSupport support, Store<EntityStore> store) {
+        Werewolf w = Werewolf.get();
+        var grid = w == null ? null : w.nav().grid();
+        if (cones.engineLineOfSight() || grid == null) return support.getPositionCache().hasLineOfSight(wolf, player, store);
+        var blocks = grid.blocks();
+        return blocks.clearLine(eye.x, eye.y, eye.z, feet.x, feet.y + 1.0, feet.z, cones.doorsBlockSight())
+                || blocks.clearLine(eye.x, eye.y, eye.z, feet.x, feet.y + 1.6, feet.z, cones.doorsBlockSight());
+    }
+
     private void update(WolfMind mind, Ref<EntityStore> wolf, Ref<EntityStore> player, ExecutionSupport support, Store<EntityStore> store) {
         long now = System.nanoTime();
         double dt = Math.min(0.5, (now - mind.sightUpdatedNanos) / 1e9);
@@ -75,7 +84,7 @@ public class SensorWolfSight extends SensorBase {
                     : angle <= cones.mainAngle() / 2 && distance <= cones.mainRange() ? "Main"
                     : angle <= cones.peripheralAngle() / 2 && distance <= cones.peripheralRange() ? "Peripheral" : "";
             String coneBeforeSight = in;
-            boolean los = !in.isEmpty() && support.getPositionCache().hasLineOfSight(wolf, player, store);
+            boolean los = !in.isEmpty() && lineOfSight(wolf, player, eye, body, support, store);
             if (!los) in = "";
             Werewolf w = Werewolf.get();
             if (w != null && w.config().debug && distance < 20 && System.currentTimeMillis() - mind.sightLogMillis > 1000) {
