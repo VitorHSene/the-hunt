@@ -1,0 +1,49 @@
+// Survival HUD: keys and torch top-left, a hint line low in the middle, intro fade and letterbox, admin debug list.
+// The fade is three stacked black layers toggled per step; .ui has no alpha animation.
+Group #SvRoot {
+  Anchor: (Full: 0);
+
+  Group #SvFade1 { Anchor: (Full: 0); Background: (Color: #000000(0.6)); Visible: false; }
+  Group #SvFade2 { Anchor: (Full: 0); Background: (Color: #000000(0.6)); Visible: false; }
+  Group #SvFade3 { Anchor: (Full: 0); Background: (Color: #000000); Visible: false; }
+
+  Group #SvBarTop { Anchor: (Top: 0, Left: 0, Right: 0, Height: 90); Background: (Color: #000000); Visible: false; }
+  Group #SvBarBottom { Anchor: (Bottom: 0, Left: 0, Right: 0, Height: 90); Background: (Color: #000000); Visible: false; }
+
+  Group #SvStatus {
+    Anchor: (Top: 24, Left: 28, Width: 360, Height: 60);
+    Visible: false;
+    Label #SvKeys {
+      Anchor: (Top: 0, Left: 0, Width: 360, Height: 28);
+      Text: "";
+      Style: (FontSize: 20, TextColor: #e0cfa0, RenderBold: true, HorizontalAlignment: Start, VerticalAlignment: Center);
+    }
+    Label #SvTorch {
+      Anchor: (Top: 30, Left: 0, Width: 360, Height: 24);
+      Text: "";
+      Style: (FontSize: 16, TextColor: #b8b0a0, HorizontalAlignment: Start, VerticalAlignment: Center);
+    }
+  }
+
+  Group #SvHintWrap {
+    Anchor: (Bottom: 150, Left: 0, Right: 0, Height: 34);
+    Visible: false;
+    Label #SvHint {
+      Anchor: (Full: 0);
+      Text: "";
+      Style: (FontSize: 20, TextColor: #eee6d6, HorizontalAlignment: Center, VerticalAlignment: Center);
+    }
+  }
+
+  Group #SvDebugWrap {
+    Anchor: (Top: 24, Right: 28, Width: 460, Height: 320);
+    Background: (Color: #000000(0.45));
+    Padding: (Full: 8);
+    Visible: false;
+    Label #SvDebug {
+      Anchor: (Full: 0);
+      Text: "";
+      Style: (FontSize: 14, TextColor: #b8f0b8, HorizontalAlignment: Start, VerticalAlignment: Center, Wrap: true);
+    }
+  }
+}

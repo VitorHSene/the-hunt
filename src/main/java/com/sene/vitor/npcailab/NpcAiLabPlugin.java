@@ -14,6 +14,8 @@ import com.sene.vitor.npcailab.corecomponents.novelty.builders.BuilderSensorNove
 import com.sene.vitor.npcailab.corecomponents.rest.builders.BuilderSensorRestSpot;
 import com.sene.vitor.npcailab.corecomponents.scent.builders.BuilderSensorScentTrail;
 import com.sene.vitor.npcailab.hearing.Hearing;
+import com.sene.vitor.npcailab.survival.SurvivalMode;
+import com.sene.vitor.npcailab.survival.SurvivalSetup;
 import com.sene.vitor.npcailab.systems.BreakNoiseSystem;
 import com.sene.vitor.npcailab.systems.MovementNoiseSystem;
 import com.sene.vitor.npcailab.systems.PlaceNoveltySystem;
@@ -48,6 +50,15 @@ public class NpcAiLabPlugin extends JavaPlugin {
         getCommandRegistry().registerCommand(new AiSpawnCommand());
         getCommandRegistry().registerCommand(new AiLabCommand());
         getCommandRegistry().registerCommand(new AiSensesCommand(hearing, sensesConfig));
+
+        survival = SurvivalSetup.install(this, hearing);
         getLogger().at(Level.INFO).log("[NpcAiLab] ready, senses config at %s", sensesConfig);
+    }
+
+    private SurvivalMode survival;
+
+    @Override
+    protected void shutdown() {
+        if (survival != null) survival.shutdown();
     }
 }

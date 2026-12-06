@@ -1,0 +1,33 @@
+package com.sene.vitor.npcailab.survival;
+
+import com.hypixel.hytale.server.core.event.events.player.PlayerDisconnectEvent;
+import com.hypixel.hytale.server.core.io.adapter.PacketAdapters;
+import com.hypixel.hytale.server.core.plugin.JavaPlugin;
+import com.hypixel.hytale.server.core.universe.world.events.AllWorldsLoadedEvent;
+import com.sene.vitor.npcailab.hearing.Hearing;
+
+public final class SurvivalSetup {
+
+    private SurvivalSetup() {}
+
+    public static SurvivalMode install(JavaPlugin plugin, Hearing hearing) {
+        SurvivalMode mode = new SurvivalMode(plugin.getLogger(), hearing, plugin.getDataDirectory());
+        MapInstaller installer = new MapInstaller(mode);
+        installer.copyDefaultLayout();
+        mode.loadLayout();
+
+        var systems = plugin.getEntityStoreRegistry();
+        systems.registerSystem(new SurvivalSystems.UsePre(mode));
+        systems.registerSystem(new SurvivalSystems.UsePost(mode));
+        systems.registerSystem(new SurvivalSystems.Drop(mode));
+        systems.registerSystem(new SurvivalSystems.HunterDamage(mode));
+        systems.registerSystem(new SurvivalSystems.ProtectBreak(mode));
+        systems.registerSystem(new SurvivalSystems.ProtectPlace(mode));
+        PacketAdapters.registerInbound(new InputWatcher(mode));
+
+        plugin.getCommandRegistry().registerCommand(new SurvivalCommand(mode));
+        plugin.getEventRegistry().registerGlobal(AllWorldsLoadedEvent.class, e -> installer.install());
+        plugin.getEventRegistry().registerGlobal(PlayerDisconnectEvent.class, e -> mode.onPlayerLeft(e.getPlayerRef().getUuid()));
+        return mode;
+    }
+}

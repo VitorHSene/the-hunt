@@ -1,0 +1,1155 @@
+package com.sene.vitor.npcailab.survival;
+
+import com.hypixel.hytale.component.AddReason;
+import com.hypixel.hytale.component.Holder;
+import com.hypixel.hytale.component.NonSerialized;
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.RemoveReason;
+import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.logger.HytaleLogger;
+import com.hypixel.hytale.math.util.ChunkUtil;
+import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.math.vector.Transform;
+import com.hypixel.hytale.protocol.ClientCameraView;
+import com.hypixel.hytale.protocol.Color;
+import com.hypixel.hytale.protocol.Direction;
+import com.hypixel.hytale.protocol.GameMode;
+import com.hypixel.hytale.protocol.MovementSettings;
+import com.hypixel.hytale.protocol.MovementStates;
+import com.hypixel.hytale.protocol.Position;
+import com.hypixel.hytale.protocol.PositionType;
+import com.hypixel.hytale.protocol.RotationType;
+import com.hypixel.hytale.protocol.ServerCameraSettings;
+import com.hypixel.hytale.protocol.SoundCategory;
+import com.hypixel.hytale.protocol.AttachedToType;
+import com.hypixel.hytale.protocol.ApplyLookType;
+import com.hypixel.hytale.protocol.packets.camera.SetServerCamera;
+import com.hypixel.hytale.protocol.packets.interface_.EventTitleStyle;
+import com.hypixel.hytale.server.core.HytaleServer;
+import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
+import com.hypixel.hytale.server.core.entity.ItemUtils;
+import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.entity.entities.player.CameraManager;
+import com.hypixel.hytale.server.core.entity.entities.player.movement.MovementManager;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.entity.DespawnComponent;
+import com.hypixel.hytale.server.core.modules.entity.EntityModule;
+import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
+import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
+import com.hypixel.hytale.server.core.modules.entity.item.PreventPickup;
+import com.hypixel.hytale.server.core.modules.entity.teleport.Teleport;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.Universe;
+import com.hypixel.hytale.server.core.universe.world.ParticleUtil;
+import com.hypixel.hytale.server.core.universe.world.SoundUtil;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.SetBlockSettings;
+import com.hypixel.hytale.server.core.universe.world.chunk.BlockOperations;
+import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hypixel.hytale.server.core.universe.world.storage.GetChunkFlags;
+import com.hypixel.hytale.server.core.util.EventTitleUtil;
+import com.hypixel.hytale.server.core.util.FillerBlockUtil;
+import com.hypixel.hytale.server.npc.NPCPlugin;
+import com.sene.vitor.npcailab.config.SensesConfig;
+import com.sene.vitor.npcailab.hearing.Hearing;
+import com.sene.vitor.npcailab.hearing.Noise;
+import com.sene.vitor.npcailab.survival.MapLayout.Spot;
+import com.sene.vitor.npcailab.survival.MapLayout.Type;
+import com.sene.vitor.npcailab.survival.Match.Outcome;
+import com.sene.vitor.npcailab.survival.Match.State;
+import com.sene.vitor.npcailab.survival.SurvivalEvents.NoiseSource;
+import com.sene.vitor.npcailab.survival.hunter.HunterBrain;
+import com.sene.vitor.npcailab.survival.hunter.NoHunter;
+import com.sene.vitor.npcailab.survival.hunter.PlaceholderHunter;
+import org.joml.Vector3d;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.logging.Level;
+
+public final class SurvivalMode {
+
+    private final HytaleLogger logger;
+    private final Hearing hearing;
+    private final Path configFile, dataDir;
+    private volatile SurvivalConfig config;
+    private volatile MapLayout layout = new MapLayout();
+    private final Match match = new Match();
+    private final Random random = new Random();
+    private HunterBrain hunter = new NoHunter();
+    private volatile boolean mapReady;
+
+    private static final class PlayerState {
+        Spot hiddenIn;
+        Vector3d hideFrom;
+        float hideFromYaw;
+        boolean torchLit;
+        long lastInteract;
+        SurvivalHud hud;
+        long lastPageMillis;
+    }
+
+    private final Map<UUID, PlayerState> players = new ConcurrentHashMap<>();
+    private record Thrown(Ref<EntityStore> ref, String item, UUID thrower, long startNanos, Vector3d last) {}
+    private final List<Thrown> thrown = new ArrayList<>();
+    private final Map<Spot, Ref<EntityStore>> keyEntities = new HashMap<>();
+    private final Set<Spot> throwablesLeft = new HashSet<>();
+    private final Map<Spot, Long> batsUntil = new HashMap<>();
+    private final List<Ref<EntityStore>> batsSpawned = new ArrayList<>();
+    private final Set<UUID> overlay = ConcurrentHashMap.newKeySet();
+    private final Set<Spot> secretsUsed = new HashSet<>();
+
+    private long startNanos, endAtNanos, nextMarkerNanos, nextOverlayNanos;
+    private ScheduledFuture<?> clock, introFallback;
+    private long introToken;
+
+    public SurvivalMode(HytaleLogger logger, Hearing hearing, Path dataDir) {
+        this.logger = logger;
+        this.hearing = hearing;
+        this.dataDir = dataDir.resolve("survival");
+        this.configFile = dataDir.resolve("survival.properties");
+        this.config = SurvivalConfig.load(configFile);
+        Survival.install(this);
+    }
+
+    public SurvivalConfig config() { return config; }
+    public MapLayout layout() { return layout; }
+    public Match match() { return match; }
+    public Path layoutFile() { return dataDir.resolve(config.mapName + ".json"); }
+    public Path dataDir() { return dataDir; }
+    boolean mapReady() { return mapReady; }
+
+    void log(String format, Object... args) {
+        logger.at(Level.INFO).log("[NpcAiLab] survival: %s", String.format(format, args));
+    }
+
+    void warn(String format, Object... args) {
+        logger.at(Level.WARNING).log("[NpcAiLab] survival: %s", String.format(format, args));
+    }
+
+    public World world() {
+        return Universe.get().getWorld(config.worldName);
+    }
+
+    void onWorld(Runnable r) {
+        World w = world();
+        if (w == null) return;
+        w.execute(() -> {
+            try {
+                r.run();
+            } catch (RuntimeException e) {
+                logger.at(Level.WARNING).withCause(e).log("[NpcAiLab] survival: task failed");
+            }
+        });
+    }
+
+
+    void loadLayout() {
+        Path file = layoutFile();
+        if (!Files.exists(file)) {
+            warn("no layout at %s; the bundled default should have been copied there", file);
+            layout = new MapLayout();
+            return;
+        }
+        layout = MapLayout.load(file);
+        Map<Type, Integer> counts = new HashMap<>();
+        for (Spot s : layout.spots) counts.merge(s.type, 1, Integer::sum);
+        log("layout %s: %d spots %s, %d intro shots", file.getFileName(), layout.spots.size(), counts, layout.intro.size());
+    }
+
+    public void saveLayout() {
+        layout.save(layoutFile());
+        log("layout saved to %s (%d spots)", layoutFile(), layout.spots.size());
+    }
+
+    public String reload() {
+        config = SurvivalConfig.load(configFile);
+        loadLayout();
+        startClock();
+        return "Survival config and layout reloaded (" + layout.spots.size() + " spots).";
+    }
+
+    void mapInstalled() {
+        mapReady = true;
+        hunter = newHunter();
+        startClock();
+    }
+
+    private HunterBrain newHunter() {
+        return switch (config.hunter.toLowerCase()) {
+            case "none" -> new NoHunter();
+            default -> new PlaceholderHunter(this);
+        };
+    }
+
+    void startClock() {
+        if (clock != null) clock.cancel(false);
+        clock = HytaleServer.SCHEDULED_EXECUTOR.scheduleAtFixedRate(() -> onWorld(this::tick),
+                config.tickMillis, config.tickMillis, TimeUnit.MILLISECONDS);
+    }
+
+    public void shutdown() {
+        if (clock != null) clock.cancel(false);
+        World w = world();
+        if (w != null && match.state() != State.LOBBY) w.execute(() -> reset("server stopping", false));
+    }
+
+
+    Spot hideSpot(UUID player) {
+        PlayerState s = players.get(player);
+        return s == null ? null : s.hiddenIn;
+    }
+
+    boolean torchLit(UUID player) {
+        PlayerState s = players.get(player);
+        return s != null && s.torchLit;
+    }
+
+    private PlayerState state(UUID player) {
+        return players.computeIfAbsent(player, u -> new PlayerState());
+    }
+
+
+    public void openPlay(PlayerRef playerRef) {
+        if (!mapReady) {
+            playerRef.sendMessage(Message.raw("The survival map is still being built. Try /sv play in a few seconds."));
+            return;
+        }
+        World target = world();
+        Spot lobby = layout.first(Type.lobby);
+        if (target == null || lobby == null) {
+            playerRef.sendMessage(Message.raw("Survival is not set up: no world '" + config.worldName + "' or no lobby spot. See the server log."));
+            warn("openPlay: world %s loaded=%s, lobby spot=%s", config.worldName, target != null, lobby != null);
+            return;
+        }
+        UUID uuid = playerRef.getUuid();
+        if (uuid.equals(match.player()) && match.state() != State.ENDED) {
+            playerRef.sendMessage(Message.raw("You are in a match. /sv leave to give up."));
+            return;
+        }
+        boolean here = target.getWorldConfig().getUuid().equals(playerRef.getWorldUuid());
+        Ref<EntityStore> ref = playerRef.getReference();
+        if (ref == null || !ref.isValid()) return;
+        Store<EntityStore> store = ref.getStore();
+        World current = store.getExternalData().getWorld();
+        current.execute(() -> {
+            if (!ref.isValid()) return;
+            if (!here || distanceTo(store, ref, lobby) > 6) {
+                store.putComponent(ref, Teleport.getComponentType(), Teleport.createForPlayer(target,
+                        new Vector3d(lobby.x, lobby.y, lobby.z), new Rotation3f(0f, lobby.yaw, 0f)));
+                log("lobby: %s sent to the lobby%s", playerRef.getUsername(), here ? "" : " (from world " + current.getName() + ")");
+            }
+            showPlayPageLater(uuid, here ? 600 : 2500, null);
+        });
+    }
+
+    void showPlayPageLater(UUID uuid, long millis, String info) {
+        showPlayPageLater(uuid, millis, info, 8);
+    }
+
+    private void showPlayPageLater(UUID uuid, long millis, String info, int tries) {
+        HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> onWorld(() -> {
+            if (!showPlayPage(uuid, info) && tries > 1) showPlayPageLater(uuid, 1000, info, tries - 1);
+        }), millis, TimeUnit.MILLISECONDS);
+    }
+
+    private boolean showPlayPage(UUID uuid, String info) {
+        PlayerRef playerRef = Universe.get().getPlayer(uuid);
+        World w = world();
+        if (playerRef == null || w == null) return true;
+        if (uuid.equals(match.player()) && match.state() != State.LOBBY) return true;
+        if (!w.getWorldConfig().getUuid().equals(playerRef.getWorldUuid())) return false;
+        Ref<EntityStore> ref = playerRef.getReference();
+        if (ref == null || !ref.isValid() || ref.getStore() != w.getEntityStore().getStore()) return false;
+        Store<EntityStore> store = ref.getStore();
+        Player player = store.getComponent(ref, Player.getComponentType());
+        if (player == null) return false;
+        if (info == null) info = lobbyInfo(uuid);
+        player.getPageManager().openCustomPage(ref, store, new PlayPage(playerRef, this, info));
+        state(uuid).lastPageMillis = System.currentTimeMillis();
+        log("lobby: Play screen shown to %s (%s)", playerRef.getUsername(), info.isEmpty() ? "free" : info);
+        return true;
+    }
+
+    private String lobbyInfo(UUID uuid) {
+        if (match.state() == State.LOBBY) return "";
+        UUID playing = match.player();
+        PlayerRef p = playing == null ? null : Universe.get().getPlayer(playing);
+        int place = match.enqueue(uuid);
+        return (p == null ? "Someone" : p.getUsername()) + " is playing. You are number " + place + " in the queue.";
+    }
+
+    void requestPlay(UUID uuid) {
+        onWorld(() -> {
+            PlayerRef playerRef = Universe.get().getPlayer(uuid);
+            if (playerRef == null) return;
+            if (match.state() != State.LOBBY) {
+                int place = match.enqueue(uuid);
+                playerRef.sendMessage(Message.raw("A match is running. You are number " + place + " in the queue; the Play screen comes back when it is your turn."));
+                log("lobby: %s queued at %d", playerRef.getUsername(), place);
+                return;
+            }
+            UUID next = match.nextInQueue();
+            if (next != null && !next.equals(uuid) && Universe.get().getPlayer(next) != null) {
+                int place = match.enqueue(uuid);
+                playerRef.sendMessage(Message.raw("Someone was waiting before you. You are number " + place + " in the queue."));
+                return;
+            }
+            HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> onWorld(() -> begin(uuid)), 300, TimeUnit.MILLISECONDS);
+        });
+    }
+
+    void onPlayerReady(PlayerRef playerRef) {
+        if (!config.joinOpensPlay || !mapReady) return;
+        PlayerState s = state(playerRef.getUuid());
+        if (System.currentTimeMillis() - s.lastPageMillis < 5000) return;
+        if (playerRef.getUuid().equals(match.player()) && match.state() != State.LOBBY) return;
+        s.lastPageMillis = System.currentTimeMillis();
+        openPlay(playerRef);
+    }
+
+    void onPlayerLeft(UUID uuid) {
+        match.dequeue(uuid);
+        overlay.remove(uuid);
+        if (uuid.equals(match.player())) onWorld(() -> reset("the player left", false));
+        players.remove(uuid);
+    }
+
+
+    public String begin(UUID uuid) {
+        PlayerRef playerRef = Universe.get().getPlayer(uuid);
+        World w = world();
+        if (playerRef == null || w == null) return "No such player or no survival world.";
+        if (match.state() != State.LOBBY) return "A match is already " + match.state() + ".";
+        Spot start = layout.first(Type.start);
+        if (start == null) return "The layout has no start spot (/sv place start).";
+        if (layout.first(Type.door) == null) return "The layout has no old door (/sv place door).";
+        List<Spot> candidates = layout.spots(Type.key);
+        if (candidates.size() < config.keysNeeded) return "The layout has " + candidates.size() + " key spots, needs " + config.keysNeeded + ".";
+        if (!w.getWorldConfig().getUuid().equals(playerRef.getWorldUuid())) {
+            openPlay(playerRef);
+            return "Sent to the lobby first; press Play there.";
+        }
+        Ref<EntityStore> ref = playerRef.getReference();
+        if (ref == null || !ref.isValid()) return "Player not loaded.";
+        Store<EntityStore> store = w.getEntityStore().getStore();
+
+        List<Spot> keys = Match.chooseKeys(candidates, config.keysNeeded, random);
+        match.begin(uuid, keys);
+        fireState(uuid, State.LOBBY, State.INTRO);
+        log("match: %s starts; keys at %s", playerRef.getUsername(), keys.stream().map(Spot::describe).toList());
+
+        prepareMap(w, store);
+        kit(store, ref);
+        teleport(store, ref, w, start.x, start.y, start.z, start.yaw, 0f);
+
+        PlayerState ps = state(uuid);
+        if (ps.hud == null) ps.hud = new SurvivalHud(playerRef);
+        Player player = store.getComponent(ref, Player.getComponentType());
+        if (player != null) player.getHudManager().addCustomHud(playerRef, ps.hud);
+        updateStatus(uuid, ps);
+
+        if (config.introEnabled && !layout.intro.isEmpty()) playIntro(playerRef, ps, start);
+        else run();
+        return "Match started for " + playerRef.getUsername() + ".";
+    }
+
+    private void playIntro(PlayerRef playerRef, PlayerState ps, Spot start) {
+        long token = ++introToken;
+        ps.hud.fade(SurvivalHud.MAX_FADE);
+        ps.hud.letterbox(config.introLetterbox);
+        double eye = 1.6;
+        double seconds = IntroCinematic.play(playerRef, layout.intro, new Vector3d(start.x, start.y + eye, start.z), start.yaw,
+                () -> onWorld(() -> introDone(token, "client finished the sequence")));
+        fadeTo(ps.hud, 0, config.introFadeSeconds, 0.3);
+        log("intro: %d shots, %.1fs, for %s", layout.intro.size(), seconds, playerRef.getUsername());
+        if (introFallback != null) introFallback.cancel(false);
+        introFallback = HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> onWorld(() -> introDone(token, "fallback timer")),
+                (long) ((seconds + config.introFallbackSeconds) * 1000), TimeUnit.MILLISECONDS);
+    }
+
+    private void introDone(long token, String why) {
+        if (token != introToken || match.state() != State.INTRO) return;
+        log("intro: done (%s)", why);
+        run();
+    }
+
+    private void fadeTo(SurvivalHud hud, int target, double seconds, double delay) {
+        int steps = SurvivalHud.MAX_FADE;
+        for (int i = 1; i <= steps; i++) {
+            int level = target == 0 ? steps - i : i;
+            long at = (long) ((delay + seconds * i / steps) * 1000);
+            HytaleServer.SCHEDULED_EXECUTOR.schedule(() -> hud.fade(level), at, TimeUnit.MILLISECONDS);
+        }
+    }
+
+    void run() {
+        if (!match.run()) return;
+        UUID uuid = match.player();
+        PlayerRef playerRef = Universe.get().getPlayer(uuid);
+        World w = world();
+        if (playerRef == null || w == null) {
+            reset("the player is gone", false);
+            return;
+        }
+        startNanos = System.nanoTime();
+        PlayerState ps = state(uuid);
+        if (ps.hud != null) {
+            ps.hud.letterbox(false);
+            ps.hud.fade(0);
+        }
+        Spot start = layout.first(Type.start);
+        Ref<EntityStore> ref = playerRef.getReference();
+        Store<EntityStore> store = w.getEntityStore().getStore();
+        if (start != null && ref != null && ref.isValid()) teleport(store, ref, w, start.x, start.y, start.z, start.yaw, 0f);
+        fireState(uuid, State.INTRO, State.RUNNING);
+        hunter = newHunter();
+        hunter.start(w, store, layout, uuid);
+        title(playerRef, Message.raw("Find the " + match.keysNeeded() + " keys"),
+                Message.raw("Then open the old door. Press F to hide, pick things up and use doors."), true);
+        log("match: RUNNING for %s with hunter %s", playerRef.getUsername(), hunter.getClass().getSimpleName());
+    }
+
+    void caught(UUID uuid, String by) {
+        onWorld(() -> {
+            if (!uuid.equals(match.player()) || match.state() != State.RUNNING) {
+                log("caught: ignored for %s (%s, state %s)", uuid, by, match.state());
+                return;
+            }
+            end(Outcome.CAUGHT, "caught (" + by + ")");
+        });
+    }
+
+    void end(Outcome outcome, String why) {
+        State from = match.state();
+        if (!match.end(outcome)) return;
+        UUID uuid = match.player();
+        PlayerRef playerRef = Universe.get().getPlayer(uuid);
+        unhide(uuid, "match ended");
+        World w = world();
+        if (w != null) hunter.stop(w, w.getEntityStore().getStore());
+        double seconds = startNanos == 0 ? 0 : (System.nanoTime() - startNanos) / 1e9;
+        log("match: ENDED %s after %.0fs with %d/%d keys (%s)", outcome, seconds, match.keysFound(), match.keysNeeded(), why);
+        fireState(uuid, from, State.ENDED);
+        if (playerRef != null) {
+            String[] title = switch (outcome) {
+                case CAUGHT -> new String[]{"Caught", "It found you."};
+                case ESCAPED -> new String[]{"Escaped", String.format("Out in %.0f seconds.", seconds)};
+                case BOSS_UNLOCKED -> new String[]{"The armoury", "You are armed. Something stirs below."};
+            };
+            title(playerRef, Message.raw(title[0]), Message.raw(title[1]), true);
+        }
+        endAtNanos = outcome == Outcome.BOSS_UNLOCKED ? 0 : System.nanoTime() + (long) (config.endResetSeconds * 1e9);
+    }
+
+    public void reset(String why, boolean toLobby) {
+        State from = match.state();
+        UUID uuid = match.player();
+        introToken++;
+        unhide(uuid, "reset");
+        World w = world();
+        Store<EntityStore> store = w == null ? null : w.getEntityStore().getStore();
+        if (store != null) {
+            hunter.stop(w, store);
+            clearEntities(store);
+            sealDoor(w, true);
+        }
+        match.reset();
+        secretsUsed.clear();
+        batsUntil.clear();
+        startNanos = 0;
+        endAtNanos = 0;
+        if (from != State.LOBBY) fireState(uuid, from, State.LOBBY);
+        log("match: reset to LOBBY (%s)", why);
+        if (uuid != null) {
+            PlayerRef playerRef = Universe.get().getPlayer(uuid);
+            PlayerState ps = players.get(uuid);
+            if (playerRef != null && playerRef.getReference() != null && playerRef.getReference().isValid() && store != null) {
+                Ref<EntityStore> ref = playerRef.getReference();
+                Player player = store.getComponent(ref, Player.getComponentType());
+                if (player != null && ps != null && ps.hud != null) {
+                    player.getHudManager().removeCustomHud(playerRef, SurvivalHud.KEY);
+                    ps.hud = null;
+                }
+                if (config.clearInventory) clearInventory(store, ref);
+                Spot lobby = layout.first(Type.lobby);
+                if (toLobby && lobby != null && w.getWorldConfig().getUuid().equals(playerRef.getWorldUuid())) {
+                    teleport(store, ref, w, lobby.x, lobby.y, lobby.z, lobby.yaw, 0f);
+                    showPlayPageLater(uuid, 1200, "Play again?");
+                }
+            }
+        }
+        UUID next = match.nextInQueue();
+        if (next != null && Universe.get().getPlayer(next) != null) {
+            showPlayPageLater(next, 1500, "Your turn.");
+            log("lobby: next in the queue is %s", next);
+        }
+    }
+
+    private void fireState(UUID uuid, State from, State to) {
+        SurvivalEvents.fire(new SurvivalEvents.MatchStateEvent(uuid, from, to, match.outcome()));
+    }
+
+
+    private void prepareMap(World w, Store<EntityStore> store) {
+        clearEntities(store);
+        throwablesLeft.clear();
+        for (Spot s : layout.spots) if (s.type == Type.throwable && !s.block.isEmpty()) throwablesLeft.add(s);
+        List<Spot> keys = match.remainingKeys();
+        furnish(w).thenRunAsync(() -> {
+            if (match.state() == State.LOBBY) return;
+            for (Spot key : keys) {
+                Ref<EntityStore> ref = spawnMarkerItem(store, config.keyItem, new Vector3d(key.x, key.y + 0.3, key.z));
+                if (ref != null) keyEntities.put(key, ref);
+            }
+            log("map: %d throwables, %d keys spawned at %s", throwablesLeft.size(), keyEntities.size(), keys.stream().map(Spot::describe).toList());
+        }, w);
+    }
+
+    public CompletableFuture<Void> furnish(World w) {
+        List<int[]> cells = new ArrayList<>();
+        for (Spot s : layout.spots) if (!s.block.isEmpty() || s.type == Type.key) cells.add(new int[]{s.bx(), s.by(), s.bz()});
+        return withChunks(w, cells, () -> {
+            int placed = 0, kept = 0, blocked = 0;
+            for (Spot s : layout.spots) {
+                if (s.block.isEmpty() || s.type == Type.door) continue;
+                String here = blockAt(w, s.bx(), s.by(), s.bz());
+                if (s.block.equals(here)) kept++;
+                else if (setBlockIfFree(w, s.bx(), s.by(), s.bz(), s.block, s.rotation)) placed++;
+                else blocked++;
+            }
+            sealDoor(w, true);
+            log("map: spot blocks %d placed, %d already there, %d cells not free", placed, kept, blocked);
+        });
+    }
+
+    private void sealDoor(World w, boolean seal) {
+        for (Spot door : layout.spots(Type.door)) {
+            if (door.block.isEmpty()) continue;
+            int n = 0;
+            for (int x = 0; x < Math.max(1, door.sx); x++)
+                for (int y = 0; y < Math.max(1, door.sy); y++)
+                    for (int z = 0; z < Math.max(1, door.sz); z++)
+                        if (setBlock(w, door.bx() + x, door.by() + y, door.bz() + z, seal ? door.block : "Empty", 0)) n++;
+            if (n > 0) log("door: %s %d cells at %s", seal ? "sealed" : "opened", n, door.describe());
+        }
+    }
+
+    private Ref<EntityStore> spawnMarkerItem(Store<EntityStore> store, String item, Vector3d at) {
+        Holder<EntityStore> holder = ItemComponent.generateItemDrop(store, new ItemStack(item, 1), at, Rotation3f.IDENTITY, 0f, 0f, 0f);
+        if (holder == null) {
+            warn("could not create item %s", item);
+            return null;
+        }
+        holder.addComponent(PreventPickup.getComponentType(), PreventPickup.INSTANCE);
+        holder.tryRemoveComponent(DespawnComponent.getComponentType());
+        holder.addComponent(EntityStore.REGISTRY.getNonSerializedComponentType(), NonSerialized.get());
+        return store.addEntity(holder, AddReason.SPAWN);
+    }
+
+    private void clearEntities(Store<EntityStore> store) {
+        for (Ref<EntityStore> r : keyEntities.values()) if (r.isValid()) store.removeEntity(r, RemoveReason.REMOVE);
+        keyEntities.clear();
+        for (Thrown t : thrown) if (t.ref().isValid()) store.removeEntity(t.ref(), RemoveReason.REMOVE);
+        thrown.clear();
+        for (Ref<EntityStore> r : batsSpawned) if (r.isValid()) store.removeEntity(r, RemoveReason.REMOVE);
+        batsSpawned.clear();
+    }
+
+
+    static int blockIdAt(World world, int x, int y, int z) {
+        Ref<ChunkStore> ref = world.getChunkStore().getChunkSectionReferenceAtBlock(x, y, z);
+        BlockSection s = ref != null && ref.isValid() ? world.getChunkStore().getStore().getComponent(ref, BlockSection.getComponentType()) : null;
+        return s == null ? -1 : s.get(x, y, z);
+    }
+
+    static String blockAt(World world, int x, int y, int z) {
+        int id = blockIdAt(world, x, y, z);
+        if (id <= 0) return id == 0 ? "Empty" : null;
+        BlockType t = BlockType.getAssetMap().getAsset(id);
+        return t == null ? null : t.getId();
+    }
+
+    static boolean setBlock(World world, int x, int y, int z, String blockId, int rotation) {
+        int id = BlockType.getAssetMap().getIndex(blockId);
+        BlockType type = id < 0 ? null : BlockType.getAssetMap().getAsset(id);
+        Ref<ChunkStore> section = world.getChunkStore().getChunkSectionReferenceAtBlock(x, y, z);
+        if (type == null || section == null || !section.isValid()) return false;
+        return BlockOperations.setBlock(world.getChunkStore(), section, x, y, z, id, type, rotation, FillerBlockUtil.NO_FILLER, SetBlockSettings.NONE);
+    }
+
+    private static boolean setBlockIfFree(World world, int x, int y, int z, String blockId, int rotation) {
+        String here = blockAt(world, x, y, z);
+        if (here == null || !(here.equals("Empty") || here.equals(blockId))) return false;
+        return !here.equals(blockId) && setBlock(world, x, y, z, blockId, rotation);
+    }
+
+    static CompletableFuture<Void> withChunks(World world, List<int[]> cells, Runnable then) {
+        Set<Long> columns = new LinkedHashSet<>();
+        for (int[] c : cells) columns.add(ChunkUtil.indexChunkFromBlock(c[0], c[2]));
+        CompletableFuture<?>[] loads = columns.stream()
+                .map(col -> world.getChunkStore().getChunkReferenceAsync(col, GetChunkFlags.SET_TICKING))
+                .toArray(CompletableFuture[]::new);
+        return CompletableFuture.allOf(loads).thenRunAsync(then, world);
+    }
+
+
+    private void kit(Store<EntityStore> store, Ref<EntityStore> ref) {
+        if (config.clearInventory) clearInventory(store, ref);
+        InventoryComponent.Utility utility = store.getComponent(ref, InventoryComponent.Utility.getComponentType());
+        ItemStack torch = new ItemStack(config.torchItem, 1);
+        if (utility != null && utility.getInventory().canAddItemStack(torch)) {
+            utility.getInventory().addItemStack(torch);
+            utility.setActiveSlot((byte) 0, ref, store);
+        } else {
+            give(store, ref, config.torchItem, 1);
+        }
+    }
+
+    static void clearInventory(Store<EntityStore> store, Ref<EntityStore> ref) {
+        for (var type : List.of(InventoryComponent.Hotbar.getComponentType(), InventoryComponent.Storage.getComponentType(),
+                InventoryComponent.Utility.getComponentType(), InventoryComponent.Armor.getComponentType())) {
+            InventoryComponent inv = store.getComponent(ref, type);
+            if (inv != null) inv.getInventory().clear();
+        }
+    }
+
+    static boolean give(Store<EntityStore> store, Ref<EntityStore> ref, String item, int count) {
+        var inv = InventoryComponent.getCombined(store, ref, InventoryComponent.HOTBAR_FIRST);
+        return inv != null && inv.addItemStack(new ItemStack(item, count)).succeeded();
+    }
+
+    private static void giveReward(Store<EntityStore> store, Ref<EntityStore> ref, String item) {
+        InventoryComponent.Armor armor = store.getComponent(ref, InventoryComponent.Armor.getComponentType());
+        ItemStack stack = new ItemStack(item, 1);
+        if (armor != null && item.startsWith("Armor_") && armor.getInventory().canAddItemStack(stack)) {
+            armor.getInventory().addItemStack(stack);
+            return;
+        }
+        give(store, ref, item, 1);
+    }
+
+    private static boolean matches(ItemStack stack, String globs) {
+        return stack != null && !stack.isEmpty() && SensesConfig.matchesAny(stack.getItemId(), globs);
+    }
+
+
+    private void tick() {
+        World w = world();
+        if (w == null) return;
+        Store<EntityStore> store = w.getEntityStore().getStore();
+        long now = System.nanoTime();
+        if (match.state() == State.RUNNING || match.state() == State.INTRO) tickMatch(w, store, now);
+        if (match.state() == State.ENDED && endAtNanos != 0 && now >= endAtNanos) reset("end screen over", true);
+        tickThrown(w, store, now);
+        if (!overlay.isEmpty() && now >= nextOverlayNanos) {
+            nextOverlayNanos = now + 1_000_000_000L;
+            drawOverlay(w, store);
+        }
+    }
+
+    private void tickMatch(World w, Store<EntityStore> store, long now) {
+        UUID uuid = match.player();
+        PlayerRef playerRef = uuid == null ? null : Universe.get().getPlayer(uuid);
+        Ref<EntityStore> ref = playerRef == null ? null : playerRef.getReference();
+        if (ref == null || !ref.isValid() || !w.getWorldConfig().getUuid().equals(playerRef.getWorldUuid())) {
+            reset("the player left the survival world", false);
+            return;
+        }
+        PlayerState ps = state(uuid);
+        trackTorch(store, ref, uuid, ps);
+        if (match.state() != State.RUNNING) return;
+
+        Vector3d pos = position(store, ref);
+        if (pos == null) return;
+        if (ps.hiddenIn != null) holdHidden(store, ref, w, uuid, ps, pos);
+
+        if (now >= nextMarkerNanos) {
+            nextMarkerNanos = now + (long) (config.markerEverySeconds * 1e9);
+            for (Spot key : match.remainingKeys()) particle(store, config.keyParticle, new Vector3d(key.x, key.y + 0.6, key.z), null, 48);
+        }
+        for (Spot secret : layout.spots(Type.secret)) {
+            if (!secretsUsed.contains(secret) && secret.distanceTo(pos.x, pos.y, pos.z) <= radius(secret, config.secretRadius)) {
+                secretsUsed.add(secret);
+                for (String item : config.rewardItems.split(",")) if (!item.isBlank()) giveReward(store, ref, item.trim());
+                log("secret: %s found the secret room at %s; reward %s", playerRef.getUsername(), secret.describe(), config.rewardItems);
+                end(Outcome.BOSS_UNLOCKED, "secret room");
+                return;
+            }
+        }
+        for (Spot roost : layout.spots(Type.bats)) {
+            if (roost.distanceTo(pos.x, pos.y, pos.z) > radius(roost, config.batsRadius)) continue;
+            if (batsUntil.getOrDefault(roost, 0L) > now) continue;
+            batsUntil.put(roost, now + (long) (config.batsCooldownSeconds * 1e9));
+            disturbBats(w, store, roost, uuid);
+        }
+        hunter.tick(w, store, (now - startNanos) / 1e9);
+        updateStatus(uuid, ps);
+        if (ps.hud != null && ps.hiddenIn == null) ps.hud.hint(aimHint(store, ref));
+    }
+
+    private void trackTorch(Store<EntityStore> store, Ref<EntityStore> ref, UUID uuid, PlayerState ps) {
+        InventoryComponent.Utility utility = store.getComponent(ref, InventoryComponent.Utility.getComponentType());
+        boolean lit = matches(InventoryComponent.getItemInHand(store, ref), config.torchItems)
+                || (utility != null && matches(utility.getActiveItem(), config.torchItems));
+        if (lit == ps.torchLit) return;
+        ps.torchLit = lit;
+        log("torch: %s %s", uuid, lit ? "lit" : "out");
+        SurvivalEvents.fire(new SurvivalEvents.TorchEvent(uuid, lit));
+    }
+
+    private void updateStatus(UUID uuid, PlayerState ps) {
+        if (ps.hud == null) return;
+        String keys = "Keys " + match.keysFound() + "/" + match.keysNeeded() + (match.doorUnlocked() ? "  -  the old door opens" : "");
+        ps.hud.status(match.state() == State.RUNNING, keys, ps.torchLit ? "Torch lit" : "Torch out");
+    }
+
+    private String aimHint(Store<EntityStore> store, Ref<EntityStore> ref) {
+        Spot s = target(store, ref);
+        if (s == null) return "";
+        return switch (s.type) {
+            case hide -> "F  hide in the " + (s.kind.isEmpty() ? "hiding spot" : s.kind.equals("crawl") ? "crawlspace" : s.kind);
+            case key -> "F  take the key";
+            case throwable -> "F  pick it up (Q or click to throw)";
+            case door -> match.doorUnlocked() ? "F  open the old door" : "The old door is locked (" + match.keysFound() + "/" + match.keysNeeded() + " keys)";
+            default -> "";
+        };
+    }
+
+
+    void interact(UUID uuid, String via) {
+        onWorld(() -> {
+            if (!uuid.equals(match.player()) || match.state() != State.RUNNING) return;
+            PlayerState ps = state(uuid);
+            long nowMs = System.currentTimeMillis();
+            if (nowMs - ps.lastInteract < config.interactCooldownMillis) return;
+            ps.lastInteract = nowMs;
+            PlayerRef playerRef = Universe.get().getPlayer(uuid);
+            World w = world();
+            if (playerRef == null || w == null) return;
+            Ref<EntityStore> ref = playerRef.getReference();
+            if (ref == null || !ref.isValid()) return;
+            Store<EntityStore> store = w.getEntityStore().getStore();
+            if (ps.hiddenIn != null) {
+                unhide(uuid, "F");
+                return;
+            }
+            Spot s = target(store, ref);
+            if (config.debug) log("interact: %s pressed F via %s -> %s", playerRef.getUsername(), via, s == null ? "nothing" : s.describe());
+            if (s == null) return;
+            switch (s.type) {
+                case hide -> hide(store, ref, w, playerRef, ps, s);
+                case key -> takeKey(store, ref, playerRef, s);
+                case throwable -> pickUp(w, store, ref, playerRef, s);
+                case door -> useOldDoor(w, store, playerRef, s);
+                default -> {}
+            }
+        });
+    }
+
+    private List<Spot> interactables() {
+        List<Spot> out = new ArrayList<>(layout.spots(Type.hide));
+        out.addAll(match.remainingKeys());
+        out.addAll(throwablesLeft);
+        out.addAll(layout.spots(Type.door));
+        return out;
+    }
+
+    private Spot target(Store<EntityStore> store, Ref<EntityStore> ref) {
+        Vector3d pos = position(store, ref);
+        HeadRotation head = store.getComponent(ref, HeadRotation.getComponentType());
+        if (pos == null || head == null) return null;
+        double eye = ModelComponent.getEyeHeight(ref, store);
+        Vector3d dir = Transform.getDirection(head.getRotation().pitch(), head.getRotation().yaw());
+        return MapLayout.pickTarget(interactables(), pos.x, pos.y + eye, pos.z, dir.x, dir.y, dir.z,
+                config.interactRange, config.interactAimRadius);
+    }
+
+    boolean claimsBlock(UUID uuid, int x, int y, int z) {
+        if (!playing(uuid)) return false;
+        for (Spot s : interactables()) if (s.type != Type.door && s.distanceTo(x + 0.5, y, z + 0.5) <= 1.5) return true;
+        return false;
+    }
+
+    boolean playing(UUID uuid) {
+        return uuid.equals(match.player()) && match.state() == State.RUNNING;
+    }
+
+    boolean isOldDoor(int x, int y, int z) {
+        for (Spot s : layout.spots(Type.door)) {
+            if (x >= s.bx() && x < s.bx() + Math.max(1, s.sx) && y >= s.by() && y < s.by() + Math.max(1, s.sy)
+                    && z >= s.bz() && z < s.bz() + Math.max(1, s.sz)) return true;
+        }
+        return false;
+    }
+
+    boolean hunterHit(UUID player, Ref<EntityStore> source) {
+        Ref<EntityStore> h = hunter.hunter();
+        if (h == null || !h.equals(source) || !player.equals(match.player()) || match.state() != State.RUNNING) return false;
+        return hunter.onHit(player, hideSpot(player) != null);
+    }
+
+
+    private void hide(Store<EntityStore> store, Ref<EntityStore> ref, World w, PlayerRef playerRef, PlayerState ps, Spot spot) {
+        UUID uuid = playerRef.getUuid();
+        for (Map.Entry<UUID, PlayerState> e : players.entrySet()) {
+            if (spot.equals(e.getValue().hiddenIn)) {
+                playerRef.sendMessage(Message.raw("Someone is already hiding there."));
+                return;
+            }
+        }
+        Vector3d pos = position(store, ref);
+        HeadRotation head = store.getComponent(ref, HeadRotation.getComponentType());
+        ps.hideFrom = pos;
+        ps.hideFromYaw = head == null ? 0f : head.getRotation().yaw();
+        ps.hiddenIn = spot;
+        teleport(store, ref, w, spot.x, spot.y, spot.z, spot.yaw, 0f);
+        lockMovement(store, ref, playerRef, true);
+        Player player = store.getComponent(ref, Player.getComponentType());
+        if (player != null) player.executeBlockDamage = false;
+        peekCamera(playerRef, spot);
+        if (ps.hud != null) ps.hud.hint("Hidden in the " + spot.kind + ".  F" + (config.hideLeaveOnJump ? " or jump" : "") + " to come out.");
+        log("hide: %s hides in the %s at %s", playerRef.getUsername(), spot.kind, spot.describe());
+        SurvivalEvents.fire(new SurvivalEvents.HideEvent(uuid, spot, true));
+    }
+
+    private void holdHidden(Store<EntityStore> store, Ref<EntityStore> ref, World w, UUID uuid, PlayerState ps, Vector3d pos) {
+        MovementStatesComponent movement = store.getComponent(ref, MovementStatesComponent.getComponentType());
+        MovementStates ms = movement == null ? null : movement.getMovementStates();
+        if (config.hideLeaveOnJump && ms != null && ms.jumping) {
+            unhide(uuid, "jump");
+            return;
+        }
+        Spot s = ps.hiddenIn;
+        if (Math.hypot(pos.x - s.x, pos.z - s.z) > config.hideDrift || Math.abs(pos.y - s.y) > 1.5) {
+            teleport(store, ref, w, s.x, s.y, s.z, s.yaw, 0f);
+        }
+    }
+
+    void unhide(UUID uuid, String why) {
+        if (uuid == null) return;
+        PlayerState ps = players.get(uuid);
+        if (ps == null || ps.hiddenIn == null) return;
+        Spot spot = ps.hiddenIn;
+        ps.hiddenIn = null;
+        PlayerRef playerRef = Universe.get().getPlayer(uuid);
+        World w = world();
+        Ref<EntityStore> ref = playerRef == null ? null : playerRef.getReference();
+        if (ref != null && ref.isValid() && w != null) {
+            Store<EntityStore> store = w.getEntityStore().getStore();
+            lockMovement(store, ref, playerRef, false);
+            Player player = store.getComponent(ref, Player.getComponentType());
+            if (player != null) player.executeBlockDamage = true;
+            CameraManager camera = store.getComponent(ref, CameraManager.getComponentType());
+            if (camera != null) camera.resetCamera(playerRef);
+            if (ps.hideFrom != null) teleport(store, ref, w, ps.hideFrom.x, ps.hideFrom.y, ps.hideFrom.z, ps.hideFromYaw, 0f);
+            if (ps.hud != null) ps.hud.hint("");
+        }
+        log("hide: %s left the %s (%s)", uuid, spot.kind, why);
+        SurvivalEvents.fire(new SurvivalEvents.HideEvent(uuid, spot, false));
+    }
+
+    private static void lockMovement(Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef playerRef, boolean lock) {
+        MovementManager mm = store.getComponent(ref, MovementManager.getComponentType());
+        if (mm == null) return;
+        if (lock) {
+            MovementSettings s = mm.getSettings();
+            s.baseSpeed = 0f;
+            s.climbSpeed = 0f;
+            s.climbSpeedLateral = 0f;
+            s.collisionExpulsionForce = 0f;
+        } else {
+            mm.applyDefaultSettings();
+        }
+        mm.update(playerRef.getPacketHandler());
+    }
+
+    private void peekCamera(PlayerRef playerRef, Spot spot) {
+        double peek = spot.low() ? config.hidePeekLow : config.hidePeekHigh;
+        double fx = -Math.sin(spot.yaw), fz = -Math.cos(spot.yaw);
+        ServerCameraSettings s = new ServerCameraSettings();
+        s.attachedToType = AttachedToType.None;
+        s.isFirstPerson = false;
+        s.positionType = PositionType.Custom;
+        s.position = new Position(spot.x + fx * 0.35, spot.y + peek, spot.z + fz * 0.35);
+        s.rotationType = RotationType.Custom;
+        s.rotation = new Direction(spot.yaw, (float) Math.toRadians(config.hidePeekPitchDegrees), 0f);
+        s.applyLookType = ApplyLookType.Rotation;
+        s.allowPitchControls = false;
+        s.positionLerpSpeed = 0.3f;
+        s.rotationLerpSpeed = 0.3f;
+        s.displayCursor = false;
+        s.skipCharacterPhysics = false;
+        playerRef.getPacketHandler().writeNoCache(new SetServerCamera(ClientCameraView.Custom, true, s));
+    }
+
+
+    private void takeKey(Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef playerRef, Spot key) {
+        if (!match.pickKey(key)) return;
+        Ref<EntityStore> marker = keyEntities.remove(key);
+        if (marker != null && marker.isValid()) store.removeEntity(marker, RemoveReason.REMOVE);
+        give(store, ref, config.keyItem, 1);
+        Vector3d at = new Vector3d(key.x, key.y, key.z);
+        log("key: %s picked key %d/%d at %s", playerRef.getUsername(), match.keysFound(), match.keysNeeded(), key.describe());
+        noise(world(), at, config.keyNoise, NoiseSource.KEY, playerRef.getUuid());
+        SurvivalEvents.fire(new SurvivalEvents.KeyEvent(playerRef.getUuid(), match.keysFound(), match.keysNeeded(), at));
+        title(playerRef, Message.raw("Key " + match.keysFound() + " of " + match.keysNeeded()),
+                Message.raw(match.doorUnlocked() ? "Now find the old door." : "One more is hidden somewhere."), false);
+    }
+
+    private void pickUp(World w, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef playerRef, Spot spot) {
+        String item = spot.block.isEmpty() ? spot.kind : spot.block;
+        if (item.isEmpty()) return;
+        String here = blockAt(w, spot.bx(), spot.by(), spot.bz());
+        if (item.equals(here)) setBlock(w, spot.bx(), spot.by(), spot.bz(), "Empty", 0);
+        throwablesLeft.remove(spot);
+        give(store, ref, item, 1);
+        log("throwable: %s picked up %s at %s", playerRef.getUsername(), item, spot.describe());
+    }
+
+    private void useOldDoor(World w, Store<EntityStore> store, PlayerRef playerRef, Spot door) {
+        Vector3d at = new Vector3d(door.bx() + door.sx / 2.0, door.y + 1, door.bz() + door.sz / 2.0);
+        if (!match.doorUnlocked()) {
+            sound(store, config.doorLockedSound, at);
+            log("door: %s tried the locked old door (%d/%d keys)", playerRef.getUsername(), match.keysFound(), match.keysNeeded());
+            if (Universe.get().getPlayer(playerRef.getUuid()) != null)
+                playerRef.sendMessage(Message.raw("The old door is locked. Keys " + match.keysFound() + "/" + match.keysNeeded() + "."));
+            return;
+        }
+        sealDoor(w, false);
+        sound(store, config.doorUnlockSound, at);
+        noise(w, at, config.doorFastNoise, NoiseSource.DOOR, playerRef.getUuid());
+        log("door: %s opened the old door with %d keys", playerRef.getUsername(), match.keysFound());
+        end(Outcome.ESCAPED, "old door opened");
+    }
+
+    void doorUsed(UUID uuid, Vector3d at, String blockId) {
+        onWorld(() -> {
+            World w = world();
+            PlayerRef playerRef = Universe.get().getPlayer(uuid);
+            if (w == null || playerRef == null || playerRef.getReference() == null) return;
+            Store<EntityStore> store = w.getEntityStore().getStore();
+            MovementStatesComponent movement = store.getComponent(playerRef.getReference(), MovementStatesComponent.getComponentType());
+            MovementStates ms = movement == null ? new MovementStates() : movement.getMovementStates();
+            boolean crouch = ms.crouching || ms.forcedCrouching;
+            boolean fast = ms.running || ms.sprinting;
+            double range = crouch ? config.doorCrouchNoise : fast ? config.doorFastNoise : config.doorNoise;
+            log("noise: %s used %s at %.0f %.0f %.0f (%s, %.0f blocks)", playerRef.getUsername(), blockId, at.x, at.y, at.z,
+                    crouch ? "sneaking" : fast ? "fast" : "normal", range);
+            noise(w, at, range, NoiseSource.DOOR, uuid);
+        });
+    }
+
+    void throwHeld(UUID uuid, ItemStack fromDrop) {
+        onWorld(() -> {
+            if (!uuid.equals(match.player()) || match.state() != State.RUNNING) return;
+            PlayerRef playerRef = Universe.get().getPlayer(uuid);
+            World w = world();
+            Ref<EntityStore> ref = playerRef == null ? null : playerRef.getReference();
+            if (w == null || ref == null || !ref.isValid()) return;
+            Store<EntityStore> store = w.getEntityStore().getStore();
+            ItemStack one;
+            if (fromDrop != null) {
+                one = fromDrop;
+            } else {
+                InventoryComponent.Hotbar hotbar = store.getComponent(ref, InventoryComponent.Hotbar.getComponentType());
+                ItemStack held = hotbar == null ? null : hotbar.getActiveItem();
+                if (!matches(held, config.throwableItems)) return;
+                hotbar.getInventory().removeItemStackFromSlot((short) hotbar.getActiveSlot(), 1);
+                one = new ItemStack(held.getItemId(), 1);
+            }
+            HeadRotation head = store.getComponent(ref, HeadRotation.getComponentType());
+            Vector3d dir = head == null ? new Vector3d(0, 0, 1) : Transform.getDirection(head.getRotation().pitch(), head.getRotation().yaw());
+            Ref<EntityStore> item = ItemUtils.throwItem(ref, store, one, dir, (float) config.throwSpeed);
+            if (item == null) {
+                give(store, ref, one.getItemId(), one.getQuantity());
+                return;
+            }
+            store.putComponent(item, PreventPickup.getComponentType(), PreventPickup.INSTANCE);
+            store.putComponent(item, EntityStore.REGISTRY.getNonSerializedComponentType(), NonSerialized.get());
+            Vector3d from = position(store, item);
+            thrown.add(new Thrown(item, one.getItemId(), uuid, System.nanoTime(), from == null ? new Vector3d() : from));
+            log("throw: %s threw %s", playerRef.getUsername(), one.getItemId());
+        });
+    }
+
+    private void tickThrown(World w, Store<EntityStore> store, long now) {
+        for (int i = thrown.size() - 1; i >= 0; i--) {
+            Thrown t = thrown.get(i);
+            Vector3d p = t.ref().isValid() ? position(store, t.ref()) : null;
+            double age = (now - t.startNanos()) / 1e9;
+            boolean landed = p != null && age > 0.3 && p.distance(t.last()) < 0.03;
+            if (p != null && !landed && age < config.throwMaxSeconds) {
+                thrown.set(i, new Thrown(t.ref(), t.item(), t.thrower(), t.startNanos(), p));
+                continue;
+            }
+            thrown.remove(i);
+            Vector3d at = p == null ? t.last() : p;
+            if (t.ref().isValid()) store.removeEntity(t.ref(), RemoveReason.REMOVE);
+            sound(store, config.throwBreakSound, at);
+            particle(store, config.throwBreakParticle, new Vector3d(at.x, at.y + 0.3, at.z), null, 48);
+            log("throw: %s broke at %.1f %.1f %.1f after %.1fs", t.item(), at.x, at.y, at.z, age);
+            noise(w, at, config.throwNoise, NoiseSource.THROW, t.thrower());
+        }
+    }
+
+
+    private void disturbBats(World w, Store<EntityStore> store, Spot roost, UUID uuid) {
+        Vector3d at = new Vector3d(roost.x, roost.y + 1.5, roost.z);
+        int n = 0;
+        for (int i = 0; i < config.batsCount; i++) {
+            Vector3d p = new Vector3d(at.x + random.nextDouble() - 0.5, at.y + random.nextDouble(), at.z + random.nextDouble() - 0.5);
+            var spawned = NPCPlugin.get().spawnNPC(store, config.batsRole, null, p, new Rotation3f(0f, (float) (random.nextDouble() * Math.PI * 2), 0f));
+            if (spawned != null) {
+                Ref<EntityStore> bat = spawned.first();
+                store.putComponent(bat, EntityStore.REGISTRY.getNonSerializedComponentType(), NonSerialized.get());
+                batsSpawned.add(bat);
+                n++;
+                w.scheduleAfter(() -> {
+                    if (bat.isValid()) store.removeEntity(bat, RemoveReason.REMOVE);
+                    batsSpawned.remove(bat);
+                }, (long) (config.batsSeconds * 1000), TimeUnit.MILLISECONDS);
+            }
+        }
+        sound(store, config.batsSound, at);
+        log("bats: disturbed at %s, %d bats", roost.describe(), n);
+        noise(w, at, config.batsNoise, NoiseSource.BATS, uuid);
+        SurvivalEvents.fire(new SurvivalEvents.BatsEvent(at, uuid));
+    }
+
+
+    void noise(World w, Vector3d at, double loudness, NoiseSource source, UUID player) {
+        if (w == null || loudness <= 0) return;
+        if (config.debug) log("noise: %s at %.1f %.1f %.1f, %.0f blocks", source, at.x, at.y, at.z, loudness);
+        SurvivalEvents.fire(new SurvivalEvents.NoiseEvent(w.getName(), new Vector3d(at), loudness, source, player));
+        Ref<EntityStore> src = null;
+        PlayerRef p = player == null ? null : Universe.get().getPlayer(player);
+        if (p != null) src = p.getReference();
+        hearing.emit(w, new Noise(source.name(), new Vector3d(at), Math.min(4, loudness), loudness, src));
+    }
+
+
+    public boolean toggleOverlay(UUID uuid) {
+        if (overlay.remove(uuid)) {
+            PlayerState ps = players.get(uuid);
+            if (ps != null && ps.hud != null) ps.hud.debug("");
+            onWorld(() -> {
+                PlayerRef p = Universe.get().getPlayer(uuid);
+                PlayerState s = players.get(uuid);
+                if (p != null && s != null && s.hud != null && match.player() != uuid && p.getReference() != null) {
+                    Player player = p.getReference().getStore().getComponent(p.getReference(), Player.getComponentType());
+                    if (player != null) player.getHudManager().removeCustomHud(p, SurvivalHud.KEY);
+                    s.hud = null;
+                }
+            });
+            return false;
+        }
+        overlay.add(uuid);
+        return true;
+    }
+
+    private static final Map<Type, Color> TYPE_COLOR = Map.of(
+            Type.hide, new Color((byte) 60, (byte) 140, (byte) 255),
+            Type.key, new Color((byte) 255, (byte) 215, (byte) 0),
+            Type.throwable, new Color((byte) 255, (byte) 140, (byte) 40),
+            Type.food, new Color((byte) 120, (byte) 220, (byte) 60),
+            Type.bats, new Color((byte) 170, (byte) 60, (byte) 220),
+            Type.start, new Color((byte) 255, (byte) 255, (byte) 255),
+            Type.lobby, new Color((byte) 160, (byte) 160, (byte) 160),
+            Type.secret, new Color((byte) 0, (byte) 255, (byte) 220),
+            Type.door, new Color((byte) 255, (byte) 40, (byte) 40),
+            Type.den, new Color((byte) 120, (byte) 0, (byte) 0));
+
+    private void drawOverlay(World w, Store<EntityStore> store) {
+        for (UUID uuid : overlay) {
+            PlayerRef p = Universe.get().getPlayer(uuid);
+            Ref<EntityStore> ref = p == null ? null : p.getReference();
+            if (ref == null || !ref.isValid() || !w.getWorldConfig().getUuid().equals(p.getWorldUuid())) continue;
+            Vector3d pos = position(store, ref);
+            if (pos == null) continue;
+            List<Spot> near = layout.spots.stream().filter(s -> s.distanceTo(pos.x, pos.y, pos.z) <= config.overlayRange)
+                    .sorted(Comparator.comparingDouble(s -> s.distanceTo(pos.x, pos.y, pos.z))).toList();
+            List<Ref<EntityStore>> viewer = List.of(ref);
+            for (Spot s : near) {
+                ParticleUtil.spawnParticleEffect(config.overlayParticle, new Vector3d(s.x, s.y + 0.8, s.z), 0f, 0f, 0f, 1f,
+                        TYPE_COLOR.get(s.type), viewer, store);
+            }
+            StringBuilder sb = new StringBuilder("Survival layout, " + near.size() + " spots within " + (int) config.overlayRange + " (nearest first):\n");
+            for (Spot s : near.subList(0, Math.min(14, near.size()))) {
+                sb.append(String.format("%-9s %-9s %4.1fm  %.0f %.0f %.0f%n", s.type, s.kind, s.distanceTo(pos.x, pos.y, pos.z), s.x, s.y, s.z));
+            }
+            PlayerState ps = state(uuid);
+            if (ps.hud == null) {
+                ps.hud = new SurvivalHud(p);
+                Player player = store.getComponent(ref, Player.getComponentType());
+                if (player != null) player.getHudManager().addCustomHud(p, ps.hud);
+            }
+            ps.hud.debug(sb.toString());
+        }
+    }
+
+
+    private static double radius(Spot s, double fallback) {
+        return s.radius > 0 ? s.radius : fallback;
+    }
+
+    static Vector3d position(Store<EntityStore> store, Ref<EntityStore> ref) {
+        TransformComponent t = store.getComponent(ref, TransformComponent.getComponentType());
+        return t == null ? null : new Vector3d(t.getPosition());
+    }
+
+    private static double distanceTo(Store<EntityStore> store, Ref<EntityStore> ref, Spot s) {
+        Vector3d p = position(store, ref);
+        return p == null ? Double.MAX_VALUE : s.distanceTo(p.x, p.y, p.z);
+    }
+
+    static void teleport(Store<EntityStore> store, Ref<EntityStore> ref, World w, double x, double y, double z, float yaw, float pitch) {
+        store.putComponent(ref, Teleport.getComponentType(), Teleport.createForPlayer(w, new Vector3d(x, y, z), new Rotation3f(pitch, yaw, 0f)));
+    }
+
+    private static void title(PlayerRef playerRef, Message primary, Message secondary, boolean major) {
+        EventTitleUtil.showEventTitleToPlayer(playerRef, primary, secondary, major ? EventTitleStyle.Major : EventTitleStyle.Default,
+                null, EventTitleUtil.DEFAULT_DURATION, EventTitleUtil.DEFAULT_FADE_DURATION, EventTitleUtil.DEFAULT_FADE_DURATION);
+    }
+
+    private static void sound(Store<EntityStore> store, String id, Vector3d at) {
+        if (id == null || id.isBlank()) return;
+        int index = SoundEvent.getAssetMap().getIndex(id);
+        if (index < 0) return;
+        SoundUtil.playSoundEvent3d(index, SoundCategory.SFX, at.x, at.y, at.z, store);
+    }
+
+    private static void particle(Store<EntityStore> store, String system, Vector3d at, Color color, double range) {
+        if (system == null || system.isBlank()) return;
+        List<Ref<EntityStore>> viewers = new ArrayList<>();
+        store.getResource(EntityModule.get().getPlayerSpatialResourceType()).getSpatialStructure().collect(at, range, viewers);
+        if (!viewers.isEmpty()) ParticleUtil.spawnParticleEffect(system, at, 0f, 0f, 0f, 1f, color, viewers, store);
+    }
+
+    boolean isCreative(Store<EntityStore> store, Ref<EntityStore> ref) {
+        Player p = store.getComponent(ref, Player.getComponentType());
+        return p != null && p.getGameMode() == GameMode.Creative;
+    }
+}

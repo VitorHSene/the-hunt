@@ -1,0 +1,84 @@
+package com.sene.vitor.npcailab.survival;
+
+import com.sene.vitor.npcailab.config.Tunables;
+
+import java.nio.file.Path;
+
+public final class SurvivalConfig {
+
+    public boolean debug = true;
+
+    public String worldName = "survival";
+    public String mapName = "a2";
+    public int mapOriginX = 1000;
+    public int mapOriginY = 63;
+    public int mapOriginZ = 300;
+    public boolean joinOpensPlay = true;
+    public boolean protectMap = true;
+
+    public int keysNeeded = 2;
+    public double endResetSeconds = 8;
+    public boolean clearInventory = true;
+    public String torchItem = "Furniture_Crude_Torch";
+    public String torchItems = "*Torch*";
+    public String keyItem = "Coffer_Key";
+    public String keyParticle = "Block_Treasure_Sparks";
+    public double markerEverySeconds = 1;
+    public String rewardItems = "Armor_Iron_Head,Armor_Iron_Chest,Armor_Iron_Hands,Armor_Iron_Legs,Weapon_Shield_Iron";
+    public double secretRadius = 2.5;
+    public String doorBlock = "Wood_Blackwood_Planks";
+    public String doorUnlockSound = "SFX_Door_Ancient_Open";
+    public String doorLockedSound = "SFX_Door_Ancient_Close";
+
+    public double interactRange = 3.5;
+    public double interactAimRadius = 1.2;
+    public int interactCooldownMillis = 300;
+
+    public double hidePeekHigh = 1.5;
+    public double hidePeekLow = 0.5;
+    public double hidePeekPitchDegrees = -8;
+    public boolean hideLeaveOnJump = true;
+    public double hideDrift = 0.6;
+
+    public double doorNoise = 12;
+    public double doorFastNoise = 24;
+    public double doorCrouchNoise = 5;
+    public String doorBlocks = "*Door*";
+
+    public String throwableItems = "*Pot*,Deco_Bone_Full,Deco_Potion";
+    public double throwSpeed = 14;
+    public double throwNoise = 28;
+    public String throwBreakSound = "SFX_Clay_Pot_Small_Break";
+    public String throwBreakParticle = "Block_Break_Clay";
+    public double throwMaxSeconds = 6;
+    public String throwableBlock = "Furniture_Village_Pot";
+    public String hideFurniture = "wardrobe=Furniture_Human_Ruins_Wardrobe,bed=Furniture_Human_Ruins_Bed,table=Furniture_Human_Ruins_Table,chest=Furniture_Human_Ruins_Chest_Small";
+
+    public double keyNoise = 6;
+
+    public double batsRadius = 4;
+    public int batsCount = 3;
+    public double batsSeconds = 8;
+    public double batsNoise = 20;
+    public double batsCooldownSeconds = 120;
+    public String batsRole = "Bat";
+    public String batsSound = "SFX_Bat_Alerted";
+
+    public boolean introEnabled = true;
+    public boolean introLetterbox = true;
+    public double introFallbackSeconds = 4;
+    public double introFadeSeconds = 0.8;
+
+    public String hunter = "placeholder";
+    public String hunterRole = "Lab_Werewolf";
+    public double hunterSpawnDelaySeconds = 6;
+
+    public double overlayRange = 40;
+    public String overlayParticle = "Alerted";
+
+    public int tickMillis = 100;
+
+    public static SurvivalConfig load(Path file) {
+        return Tunables.load(new SurvivalConfig(), file, "Survival mode tunables: blocks and seconds. /sv reload applies them.");
+    }
+}

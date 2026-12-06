@@ -1,0 +1,30 @@
+{
+  "Version": 4,
+  "DisplayName": "Survival",
+  "Seed": 1,
+  "WorldGen": {
+    "Type": "Flat",
+    "Tint": "#3f5a2c",
+    "Layers": [
+      { "From": 0, "To": 1, "BlockType": "Rock_Bedrock", "Environment": "Env_Zone1" },
+      { "From": 1, "To": 56, "BlockType": "Rock_Stone", "Environment": "Env_Zone1" },
+      { "From": 56, "To": 63, "BlockType": "Soil_Dirt", "Environment": "Env_Zone1" },
+      { "From": 63, "To": 64, "BlockType": "Soil_Grass", "Environment": "Env_Zone1" }
+    ]
+  },
+  "WorldMap": { "Type": "WorldGen" },
+  "ChunkStorage": { "Type": "Hytale" },
+  "IsTicking": true,
+  "IsBlockTicking": true,
+  "IsPvpEnabled": false,
+  "IsFallDamageEnabled": true,
+  "IsGameTimePaused": true,
+  "GameTime": "0001-01-01T00:30:00Z",
+  "IsSpawningNPC": false,
+  "IsBlockSpawnersEnabled": false,
+  "IsSpawnMarkersEnabled": false,
+  "IsSavingPlayers": true,
+  "IsSavingChunks": true,
+  "SaveNewChunks": true,
+  "IsUnloadingChunks": true
+}

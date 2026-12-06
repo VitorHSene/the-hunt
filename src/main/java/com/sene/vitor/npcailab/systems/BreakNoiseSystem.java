@@ -3,6 +3,8 @@ package com.sene.vitor.npcailab.systems;
 import com.sene.vitor.npcailab.config.SensesConfig;
 import com.sene.vitor.npcailab.hearing.Hearing;
 import com.sene.vitor.npcailab.hearing.Noise;
+import com.sene.vitor.npcailab.survival.SurvivalEvents;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
 
 import com.hypixel.hytale.component.ArchetypeChunk;
 import com.hypixel.hytale.component.CommandBuffer;
@@ -54,7 +56,11 @@ public final class BreakNoiseSystem extends EntityEventSystem<EntityStore, Break
         Noise noise = new Noise("Break", new Vector3d(at.x + 0.5, at.y + 0.5, at.z + 0.5), start, max, breaker);
 
         World world = store.getExternalData().getWorld();
-        world.execute(() -> hearing.emit(world, noise));
+        world.execute(() -> {
+            hearing.emit(world, noise);
+            PlayerRef player = breaker.isValid() ? store.getComponent(breaker, PlayerRef.getComponentType()) : null;
+            SurvivalEvents.playerNoise(world.getName(), "Break", noise.position(), noise.maxDistance(), player == null ? null : player.getUuid());
+        });
     }
 
     private static SoundEvent breakSound(BlockType type) {

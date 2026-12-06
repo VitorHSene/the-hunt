@@ -1,0 +1,49 @@
+// Survival Play screen: dark, centred, one button.
+@SvPlayBtnStyle = TextButtonStyle(
+  Default:  (Background: #3a1414, LabelStyle: LabelStyle(FontSize: 24, TextColor: #ead9bf, RenderBold: true, RenderUppercase: true, LetterSpacing: 4, HorizontalAlignment: Center, VerticalAlignment: Center)),
+  Hovered:  (Background: #5a1c1c, LabelStyle: LabelStyle(FontSize: 24, TextColor: #ffffff, RenderBold: true, RenderUppercase: true, LetterSpacing: 4, HorizontalAlignment: Center, VerticalAlignment: Center)),
+  Pressed:  (Background: #240c0c, LabelStyle: LabelStyle(FontSize: 24, TextColor: #ead9bf, RenderBold: true, RenderUppercase: true, LetterSpacing: 4, HorizontalAlignment: Center, VerticalAlignment: Center)),
+  Disabled: (Background: #1c1616, LabelStyle: LabelStyle(FontSize: 24, TextColor: #6a6060, RenderBold: true, RenderUppercase: true, LetterSpacing: 4, HorizontalAlignment: Center, VerticalAlignment: Center))
+);
+
+Group #SvPlayRoot {
+  Anchor: (Full: 0);
+  Background: (Color: #050404(0.9));
+  LayoutMode: Top;
+
+  Group #SvTopGap { Anchor: (Width: 700, Height: 220); }
+
+  Label #SvTitle {
+    Anchor: (Width: 900, Height: 70);
+    Text: "SURVIVE THE NIGHT";
+    Style: (FontSize: 48, TextColor: #d8c8a8, RenderBold: true, LetterSpacing: 6, HorizontalAlignment: Center, VerticalAlignment: Center);
+  }
+
+  Label #SvSub {
+    Anchor: (Width: 900, Height: 60);
+    Text: "";
+    Style: (FontSize: 18, TextColor: #9a9088, HorizontalAlignment: Center, VerticalAlignment: Center, Wrap: true);
+  }
+
+  Group #SvMidGap { Anchor: (Width: 700, Height: 40); }
+
+  TextButton #SvPlayBtn {
+    Anchor: (Width: 280, Height: 58);
+    Text: "Play";
+    Style: @SvPlayBtnStyle;
+  }
+
+  Label #SvInfo {
+    Anchor: (Width: 900, Height: 44);
+    Text: "";
+    Style: (FontSize: 16, TextColor: #c08a6a, HorizontalAlignment: Center, VerticalAlignment: Center, Wrap: true);
+  }
+
+  Group #SvBottomGap { Anchor: (Width: 700, Height: 120); }
+
+  Label #SvCredit {
+    Anchor: (Width: 900, Height: 40);
+    Text: "";
+    Style: (FontSize: 13, TextColor: #5e5850, HorizontalAlignment: Center, VerticalAlignment: Center, Wrap: true);
+  }
+}
