@@ -25,6 +25,7 @@ public final class Director {
     }
 
     public double menace() { return menace; }
+    public void setMenace(double value) { menace = Math.max(0, Math.min(100, value)); }
     public Stage stage() { return stage; }
     public Hint hint() { return hint; }
 

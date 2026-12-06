@@ -46,6 +46,7 @@ final class WolfCommand extends AbstractCommandCollection {
             wolf.log("director: fake player at %.0f %.0f %.0f", at.x, at.y, at.z);
         }));
         addSubCommand(new Simple("state", "State, sight meters, route, memory, menace", store -> {}));
+        addSubCommand(new Menace());
         addSubCommand(new Simple("reload", "Reload werewolf.properties", store -> wolf.log("%s", wolf.reload())));
     }
 
@@ -237,6 +238,21 @@ final class WolfCommand extends AbstractCommandCollection {
             Vector3d at = NavCommand.place(text);
             if (at == null) reply(ctx, "Unknown place.");
             else onWorld(ctx, store -> action.accept(at));
+        }
+    }
+
+    private final class Menace extends CommandBase {
+        private final RequiredArg<Double> value = withRequiredArg("value", "0..100", ArgTypes.DOUBLE);
+
+        Menace() { super("menace", "Set the director's menace gauge"); setPermissionGroups("OP"); }
+
+        @Override
+        protected void executeSync(CommandContext ctx) {
+            double v = value.get(ctx);
+            onWorld(ctx, store -> {
+                wolf.director().setMenace(v);
+                wolf.log("director: menace set to %.0f", v);
+            });
         }
     }
 

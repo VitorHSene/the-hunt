@@ -1,6 +1,6 @@
 {
   "Type": "Abstract",
-  "$Comment": "The werewolf from zero. Patrols room to room (remembers which and when); three view cones (engine Player sensors) feed detection meters; hears noises (lab HeardNoise) and walks or sprints to them; where it lost you it searches thoroughly, crouched and silent, opening the hiding spots nearby it has not opened lately; chases when the focused or main meter is high and the nav says it can get within KillReach; attacks with the engine melee chain (Grab); a hit on the match player is caught. Werewolf_Zero (players) and Werewolf_Zero_Test (test prey) are its variants.",
+  "$Comment": "The werewolf from zero. Patrols room to room (remembers which and when); three view cones (engine Player sensors) feed detection meters; hears noises (lab HeardNoise) and walks or sprints to them; where it lost you it searches thoroughly, crouched and silent, opening the hiding spots nearby it has not opened lately; chases when the focused or main meter is high and the nav says it can get within KillReach; attacks with the engine melee chain (Grab); a hit on the match player is caught; a hidden player is found only when exposed or when it opens that spot. The director sends it to search near the player (front stage) or back to its den for a break (back stage). Werewolf_Zero (players) and Werewolf_Zero_Test (test prey) are its variants.",
   "Parameters": {
     "Appearance": {
       "Value": "Lab_Werewolf",
@@ -46,7 +46,11 @@
     "FindChance": { "Value": 0.85, "Description": "Search: chance to find a player hiding in a spot it opens." },
     "HiddenRange": { "Value": 5, "Description": "A hidden player this close..." },
     "HiddenSector": { "Value": 50, "Description": "...and this straight ahead (degrees) is too exposed: found at once." },
-    "TestPrey": { "Value": false, "Description": "true: it sees Werewolf_Test_Prey NPCs instead of players." }
+    "TestPrey": { "Value": false, "Description": "true: it sees Werewolf_Test_Prey NPCs instead of players." },
+    "EnableExtensions": {
+      "Value": false,
+      "Description": "Named extension points (Ext.*) not built yet: learning, fake leave, basement door, floor break, food, protection range."
+    }
   },
   "Appearance": { "Compute": "Appearance" },
   "MaxHealth": 283,
@@ -169,7 +173,10 @@
     {
       "Tag": "Senses",
       "Continue": true,
-      "Sensor": { "Type": "Not", "Sensor": { "Type": "State", "State": "Chase" } },
+      "Sensor": {
+        "Type": "And",
+        "Sensors": [ { "Type": "Not", "Sensor": { "Type": "State", "State": "Chase" } }, { "Type": "Not", "Sensor": { "Type": "State", "State": "BackStage" } } ]
+      },
       "Instructions": [
         {
           "Tag": "Senses.See",
@@ -203,6 +210,16 @@
             ]
           },
           "Actions": [ { "Type": "StorePosition", "Slot": "Noise" }, { "Type": "State", "State": "Investigate" } ]
+        },
+        {
+          "Tag": "Senses.BackStage",
+          "Sensor": { "Type": "WolfDirector", "Stage": "Back" },
+          "Actions": [ { "Type": "ReleaseTarget" }, { "Type": "State", "State": "BackStage" } ]
+        },
+        {
+          "Tag": "Senses.Director",
+          "Sensor": { "Type": "And", "Sensors": [ { "Type": "State", "State": "Patrol" }, { "Type": "WolfDirector", "Stage": "Front", "OnlyNew": true } ] },
+          "Actions": [ { "Type": "StorePosition", "Slot": "Hunt" }, { "Type": "State", "State": "Hunt" } ]
         },
         {
           "Tag": "Senses.Curious",
@@ -369,6 +386,41 @@
       ]
     },
     {
+      "$Comment": "Front stage: the director's search point near the player (not the player's exact spot). Then a thorough search there.",
+      "Sensor": { "Type": "State", "State": "Hunt" },
+      "Instructions": [
+        {
+          "Tag": "Hunt.Go",
+          "Sensor": { "Type": "WolfRoute", "Slot": "Hunt" },
+          "BodyMotion": { "Type": "Seek", "RelativeSpeed": { "Compute": "WalkSpeed" }, "StopDistance": 0.4, "SlowDownDistance": 1.2, "UseBestPath": true }
+        },
+        { "Tag": "Hunt.Arrived", "Actions": [ { "Type": "State", "State": "Search" } ] }
+      ]
+    },
+    {
+      "$Comment": "Back stage: the director gives the player a break; the wolf walks to its den and waits there, deaf and blind to decisions.",
+      "Sensor": { "Type": "State", "State": "BackStage" },
+      "Instructions": [
+        {
+          "Tag": "BackStage.Over",
+          "Sensor": { "Type": "Not", "Sensor": { "Type": "WolfDirector", "Stage": "Back" } },
+          "Actions": [ { "Type": "State", "State": "Patrol" } ]
+        },
+        {
+          "Tag": "BackStage.Den",
+          "Continue": true,
+          "Sensor": { "Type": "WolfDirector", "Stage": "Back" },
+          "Actions": [ { "Type": "StorePosition", "Slot": "Den" } ]
+        },
+        {
+          "Tag": "BackStage.Go",
+          "Sensor": { "Type": "WolfRoute", "Slot": "Den" },
+          "BodyMotion": { "Type": "Seek", "RelativeSpeed": { "Compute": "WalkSpeed" }, "StopDistance": 0.4, "SlowDownDistance": 1.2, "UseBestPath": true }
+        },
+        { "Tag": "BackStage.Wait", "BodyMotion": { "Type": "Nothing" } }
+      ]
+    },
+    {
       "Sensor": { "Type": "State", "State": "Chase" },
       "Instructions": [
         {
@@ -435,6 +487,54 @@
           "BodyMotion": { "Type": "Nothing" },
           "ActionsBlocking": true,
           "Actions": [ { "Type": "Timeout", "Delay": { "Compute": "ForgetTime" } }, { "Type": "ReleaseTarget" }, { "Type": "State", "State": "Search" } ]
+        }
+      ]
+    },
+    {
+      "$Comment": "Extension points from the design notes, disabled (EnableExtensions). Each gets its own sensor/state when built.",
+      "Enabled": { "Compute": "EnableExtensions" },
+      "Instructions": [
+        {
+          "Tag": "Ext.Learning",
+          "Enabled": { "Compute": "EnableExtensions" },
+          "$Comment": "Extension point, not built: after the player escaped through a place (vent, crawlspace) X times, the wolf starts checking it.",
+          "Sensor": { "Type": "WolfDirector", "Stage": "Back" },
+          "Actions": [ { "Type": "Log", "Message": "extension point Ext.Learning reached" } ]
+        },
+        {
+          "Tag": "Ext.FakeLeave",
+          "Enabled": { "Compute": "EnableExtensions" },
+          "$Comment": "Extension point, not built: back stage that only pretends: walk away, then turn back and ambush.",
+          "Sensor": { "Type": "WolfDirector", "Stage": "Back" },
+          "Actions": [ { "Type": "Log", "Message": "extension point Ext.FakeLeave reached" } ]
+        },
+        {
+          "Tag": "Ext.BasementDoor",
+          "Enabled": { "Compute": "EnableExtensions" },
+          "$Comment": "Extension point, not built: back stage opens the basement door and waits below.",
+          "Sensor": { "Type": "WolfDirector", "Stage": "Back" },
+          "Actions": [ { "Type": "Log", "Message": "extension point Ext.BasementDoor reached" } ]
+        },
+        {
+          "Tag": "Ext.FloorBreak",
+          "Enabled": { "Compute": "EnableExtensions" },
+          "$Comment": "Extension point, not built: loud noise above the basement at high menace: break the floor and insta-kill.",
+          "Sensor": { "Type": "WolfDirector", "Stage": "Back" },
+          "Actions": [ { "Type": "Log", "Message": "extension point Ext.FloorBreak reached" } ]
+        },
+        {
+          "Tag": "Ext.Food",
+          "Enabled": { "Compute": "EnableExtensions" },
+          "$Comment": "Extension point, not built: stop to eat at a food spot, stay still; a crouched player can walk past unless very close.",
+          "Sensor": { "Type": "WolfDirector", "Stage": "Back" },
+          "Actions": [ { "Type": "Log", "Message": "extension point Ext.Food reached" } ]
+        },
+        {
+          "Tag": "Ext.ProtectionRange",
+          "Enabled": { "Compute": "EnableExtensions" },
+          "$Comment": "Extension point, not built: depending on play time, a radius the wolf does not search unless it clearly sees the player.",
+          "Sensor": { "Type": "WolfDirector", "Stage": "Back" },
+          "Actions": [ { "Type": "Log", "Message": "extension point Ext.ProtectionRange reached" } ]
         }
       ]
     }
