@@ -20,6 +20,7 @@ public class BuilderSensorHeardNoise extends BuilderSensorBase {
 
     private final DoubleHolder minVolume = new DoubleHolder();
     private final DoubleHolder maxAge = new DoubleHolder();
+    private final DoubleHolder lookHeight = new DoubleHolder();
 
     @Nonnull
     @Override
@@ -53,6 +54,8 @@ public class BuilderSensorHeardNoise extends BuilderSensorBase {
                 "Quietest noise (0..1, as it arrived) that triggers the sensor", null);
         getDouble(data, "MaxAge", maxAge, 3, DoubleSingleValidator.greater0(), BuilderDescriptorState.Experimental,
                 "Seconds a heard noise stays fresh enough to react to", null);
+        getDouble(data, "LookHeight", lookHeight, 0, DoubleSingleValidator.greaterEqual0(), BuilderDescriptorState.Experimental,
+                "Raise the reported noise point by this many blocks (1.5 = a standing person's head), so a head that Watches it looks at people, not the floor", null);
         provideFeature(Feature.Position);
         return this;
     }
@@ -63,5 +66,9 @@ public class BuilderSensorHeardNoise extends BuilderSensorBase {
 
     public double getMaxAge(@Nonnull BuilderSupport support) {
         return maxAge.get(support.getExecutionContext());
+    }
+
+    public double getLookHeight(@Nonnull BuilderSupport support) {
+        return lookHeight.get(support.getExecutionContext());
     }
 }

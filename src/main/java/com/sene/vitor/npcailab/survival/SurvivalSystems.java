@@ -186,7 +186,7 @@ final class SurvivalSystems {
             if (!mode.config().protectMap || !inSurvivalWorld(mode, store)) return;
             Ref<EntityStore> ref = chunk.getReferenceTo(index);
             UUID uuid = uuid(chunk, index);
-            if (!mode.isCreative(store, ref) || (uuid != null && uuid.equals(mode.match().player()))) event.setCancelled(true);
+            if (!mode.isCreative(store, ref)) event.setCancelled(true);
         }
     }
 

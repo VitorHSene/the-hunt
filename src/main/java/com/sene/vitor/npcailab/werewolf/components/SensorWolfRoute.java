@@ -85,6 +85,17 @@ public class SensorWolfRoute extends SensorBase {
             mind.progressIndex = mind.routeIndex;
             mind.progressMillis = now;
         } else if (now - mind.progressMillis > stuckMillis) {
+            int skip = Math.min(cells.length - 1, mind.routeIndex + wolf.config().unstuckSkipCells);
+            if (skip > mind.routeIndex && !WolfSenses.seenByAPlayer(store, grid, pos, wolf.config().unstuckViewDistance)) {
+                double[] to = grid.center(cells[skip]);
+                if (WolfSenses.moveTo(store, ref, to[0], to[1], to[2])) {
+                    wolf.log("unstuck: %.1f %.1f %.1f -> %.1f %.1f %.1f on the way to %s (nobody looking)", pos.x, pos.y, pos.z, to[0], to[1], to[2], slotName);
+                    mind.routeIndex = skip;
+                    mind.progressIndex = skip;
+                    mind.progressMillis = now;
+                    return true;
+                }
+            }
             double[] c = grid.center(cells[mind.routeIndex]);
             mind.routeNote = String.format("stuck at %.0f %.0f %.0f on the way to %s", c[0], c[1], c[2], slotName);
             mind.routeCells = null;

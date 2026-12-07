@@ -17,6 +17,8 @@ public final class WerewolfConfig {
 
     public double bodyWidth = 0.6;
     public double bodyHeight = 1.9;
+    public int unstuckSkipCells = 3;
+    public double unstuckViewDistance = 40;
     public double bodyCrouchHeight = 1.6;
     public int maxStep = 1;
     public int maxJump = 2;

@@ -48,6 +48,24 @@ final class WolfSenses {
         return best;
     }
 
+    static boolean seenByAPlayer(Store<EntityStore> store, com.sene.vitor.npcailab.nav.WalkGrid grid, Vector3d at, double range) {
+        for (PlayerRef p : Universe.get().getPlayers()) {
+            Ref<EntityStore> r = p.getReference();
+            if (r == null || !r.isValid() || r.getStore() != store) continue;
+            Vector3d pp = position(store, r);
+            if (pp == null || pp.distance(at) > range) continue;
+            if (grid.blocks().clearLine(pp.x, pp.y + 1.6, pp.z, at.x, at.y + 1.0, at.z, true)) return true;
+        }
+        return false;
+    }
+
+    static boolean moveTo(Store<EntityStore> store, Ref<EntityStore> ref, double x, double y, double z) {
+        var npc = store.getComponent(ref, com.hypixel.hytale.server.npc.components.NPCComponent.getComponentType());
+        if (npc == null) return false;
+        npc.moveTo(ref, x, y, z, store);
+        return true;
+    }
+
     static UUID uuid(Store<EntityStore> store, Ref<EntityStore> player) {
         if (player == null) return null;
         PlayerRef p = store.getComponent(player, PlayerRef.getComponentType());

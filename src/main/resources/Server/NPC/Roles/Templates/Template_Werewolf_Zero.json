@@ -240,7 +240,7 @@
         },
         {
           "Tag": "Senses.HearSure",
-          "Sensor": { "Type": "HeardNoise", "MinVolume": { "Compute": "HearSureVolume" } },
+          "Sensor": { "Type": "HeardNoise", "LookHeight": 1.5, "MinVolume": { "Compute": "HearSureVolume" } },
           "Actions": [ { "Type": "StorePosition", "Slot": "Noise" }, { "Type": "State", "State": "Rush" } ]
         },
         {
@@ -249,7 +249,7 @@
             "Type": "And",
             "Sensors": [
               { "Type": "Not", "Sensor": { "Type": "State", "State": "Rush" } },
-              { "Type": "HeardNoise", "MinVolume": { "Compute": "HearMinVolume" } }
+              { "Type": "HeardNoise", "LookHeight": 1.5, "MinVolume": { "Compute": "HearMinVolume" } }
             ]
           },
           "Actions": [ { "Type": "StorePosition", "Slot": "Noise" }, { "Type": "State", "State": "Investigate" } ]
