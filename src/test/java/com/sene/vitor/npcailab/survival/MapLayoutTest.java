@@ -39,11 +39,12 @@ class MapLayoutTest {
     }
 
     @Test
-    void bundledLayoutHasEverythingAMatchNeeds() throws Exception {
-        try (var in = MapLayoutTest.class.getResourceAsStream("/survival/maps/a2.layout.json")) {
+    void bundledLayoutsHaveEverythingAMatchNeeds() throws Exception {
+        for (String map : List.of("a2", "facility")) try (var in = MapLayoutTest.class.getResourceAsStream("/survival/maps/" + map + ".layout.json")) {
             MapLayout l = MapLayout.parse(new InputStreamReader(in));
-            for (Type t : List.of(Type.start, Type.lobby, Type.door, Type.den, Type.secret)) assertNotNull(l.first(t), t.name());
-            assertTrue(l.spots(Type.key).stream().map(s -> s.kind).distinct().count() >= 3, "keys on several floors");
+            for (Type t : List.of(Type.start, Type.lobby, Type.door, Type.den, Type.secret, Type.actor)) assertNotNull(l.first(t), map + " " + t.name());
+            assertTrue(l.spots(Type.key).stream().map(s -> s.kind).distinct().count() >= 2, map + ": keys on several floors");
+            assertTrue(l.spots(Type.key).size() >= 6, map + ": key candidates");
             assertTrue(l.spots(Type.hide).stream().allMatch(s -> MapLayout.HIDE_KINDS.contains(s.kind)));
             assertTrue(l.spots(Type.throwable).stream().noneMatch(s -> s.block.isEmpty()));
             assertFalse(l.intro.isEmpty());

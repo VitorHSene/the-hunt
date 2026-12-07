@@ -9,8 +9,8 @@ public final class SurvivalConfig {
     public boolean debug = true;
 
     public String worldName = "survival";
-    public String mapName = "a2";
-    public int mapOriginX = 1000;
+    public String mapName = "facility";
+    public int mapOriginX = 2000;
     public int mapOriginY = 63;
     public int mapOriginZ = 300;
     public boolean joinOpensPlay = true;

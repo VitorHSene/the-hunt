@@ -13,4 +13,13 @@ class NavMapTest {
         assertFalse(nav.has(83, 60, 53), "open air above the castle");
         assertFalse(nav.has(-5, 4, 53), "outside the box");
     }
+
+    @Test
+    void bundledFacilityHasBothFloorsAndNothingOutside() throws Exception {
+        NavMap nav = NavMap.read(NavMapTest.class.getResourceAsStream("/survival/maps/facility.nav.gz"));
+        assertTrue(nav.has(35, 5, 4), "start, upper floor");
+        assertTrue(nav.has(8, 0, 30), "den, lower floor");
+        assertFalse(nav.has(20, 10, 20), "the roof");
+        assertFalse(nav.has(-1, 0, 20), "outside the walls");
+    }
 }
