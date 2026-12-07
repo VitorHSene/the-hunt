@@ -33,11 +33,21 @@ The werewolf runs on Hytale's own NPC system (role JSON, states, sensors, action
   * What the wolf sees and hears always comes first
 - If it sees you up close, it is over. It rushes and catches you in about a second
 
+## In game
+
+### Searching the hiding spots
+
 ![Searching hiding spots](media/search.gif)
+
+### Hearing a noise behind it
 
 ![Hearing a noise behind it](media/hearing.gif)
 
+### Following a thrown rock
+
 ![A thrown rock pulls it away](media/throw.gif)
+
+### Seen up close
 
 ![Caught](media/caught.gif)
 
