@@ -15,8 +15,8 @@ public final class SensesConfig {
 
     public double wallRayLow = 0.4;
     public double wallRayHigh = 1.4;
-    public double wallMuffleScale = 0.8;
-    public double wallGainFloor = 0.3;
+    public double wallMuffleScale = 0.3;
+    public double wallGainFloor = 0.6;
     public String alwaysHeard = "BATS";
     public double alwaysHeardRange = 256;
     public double fullBlockFill = 0.9;
