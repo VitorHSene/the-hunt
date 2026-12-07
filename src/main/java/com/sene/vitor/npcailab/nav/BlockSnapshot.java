@@ -4,34 +4,43 @@ import java.util.BitSet;
 
 public final class BlockSnapshot {
 
-    final int x0, y0, z0, nx, ny, nz;
-    private final BitSet solid = new BitSet(), door = new BitSet(), breakable = new BitSet();
+    private static final int LINE_SAMPLES_PER_BLOCK = 4;
+
+    private final int minX, minY, minZ;
+    private final int sizeX, sizeY, sizeZ;
+    private final BitSet solid = new BitSet();
+    private final BitSet door = new BitSet();
+    private final BitSet breakable = new BitSet();
 
     public BlockSnapshot(int[] box) {
-        x0 = box[0];
-        y0 = box[1];
-        z0 = box[2];
-        nx = box[3] - box[0] + 1;
-        ny = box[4] - box[1] + 1;
-        nz = box[5] - box[2] + 1;
+        minX = box[0];
+        minY = box[1];
+        minZ = box[2];
+        sizeX = box[3] - box[0] + 1;
+        sizeY = box[4] - box[1] + 1;
+        sizeZ = box[5] - box[2] + 1;
     }
 
     public int[] box() {
-        return new int[]{x0, y0, z0, x0 + nx - 1, y0 + ny - 1, z0 + nz - 1};
+        return new int[]{minX, minY, minZ, minX + sizeX - 1, minY + sizeY - 1, minZ + sizeZ - 1};
     }
 
     public boolean inside(int x, int y, int z) {
-        return x >= x0 && y >= y0 && z >= z0 && x < x0 + nx && y < y0 + ny && z < z0 + nz;
+        return x >= minX && y >= minY && z >= minZ && x < minX + sizeX && y < minY + sizeY && z < minZ + sizeZ;
     }
 
     int index(int x, int y, int z) {
-        return inside(x, y, z) ? ((y - y0) * nz + (z - z0)) * nx + (x - x0) : -1;
+        if (!inside(x, y, z)) return -1;
+        int layer = y - minY;
+        int row = z - minZ;
+        int column = x - minX;
+        return (layer * sizeZ + row) * sizeX + column;
     }
 
-    int x(int i) { return i % nx + x0; }
-    int y(int i) { return i / (nx * nz) + y0; }
-    int z(int i) { return (i / nx) % nz + z0; }
-    int size() { return nx * ny * nz; }
+    int x(int index) { return index % sizeX + minX; }
+    int y(int index) { return index / (sizeX * sizeZ) + minY; }
+    int z(int index) { return (index / sizeX) % sizeZ + minZ; }
+    int size() { return sizeX * sizeY * sizeZ; }
 
     public boolean solid(int x, int y, int z) {
         int i = index(x, y, z);
@@ -49,14 +58,26 @@ public final class BlockSnapshot {
     }
 
     public boolean clearLine(double ax, double ay, double az, double bx, double by, double bz, boolean doorsBlock) {
-        double dx = bx - ax, dy = by - ay, dz = bz - az, len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        int steps = Math.max(1, (int) Math.ceil(len * 4));
-        int sx = (int) Math.floor(ax), sy = (int) Math.floor(ay), sz = (int) Math.floor(az);
-        int ex = (int) Math.floor(bx), ey = (int) Math.floor(by), ez = (int) Math.floor(bz);
-        for (int i = 1; i < steps; i++) {
-            double t = (double) i / steps;
-            int x = (int) Math.floor(ax + dx * t), y = (int) Math.floor(ay + dy * t), z = (int) Math.floor(az + dz * t);
-            if ((x == sx && y == sy && z == sz) || (x == ex && y == ey && z == ez)) continue;
+        double dx = bx - ax;
+        double dy = by - ay;
+        double dz = bz - az;
+        double length = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        int samples = Math.max(1, (int) Math.ceil(length * LINE_SAMPLES_PER_BLOCK));
+
+        int startX = (int) Math.floor(ax);
+        int startY = (int) Math.floor(ay);
+        int startZ = (int) Math.floor(az);
+        int endX = (int) Math.floor(bx);
+        int endY = (int) Math.floor(by);
+        int endZ = (int) Math.floor(bz);
+        for (int i = 1; i < samples; i++) {
+            double t = (double) i / samples;
+            int x = (int) Math.floor(ax + dx * t);
+            int y = (int) Math.floor(ay + dy * t);
+            int z = (int) Math.floor(az + dz * t);
+            boolean atStart = x == startX && y == startY && z == startZ;
+            boolean atEnd = x == endX && y == endY && z == endZ;
+            if (atStart || atEnd) continue;
             if (solid(x, y, z) || (doorsBlock && door(x, y, z))) return false;
         }
         return true;

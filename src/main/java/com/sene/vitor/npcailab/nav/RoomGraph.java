@@ -3,6 +3,7 @@ package com.sene.vitor.npcailab.nav;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -10,8 +11,8 @@ import java.util.function.IntUnaryOperator;
 
 public final class RoomGraph {
 
-    static final int MIN_ROOM = 6;
-    static final int GAP = 3;
+    static final int MIN_ROOM_CELLS = 6;
+    static final int MAX_GAP_WIDTH = 3;
 
     public record Region(int id, boolean doorway, int band, double x, double y, double z, int cells, int cell) {}
 
@@ -27,72 +28,114 @@ public final class RoomGraph {
         Arrays.fill(regionOf, -1);
     }
 
-    static RoomGraph build(WalkGrid g, IntUnaryOperator band) {
-        RoomGraph r = new RoomGraph(g);
-        int n = g.blocks.size();
-        boolean[] doorish = new boolean[n];
-        for (int c = 0; c < n; c++) if (g.walkable(c)) doorish[c] = g.crouchOnly(c) || g.hasDoor(g.x(c), g.y(c), g.z(c)) || g.hasBreakable(g.x(c), g.y(c), g.z(c)) || gap(g, c);
-        for (int c = 0; c < n; c++) {
-            if (!g.walkable(c) || r.regionOf[c] >= 0) continue;
-            int id = r.members.size(), b = band.applyAsInt(g.y(c));
-            ArrayDeque<Integer> q = new ArrayDeque<>(List.of(c));
-            List<Integer> list = new ArrayList<>();
-            r.regionOf[c] = id;
-            while (!q.isEmpty()) {
-                int cur = q.poll();
-                list.add(cur);
-                for (WalkGrid.Edge e : g.edges(cur)) {
-                    int t = e.to();
-                    if (r.regionOf[t] >= 0 || doorish[t] != doorish[c] || band.applyAsInt(g.y(t)) != b) continue;
-                    r.regionOf[t] = id;
-                    q.add(t);
-                }
+    static RoomGraph build(WalkGrid grid, IntUnaryOperator band) {
+        RoomGraph graph = new RoomGraph(grid);
+        boolean[] doorway = doorwayCells(grid);
+        for (int cell = 0; cell < doorway.length; cell++) {
+            if (grid.walkable(cell) && graph.regionOf[cell] < 0) graph.addRegion(cell, doorway, band);
+        }
+        for (int cell = 0; cell < doorway.length; cell++) {
+            if (!grid.walkable(cell)) continue;
+            for (WalkGrid.Edge e : grid.edges(cell)) graph.link(graph.regionOf[cell], graph.regionOf[e.to()]);
+        }
+        return graph;
+    }
+
+    private static boolean[] doorwayCells(WalkGrid grid) {
+        boolean[] doorway = new boolean[grid.blocks.size()];
+        for (int cell = 0; cell < doorway.length; cell++) {
+            if (!grid.walkable(cell)) continue;
+            int x = grid.x(cell);
+            int y = grid.y(cell);
+            int z = grid.z(cell);
+            doorway[cell] = grid.crouchOnly(cell) || grid.hasDoor(x, y, z) || grid.hasBreakable(x, y, z) || gap(grid, cell);
+        }
+        return doorway;
+    }
+
+    private void addRegion(int seed, boolean[] doorway, IntUnaryOperator band) {
+        int id = members.size();
+        int seedBand = band.applyAsInt(grid.y(seed));
+        List<Integer> cells = flood(seed, id, seedBand, doorway, band);
+        members.add(cells.stream().mapToInt(Integer::intValue).toArray());
+
+        double cx = 0, cy = 0, cz = 0;
+        for (int m : cells) {
+            cx += grid.x(m);
+            cy += grid.y(m);
+            cz += grid.z(m);
+        }
+        int size = cells.size();
+        double centerX = cx / size;
+        double centerY = cy / size;
+        double centerZ = cz / size;
+        int middle = cells.stream()
+                .min(Comparator.comparingDouble(m -> distanceSq(grid.x(m), grid.y(m), grid.z(m), centerX, centerY, centerZ)))
+                .orElse(seed);
+        boolean isDoorway = doorway[seed] || size < MIN_ROOM_CELLS;
+        regions.add(new Region(id, isDoorway, seedBand, centerX, centerY, centerZ, size, middle));
+        links.add(new TreeMap<>());
+    }
+
+    private List<Integer> flood(int seed, int id, int seedBand, boolean[] doorway, IntUnaryOperator band) {
+        List<Integer> cells = new ArrayList<>();
+        ArrayDeque<Integer> queue = new ArrayDeque<>(List.of(seed));
+        regionOf[seed] = id;
+        while (!queue.isEmpty()) {
+            int current = queue.poll();
+            cells.add(current);
+            for (WalkGrid.Edge e : grid.edges(current)) {
+                int next = e.to();
+                boolean sameKind = doorway[next] == doorway[seed];
+                boolean sameBand = band.applyAsInt(grid.y(next)) == seedBand;
+                if (regionOf[next] >= 0 || !sameKind || !sameBand) continue;
+                regionOf[next] = id;
+                queue.add(next);
             }
-            r.members.add(list.stream().mapToInt(Integer::intValue).toArray());
-            double sx = 0, sy = 0, sz = 0;
-            for (int m : list) { sx += g.x(m); sy += g.y(m); sz += g.z(m); }
-            int size = list.size();
-            double cx = sx / size, cy = sy / size, cz = sz / size;
-            int middle = list.stream().min(java.util.Comparator.comparingDouble(m -> sq(g.x(m) - cx) + sq(g.y(m) - cy) + sq(g.z(m) - cz))).orElse(c);
-            r.regions.add(new Region(id, doorish[c] || size < MIN_ROOM, b, cx, cy, cz, size, middle));
-            r.links.add(new TreeMap<>());
         }
-        for (int c = 0; c < n; c++) {
-            if (!g.walkable(c)) continue;
-            for (WalkGrid.Edge e : g.edges(c)) r.link(r.regionOf[c], r.regionOf[e.to()]);
-        }
-        return r;
+        return cells;
     }
 
-    static boolean gap(WalkGrid g, int c) {
-        int x = g.x(c), y = g.y(c), z = g.z(c);
-        return run(g, x, y, z, 1, 0) <= GAP && (run(g, x, y, z - 1, 1, 0) > GAP || run(g, x, y, z + 1, 1, 0) > GAP)
-                || run(g, x, y, z, 0, 1) <= GAP && (run(g, x - 1, y, z, 0, 1) > GAP || run(g, x + 1, y, z, 0, 1) > GAP);
+    static boolean gap(WalkGrid grid, int cell) {
+        int x = grid.x(cell);
+        int y = grid.y(cell);
+        int z = grid.z(cell);
+        boolean narrowAlongX = run(grid, x, y, z, 1, 0) <= MAX_GAP_WIDTH
+                && (run(grid, x, y, z - 1, 1, 0) > MAX_GAP_WIDTH || run(grid, x, y, z + 1, 1, 0) > MAX_GAP_WIDTH);
+        boolean narrowAlongZ = run(grid, x, y, z, 0, 1) <= MAX_GAP_WIDTH
+                && (run(grid, x - 1, y, z, 0, 1) > MAX_GAP_WIDTH || run(grid, x + 1, y, z, 0, 1) > MAX_GAP_WIDTH);
+        return narrowAlongX || narrowAlongZ;
     }
 
-    private static int run(WalkGrid g, int x, int y, int z, int dx, int dz) {
-        if (!g.walkable(g.cell(x, y, z))) return 0;
-        int n = 1;
-        for (int k = 1; n <= GAP && g.walkable(g.cell(x + dx * k, y, z + dz * k)); k++) n++;
-        for (int k = 1; n <= GAP && g.walkable(g.cell(x - dx * k, y, z - dz * k)); k++) n++;
-        return n;
+    private static int run(WalkGrid grid, int x, int y, int z, int dx, int dz) {
+        if (!grid.walkable(grid.cell(x, y, z))) return 0;
+        int length = 1;
+        for (int k = 1; length <= MAX_GAP_WIDTH && grid.walkable(grid.cell(x + dx * k, y, z + dz * k)); k++) length++;
+        for (int k = 1; length <= MAX_GAP_WIDTH && grid.walkable(grid.cell(x - dx * k, y, z - dz * k)); k++) length++;
+        return length;
     }
 
     private void link(int a, int b) {
         if (a == b || a < 0 || b < 0) return;
-        Region ra = regions.get(a), rb = regions.get(b);
-        double d = Math.sqrt(sq(ra.x - rb.x) + sq(ra.y - rb.y) + sq(ra.z - rb.z));
-        links.get(a).merge(b, d, Math::min);
-        links.get(b).merge(a, d, Math::min);
+        Region ra = regions.get(a);
+        Region rb = regions.get(b);
+        double distance = Math.sqrt(distanceSq(ra.x, ra.y, ra.z, rb.x, rb.y, rb.z));
+        links.get(a).merge(b, distance, Math::min);
+        links.get(b).merge(a, distance, Math::min);
     }
 
-    private static double sq(double v) { return v * v; }
+    private static double distanceSq(double ax, double ay, double az, double bx, double by, double bz) {
+        double dx = ax - bx;
+        double dy = ay - by;
+        double dz = az - bz;
+        return dx * dx + dy * dy + dz * dz;
+    }
 
     void adopt(int cell) {
         for (WalkGrid.Edge e : grid.edges(cell)) {
-            int r = regionOf[e.to()];
-            if (r >= 0) {
-                regionOf[cell] = r;
+            int region = regionOf[e.to()];
+            if (region >= 0) {
+                regionOf[cell] = region;
                 return;
             }
         }

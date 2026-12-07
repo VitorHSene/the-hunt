@@ -11,17 +11,27 @@ public final class WalkGrid {
 
     public record Edge(int to, Move move, double cost, boolean crouch) {}
 
-    public record Costs(double step, double jumpPerBlock, double dropPerBlock, double door, double crouch, double breakBlock) {
+    public record Costs(double step, double jumpPerBlock, double dropPerBlock, double door, double crouch,
+                        double breakBlock) {
         public static final Costs DEFAULT = new Costs(0.5, 1, 0.5, 4, 1, 12);
     }
 
-    private static final int[][] DIRS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+    private enum Fit { BLOCKED, CROUCH, STAND }
+
+    private static final int[][] NEIGHBOURS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+    private static final double BASE_MOVE_COST = 1;
+    private static final double FEET_EPSILON = 0.05;
+    private static final double NEAREST_VERTICAL_WEIGHT = 4;
+    private static final int APPROACH_FLOORS = 2;
+    private static final double APPROACH_HEIGHT_TIEBREAK = 0.1;
 
     final BlockSnapshot blocks;
     final Body body;
     final Costs costs;
-    private final BitSet stand = new BitSet(), crouch = new BitSet();
+    private final BitSet standCells = new BitSet();
+    private final BitSet crouchCells = new BitSet();
     RoomGraph rooms;
+    private int[] component;
 
     private WalkGrid(BlockSnapshot blocks, Body body, Costs costs) {
         this.blocks = blocks;
@@ -30,12 +40,11 @@ public final class WalkGrid {
     }
 
     public static WalkGrid build(BlockSnapshot blocks, Body body, Costs costs, IntUnaryOperator band) {
-        WalkGrid g = new WalkGrid(blocks, body, costs);
-        for (int i = 0; i < blocks.size(); i++) g.refit(i);
-        g.rooms = RoomGraph.build(g, band);
-        return g;
+        WalkGrid grid = new WalkGrid(blocks, body, costs);
+        for (int cell = 0; cell < blocks.size(); cell++) grid.refit(cell);
+        grid.rooms = RoomGraph.build(grid, band);
+        return grid;
     }
-
 
     public BlockSnapshot blocks() { return blocks; }
     public Body body() { return body; }
@@ -46,181 +55,271 @@ public final class WalkGrid {
     public int y(int cell) { return blocks.y(cell); }
     public int z(int cell) { return blocks.z(cell); }
 
-    public boolean walkable(int cell) { return cell >= 0 && (stand.get(cell) || crouch.get(cell)); }
-    public boolean crouchOnly(int cell) { return cell >= 0 && crouch.get(cell); }
-    public int walkableCount() { return stand.cardinality() + crouch.cardinality(); }
+    public boolean walkable(int cell) {
+        return cell >= 0 && (standCells.get(cell) || crouchCells.get(cell));
+    }
+
+    public boolean crouchOnly(int cell) {
+        return cell >= 0 && crouchCells.get(cell);
+    }
+
+    public int walkableCount() {
+        return standCells.cardinality() + crouchCells.cardinality();
+    }
 
     public double[] center(int cell) {
-        double f = body.footprint() / 2.0;
-        return new double[]{x(cell) + f, y(cell), z(cell) + f};
+        double half = body.footprint() / 2.0;
+        return new double[]{x(cell) + half, y(cell), z(cell) + half};
     }
 
     public int nearest(double px, double py, double pz, int radius) {
-        double f = body.footprint() / 2.0;
-        int cx = (int) Math.floor(px - f + 0.5), cy = (int) Math.floor(py + 0.05), cz = (int) Math.floor(pz - f + 0.5);
+        double half = body.footprint() / 2.0;
+        int cx = (int) Math.floor(px - half + 0.5);
+        int cy = (int) Math.floor(py + FEET_EPSILON);
+        int cz = (int) Math.floor(pz - half + 0.5);
+
         int best = -1;
-        double bestD = Double.MAX_VALUE;
-        for (int dy = -radius; dy <= radius; dy++) for (int dx = -radius; dx <= radius; dx++) for (int dz = -radius; dz <= radius; dz++) {
-            int c = cell(cx + dx, cy + dy, cz + dz);
-            if (!walkable(c)) continue;
-            double[] p = center(c);
-            double d = (p[0] - px) * (p[0] - px) + 4 * (p[1] - py) * (p[1] - py) + (p[2] - pz) * (p[2] - pz);
-            if (d < bestD) {
-                bestD = d;
-                best = c;
+        double bestScore = Double.MAX_VALUE;
+        for (int dy = -radius; dy <= radius; dy++) {
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    int candidate = cell(cx + dx, cy + dy, cz + dz);
+                    if (!walkable(candidate)) continue;
+                    double score = nearestScore(center(candidate), px, py, pz);
+                    if (score < bestScore) {
+                        bestScore = score;
+                        best = candidate;
+                    }
+                }
             }
         }
         return best;
     }
 
-    int fit(int x, int y, int z) {
-        int f = body.footprint(), clear = Integer.MAX_VALUE;
-        boolean support = false;
-        for (int i = 0; i < f; i++) for (int j = 0; j < f; j++) {
-            if (!blocks.inside(x + i, y, z + j)) return 0;
-            int h = 0;
-            while (h < body.standCells() && !blocks.solid(x + i, y + h, z + j)) h++;
-            clear = Math.min(clear, h);
-            support |= blocks.solid(x + i, y - 1, z + j);
+    private static double nearestScore(double[] at, double px, double py, double pz) {
+        double dx = at[0] - px;
+        double dy = at[1] - py;
+        double dz = at[2] - pz;
+        return dx * dx + NEAREST_VERTICAL_WEIGHT * dy * dy + dz * dz;
+    }
+
+    private Fit fit(int x, int y, int z) {
+        int footprint = body.footprint();
+        int headroom = Integer.MAX_VALUE;
+        boolean supported = false;
+        for (int i = 0; i < footprint; i++) {
+            for (int j = 0; j < footprint; j++) {
+                if (!blocks.inside(x + i, y, z + j)) return Fit.BLOCKED;
+                headroom = Math.min(headroom, headroom(x + i, y, z + j));
+                supported |= blocks.solid(x + i, y - 1, z + j);
+            }
         }
-        if (!support || clear < body.crouchCells()) return 0;
-        return clear >= body.standCells() ? 2 : 1;
+        if (!supported || headroom < body.crouchCells()) return Fit.BLOCKED;
+        return headroom >= body.standCells() ? Fit.STAND : Fit.CROUCH;
+    }
+
+    private int headroom(int x, int y, int z) {
+        int free = 0;
+        while (free < body.standCells() && !blocks.solid(x, y + free, z)) free++;
+        return free;
     }
 
     private void refit(int cell) {
-        int fit = fit(x(cell), y(cell), z(cell));
-        stand.set(cell, fit == 2);
-        crouch.set(cell, fit == 1);
+        Fit fit = fit(x(cell), y(cell), z(cell));
+        standCells.set(cell, fit == Fit.STAND);
+        crouchCells.set(cell, fit == Fit.CROUCH);
     }
 
     public boolean hasDoor(int x, int y, int z) {
-        int f = body.footprint();
-        for (int i = 0; i < f; i++) for (int j = 0; j < f; j++) for (int h = 0; h < body.standCells(); h++)
-            if (blocks.door(x + i, y + h, z + j)) return true;
+        int footprint = body.footprint();
+        for (int i = 0; i < footprint; i++) {
+            for (int j = 0; j < footprint; j++) {
+                for (int h = 0; h < body.standCells(); h++) {
+                    if (blocks.door(x + i, y + h, z + j)) return true;
+                }
+            }
+        }
         return false;
     }
 
     public boolean hasBreakable(int x, int y, int z) {
-        int f = body.footprint();
-        for (int i = 0; i < f; i++) for (int j = 0; j < f; j++) for (int h = 0; h < body.standCells(); h++)
-            if (blocks.breakable(x + i, y + h, z + j)) return true;
+        int footprint = body.footprint();
+        for (int i = 0; i < footprint; i++) {
+            for (int j = 0; j < footprint; j++) {
+                for (int h = 0; h < body.standCells(); h++) {
+                    if (blocks.breakable(x + i, y + h, z + j)) return true;
+                }
+            }
+        }
         return false;
     }
 
-    private boolean clearAbove(int x, int y, int z, int from, int to) {
-        int f = body.footprint();
-        for (int i = 0; i < f; i++) for (int j = 0; j < f; j++) for (int h = from; h < to; h++)
-            if (blocks.solid(x + i, y + h, z + j)) return false;
+    private boolean clearBetween(int x, int y, int z, int fromHeight, int toHeight) {
+        int footprint = body.footprint();
+        for (int i = 0; i < footprint; i++) {
+            for (int j = 0; j < footprint; j++) {
+                for (int h = fromHeight; h < toHeight; h++) {
+                    if (blocks.solid(x + i, y + h, z + j)) return false;
+                }
+            }
+        }
         return true;
     }
 
-
     public List<Edge> edges(int cell) {
-        List<Edge> out = new ArrayList<>(4);
+        List<Edge> out = new ArrayList<>(NEIGHBOURS.length);
         if (!walkable(cell)) return out;
-        int x = x(cell), y = y(cell), z = z(cell), h = body.crouchCells(), s = body.standCells();
-        for (int[] d : DIRS) {
-            int nx = x + d[0], nz = z + d[1];
-            Edge e = null;
-            int level = cell(nx, y, nz);
-            if (walkable(level)) {
-                boolean door = hasDoor(nx, y, nz) || hasDoor(x, y, z), brk = hasBreakable(nx, y, nz);
-                e = brk ? edge(cell, level, Move.BREAK, 1 + costs.breakBlock())
-                        : edge(cell, level, door ? Move.DOOR : Move.WALK, 1 + (door ? costs.door() : 0));
-            }
-            for (int up = 1; e == null && up <= body.maxJump(); up++) {
-                if (!clearAbove(x, y, z, h, h + up)) break;
-                int c = cell(nx, y + up, nz);
-                if (!walkable(c)) continue;
-                if (!crouchOnly(cell) && !clearAbove(x, y, z, s, s + up)) break;
-                boolean step = up <= body.maxStep();
-                e = edge(cell, c, step ? Move.STEP : Move.JUMP, 1 + (step ? costs.step() : costs.jumpPerBlock() * up));
-            }
-            for (int down = 1; e == null && down <= body.maxDrop(); down++) {
-                if (!clearAbove(nx, y - down, nz, 0, h + down)) break;
-                int c = cell(nx, y - down, nz);
-                if (walkable(c) && (crouchOnly(cell) || clearAbove(nx, y - down, nz, 0, s + down))) e = edge(cell, c, Move.DROP, 1 + costs.dropPerBlock() * down);
-            }
-            if (e != null) out.add(e);
+        for (int[] offset : NEIGHBOURS) {
+            int nx = x(cell) + offset[0];
+            int nz = z(cell) + offset[1];
+            Edge edge = levelEdge(cell, nx, nz);
+            if (edge == null) edge = climbEdge(cell, nx, nz);
+            if (edge == null) edge = dropEdge(cell, nx, nz);
+            if (edge != null) out.add(edge);
         }
         return out;
     }
 
+    private Edge levelEdge(int from, int nx, int nz) {
+        int y = y(from);
+        int to = cell(nx, y, nz);
+        if (!walkable(to)) return null;
+        if (hasBreakable(nx, y, nz)) return edge(from, to, Move.BREAK, BASE_MOVE_COST + costs.breakBlock());
+        boolean door = hasDoor(nx, y, nz) || hasDoor(x(from), y, z(from));
+        if (door) return edge(from, to, Move.DOOR, BASE_MOVE_COST + costs.door());
+        return edge(from, to, Move.WALK, BASE_MOVE_COST);
+    }
+
+    private Edge climbEdge(int from, int nx, int nz) {
+        int x = x(from);
+        int y = y(from);
+        int z = z(from);
+        int crouchHeight = body.crouchCells();
+        int standHeight = body.standCells();
+        for (int rise = 1; rise <= body.maxJump(); rise++) {
+            if (!clearBetween(x, y, z, crouchHeight, crouchHeight + rise)) return null;
+            int to = cell(nx, y + rise, nz);
+            if (!walkable(to)) continue;
+            if (!crouchOnly(from) && !clearBetween(x, y, z, standHeight, standHeight + rise)) return null;
+            if (rise <= body.maxStep()) return edge(from, to, Move.STEP, BASE_MOVE_COST + costs.step());
+            return edge(from, to, Move.JUMP, BASE_MOVE_COST + costs.jumpPerBlock() * rise);
+        }
+        return null;
+    }
+
+    private Edge dropEdge(int from, int nx, int nz) {
+        int y = y(from);
+        int crouchHeight = body.crouchCells();
+        int standHeight = body.standCells();
+        for (int fall = 1; fall <= body.maxDrop(); fall++) {
+            int landingY = y - fall;
+            if (!clearBetween(nx, landingY, nz, 0, crouchHeight + fall)) return null;
+            int to = cell(nx, landingY, nz);
+            if (!walkable(to)) continue;
+            boolean fitsStanding = crouchOnly(from) || clearBetween(nx, landingY, nz, 0, standHeight + fall);
+            if (fitsStanding) return edge(from, to, Move.DROP, BASE_MOVE_COST + costs.dropPerBlock() * fall);
+        }
+        return null;
+    }
+
     private Edge edge(int from, int to, Move move, double cost) {
         boolean crouched = crouchOnly(from) || crouchOnly(to);
-        return new Edge(to, move, cost + (crouched ? costs.crouch() : 0), crouched);
+        double crouchCost = crouched ? costs.crouch() : 0;
+        return new Edge(to, move, cost + crouchCost, crouched);
     }
 
     public Edge edge(int from, int to) {
-        for (Edge e : edges(from)) if (e.to() == to) return e;
+        for (Edge e : edges(from)) {
+            if (e.to() == to) return e;
+        }
         return null;
     }
 
     public long edgeCount() {
-        long n = 0;
-        for (int c = stand.nextSetBit(0); c >= 0; c = stand.nextSetBit(c + 1)) n += edges(c).size();
-        for (int c = crouch.nextSetBit(0); c >= 0; c = crouch.nextSetBit(c + 1)) n += edges(c).size();
-        return n;
+        long count = 0;
+        for (int c = standCells.nextSetBit(0); c >= 0; c = standCells.nextSetBit(c + 1)) count += edges(c).size();
+        for (int c = crouchCells.nextSetBit(0); c >= 0; c = crouchCells.nextSetBit(c + 1)) count += edges(c).size();
+        return count;
     }
 
-
     public boolean coveredByBody(int x, int y, int z) {
-        int f = body.footprint();
-        for (int i = 0; i < f; i++) for (int j = 0; j < f; j++) if (walkable(cell(x - i, y, z - j))) return true;
+        int footprint = body.footprint();
+        for (int i = 0; i < footprint; i++) {
+            for (int j = 0; j < footprint; j++) {
+                if (walkable(cell(x - i, y, z - j))) return true;
+            }
+        }
         return false;
     }
 
     public boolean playerOnly(int x, int y, int z) {
-        return blocks.inside(x, y, z) && !blocks.solid(x, y, z) && blocks.solid(x, y - 1, z) && !coveredByBody(x, y, z);
+        boolean playerFits = blocks.inside(x, y, z) && !blocks.solid(x, y, z) && blocks.solid(x, y - 1, z);
+        return playerFits && !coveredByBody(x, y, z);
     }
 
     public int playerOnlyCount() {
-        int n = 0;
-        for (int i = 0; i < blocks.size(); i++) if (playerOnly(x(i), y(i), z(i))) n++;
-        return n;
+        int count = 0;
+        for (int i = 0; i < blocks.size(); i++) {
+            if (playerOnly(x(i), y(i), z(i))) count++;
+        }
+        return count;
     }
-
-
-    private int[] component;
 
     public int component(int cell) {
         if (!walkable(cell)) return -1;
-        int[] comp = component;
-        if (comp == null) component = comp = components();
-        return comp[cell];
+        if (component == null) component = components();
+        return component[cell];
     }
 
     private int[] components() {
         int[] parent = new int[blocks.size()];
         for (int i = 0; i < parent.length; i++) parent[i] = i;
-        for (int c = 0; c < parent.length; c++) {
-            if (!walkable(c)) continue;
-            for (Edge e : edges(c)) {
-                int a = root(parent, c), b = root(parent, e.to());
+        for (int cell = 0; cell < parent.length; cell++) {
+            if (!walkable(cell)) continue;
+            for (Edge e : edges(cell)) {
+                int a = root(parent, cell);
+                int b = root(parent, e.to());
                 if (a != b) parent[a] = b;
             }
         }
-        for (int c = 0; c < parent.length; c++) parent[c] = walkable(c) ? root(parent, c) : -1;
+        for (int cell = 0; cell < parent.length; cell++) {
+            parent[cell] = walkable(cell) ? root(parent, cell) : -1;
+        }
         return parent;
     }
 
     private static int root(int[] parent, int i) {
-        while (parent[i] != i) i = parent[i] = parent[parent[i]];
+        while (parent[i] != i) {
+            parent[i] = parent[parent[i]];
+            i = parent[i];
+        }
         return i;
     }
 
     public int approach(double px, double py, double pz, double reach, int from) {
-        int comp = from < 0 ? -1 : component(from), r = (int) Math.ceil(reach) + body.footprint();
+        int requiredComponent = from < 0 ? -1 : component(from);
+        int radius = (int) Math.ceil(reach) + body.footprint();
+        int bx = (int) Math.floor(px);
+        int by = (int) Math.floor(py);
+        int bz = (int) Math.floor(pz);
+
         int best = -1;
-        double bestD = Double.MAX_VALUE;
-        for (int dy = -2; dy <= 2; dy++) for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) {
-            int c = cell((int) Math.floor(px) + dx, (int) Math.floor(py) + dy, (int) Math.floor(pz) + dz);
-            if (!walkable(c) || (comp >= 0 && component(c) != comp)) continue;
-            double[] p = center(c);
-            double d = Math.hypot(p[0] - px, p[2] - pz);
-            if (d <= reach && d + Math.abs(p[1] - py) * 0.1 < bestD) {
-                bestD = d + Math.abs(p[1] - py) * 0.1;
-                best = c;
+        double bestScore = Double.MAX_VALUE;
+        for (int dy = -APPROACH_FLOORS; dy <= APPROACH_FLOORS; dy++) {
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    int candidate = cell(bx + dx, by + dy, bz + dz);
+                    if (!walkable(candidate)) continue;
+                    if (requiredComponent >= 0 && component(candidate) != requiredComponent) continue;
+                    double[] at = center(candidate);
+                    double flat = Math.hypot(at[0] - px, at[2] - pz);
+                    if (flat > reach) continue;
+                    double score = flat + Math.abs(at[1] - py) * APPROACH_HEIGHT_TIEBREAK;
+                    if (score < bestScore) {
+                        bestScore = score;
+                        best = candidate;
+                    }
+                }
             }
         }
         return best;
@@ -233,15 +332,19 @@ public final class WalkGrid {
     public int setBlock(int x, int y, int z, boolean solid, boolean door, boolean breakable) {
         blocks.set(x, y, z, solid, door, breakable);
         component = null;
-        int f = body.footprint(), changed = 0;
-        for (int i = 0; i < f; i++) for (int j = 0; j < f; j++) for (int h = -body.standCells(); h <= 1; h++) {
-            int c = cell(x - i, y + h, z - j);
-            if (c < 0) continue;
-            boolean was = walkable(c);
-            refit(c);
-            if (was != walkable(c)) {
-                changed++;
-                if (walkable(c)) rooms.adopt(c);
+        int footprint = body.footprint();
+        int changed = 0;
+        for (int i = 0; i < footprint; i++) {
+            for (int j = 0; j < footprint; j++) {
+                for (int h = -body.standCells(); h <= 1; h++) {
+                    int cell = cell(x - i, y + h, z - j);
+                    if (cell < 0) continue;
+                    boolean was = walkable(cell);
+                    refit(cell);
+                    if (was == walkable(cell)) continue;
+                    changed++;
+                    if (walkable(cell)) rooms.adopt(cell);
+                }
             }
         }
         return changed;
