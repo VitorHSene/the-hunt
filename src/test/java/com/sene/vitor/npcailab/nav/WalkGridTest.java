@@ -129,6 +129,21 @@ class WalkGridTest {
     }
 
     @Test
+    void anOpenGapInAWallSplitsRoomsButACorridorStaysOneArea() {
+        BlockSnapshot s = floor(24, 12);
+        wall(s, 8, 0, 11, 1, 8);
+        for (int z = 5; z <= 6; z++) for (int y = 1; y <= 3; y++) s.set(8, y, z, false, false);
+        for (int x = 9; x < 24; x++) { wall(s, x, 0, 3, 1, 8); wall(s, x, 7, 11, 1, 8); }
+        WalkGrid g = WalkGrid.build(s, new Body(0.6, 1.9, 1.6, 1, 4, 16), WalkGrid.Costs.DEFAULT, y -> 0);
+        RoomGraph r = g.rooms();
+        int room = r.regionOf(g.cell(2, 1, 2)), door = r.regionOf(g.cell(8, 1, 5)), corridor = r.regionOf(g.cell(15, 1, 5));
+        assertTrue(r.region(door).doorway(), "the 2-wide gap is a doorway");
+        assertNotEquals(room, corridor);
+        assertFalse(r.region(corridor).doorway(), "a 3-wide corridor is an area of its own");
+        assertEquals(corridor, r.regionOf(g.cell(22, 1, 4)));
+    }
+
+    @Test
     void aStepUnderALowCeilingIsLeftOut() {
         BlockSnapshot s = floor(10, 4);
         for (int z = 0; z < 4; z++) {

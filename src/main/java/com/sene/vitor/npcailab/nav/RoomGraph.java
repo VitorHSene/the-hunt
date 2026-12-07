@@ -11,6 +11,7 @@ import java.util.function.IntUnaryOperator;
 public final class RoomGraph {
 
     static final int MIN_ROOM = 6;
+    static final int GAP = 3;
 
     public record Region(int id, boolean doorway, int band, double x, double y, double z, int cells, int cell) {}
 
@@ -30,7 +31,7 @@ public final class RoomGraph {
         RoomGraph r = new RoomGraph(g);
         int n = g.blocks.size();
         boolean[] doorish = new boolean[n];
-        for (int c = 0; c < n; c++) if (g.walkable(c)) doorish[c] = g.crouchOnly(c) || g.hasDoor(g.x(c), g.y(c), g.z(c)) || g.hasBreakable(g.x(c), g.y(c), g.z(c));
+        for (int c = 0; c < n; c++) if (g.walkable(c)) doorish[c] = g.crouchOnly(c) || g.hasDoor(g.x(c), g.y(c), g.z(c)) || g.hasBreakable(g.x(c), g.y(c), g.z(c)) || gap(g, c);
         for (int c = 0; c < n; c++) {
             if (!g.walkable(c) || r.regionOf[c] >= 0) continue;
             int id = r.members.size(), b = band.applyAsInt(g.y(c));
@@ -61,6 +62,20 @@ public final class RoomGraph {
             for (WalkGrid.Edge e : g.edges(c)) r.link(r.regionOf[c], r.regionOf[e.to()]);
         }
         return r;
+    }
+
+    static boolean gap(WalkGrid g, int c) {
+        int x = g.x(c), y = g.y(c), z = g.z(c);
+        return run(g, x, y, z, 1, 0) <= GAP && (run(g, x, y, z - 1, 1, 0) > GAP || run(g, x, y, z + 1, 1, 0) > GAP)
+                || run(g, x, y, z, 0, 1) <= GAP && (run(g, x - 1, y, z, 0, 1) > GAP || run(g, x + 1, y, z, 0, 1) > GAP);
+    }
+
+    private static int run(WalkGrid g, int x, int y, int z, int dx, int dz) {
+        if (!g.walkable(g.cell(x, y, z))) return 0;
+        int n = 1;
+        for (int k = 1; n <= GAP && g.walkable(g.cell(x + dx * k, y, z + dz * k)); k++) n++;
+        for (int k = 1; n <= GAP && g.walkable(g.cell(x - dx * k, y, z - dz * k)); k++) n++;
+        return n;
     }
 
     private void link(int a, int b) {
