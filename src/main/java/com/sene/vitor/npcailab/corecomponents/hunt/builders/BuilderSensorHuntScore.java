@@ -98,7 +98,8 @@ public class BuilderSensorHuntScore extends BuilderSensorBase {
         getString(data, "TargetFacing", targetFacing, "Any", StringNotEmptyValidator.get(), s,
                 "Any, Away (target not looking at this NPC) or Toward", null);
         getString(data, "Approach", approach, "Direct", StringNotEmptyValidator.get(), s,
-                "Direct: provides the target position. Flank: provides this NPC's place on a circle around the target, shared out among packmates", null);
+                "Direct: provides the target position. Flank: provides this NPC's place on a circle around the "
+                        + "target, shared out among packmates", null);
         getDouble(data, "MinPackmates", minPackmates, 0, DoubleSingleValidator.greaterEqual0(), s,
                 "Packmates (same role, within PackRange) needed to match", null);
         getDouble(data, "SlotRadius", slotRadius, 5, DoubleSingleValidator.greater0(), s,

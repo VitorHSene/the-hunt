@@ -393,19 +393,22 @@ final class SurvivalCommand extends AbstractCommandCollection {
     }
 
     private final class Debug extends AbstractPlayerCommand {
-        Debug() { super("debug", "Toggle the layout overlay: coloured particles on every spot and a list of the nearest"); setPermissionGroups("OP"); }
+        Debug() { super("debug", "Toggle the layout overlay: coloured particles on every spot and a list of the "
+                + "nearest"); setPermissionGroups("OP"); }
 
         @Override
         protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player,
                 World world) {
             boolean on = mode.toggleOverlay(player.getUuid());
             mode.log("overlay: %s for %s", on ? "on" : "off", player.getUsername());
-            reply(ctx, "Layout overlay " + (on ? "on" : "off") + ". Colours: hide blue, key gold, throwable orange, food green, bats purple, start white, secret cyan, door red, den dark red.");
+            reply(ctx, "Layout overlay " + (on ? "on" : "off") + ". Colours: hide blue, key gold, throwable orange, "
+                    + "food green, bats purple, start white, secret cyan, door red, den dark red.");
         }
     }
 
     private final class Scan extends CommandBase {
-        Scan() { super("scan", "Replace the layout with the scan's proposal (survival/<map>.proposed.json, else the bundled one)"); setPermissionGroups("OP"); }
+        Scan() { super("scan", "Replace the layout with the scan's proposal (survival/<map>.proposed.json, else the "
+                + "bundled one)"); setPermissionGroups("OP"); }
 
         @Override
         protected void executeSync(CommandContext ctx) {
@@ -527,7 +530,8 @@ final class SurvivalCommand extends AbstractCommandCollection {
     }
 
     private final class Export extends CommandBase {
-        Export() { super("export", "Save the map as it stands in the world (hand edits included) as survival/<map>.export.prefab.json"); setPermissionGroups("OP"); }
+        Export() { super("export", "Save the map as it stands in the world (hand edits included) as "
+                + "survival/<map>.export.prefab.json"); setPermissionGroups("OP"); }
 
         @Override
         protected void executeSync(CommandContext ctx) {

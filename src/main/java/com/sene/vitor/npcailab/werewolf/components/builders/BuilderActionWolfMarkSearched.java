@@ -21,7 +21,8 @@ public class BuilderActionWolfMarkSearched extends BuilderActionBase {
     @Nonnull @Override public String getShortDescription() { return "Remember the current search target as searched now"; }
 
     @Nonnull @Override public String getLongDescription() {
-        return "Marks the room or hiding spot WolfSearchTarget picked as searched now. For a hiding spot the player is in, finds them with chance FindChance.";
+        return "Marks the room or hiding spot WolfSearchTarget picked as searched now. For a hiding spot the player "
+                + "is in, finds them with chance FindChance.";
     }
 
     @Nonnull @Override public BuilderDescriptorState getBuilderDescriptorState() { return BuilderDescriptorState.Experimental; }

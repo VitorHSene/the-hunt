@@ -301,7 +301,8 @@ final class MapInstaller {
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
-            mode.log("export: %d blocks to %s (%d spot blocks left out, %d cells under their filler parts from the bundled map, box %d,%d,%d .. %d,%d,%d, %.1fs)", counts[0], out, counts[1], counts[2],
+            mode.log("export: %d blocks to %s (%d spot blocks left out, %d cells under their filler parts from the "
+                    + "bundled map, box %d,%d,%d .. %d,%d,%d, %.1fs)", counts[0], out, counts[1], counts[2],
                     box[0], box[1], box[2], box[3], box[4], box[5], (System.nanoTime() - t0) / 1e9);
             return out;
         });
@@ -344,7 +345,8 @@ final class MapInstaller {
             if (l.first(t) == null) missing.add("layout spot " + t);
         }
         checked++;
-        if (l.spots(MapLayout.Type.key).size() < c.keysNeeded) missing.add("layout key spots (have " + l.spots(MapLayout.Type.key).size() + ", need " + c.keysNeeded + ")");
+        if (l.spots(MapLayout.Type.key).size() < c.keysNeeded) missing.add("layout key spots "
+                + "(have " + l.spots(MapLayout.Type.key).size() + ", need " + c.keysNeeded + ")");
         for (String m : missing) mode.warn("validation: missing %s", m);
         mode.log("validation: %d checks, %d missing%s", checked, missing.size(),
                 missing.isEmpty() ? " - all good" : "");

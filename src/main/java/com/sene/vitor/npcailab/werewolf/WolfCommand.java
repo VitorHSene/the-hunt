@@ -114,7 +114,8 @@ final class WolfCommand extends AbstractCommandCollection {
             RoleDebugFlags.VisPath);
 
     private final class Debug extends AbstractPlayerCommand {
-        Debug() { super("debug", "Toggle live debug shapes of the wolf's sight cones, sight ray, route, search spot, heard noise, scent and director area"); setPermissionGroups("OP"); }
+        Debug() { super("debug", "Toggle live debug shapes of the wolf's sight cones, sight ray, route, search "
+                + "spot, heard noise, scent and director area"); setPermissionGroups("OP"); }
 
         @Override
         protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player,
@@ -127,7 +128,9 @@ final class WolfCommand extends AbstractCommandCollection {
                 if (on && wolf.config().debugEngineFlags) flags.addAll(VIS); else flags.removeAll(VIS);
                 debug.setDebugFlags(flags);
             }
-            ctx.sendMessage(Message.raw(on ? "Wolf debug on: red/orange/yellow 3D cones and pink close sphere (brighter = meter filling), white gaze, green/grey sight ray, cyan route, magenta search spot, blue heard noise, green scent, purple director area."
+            ctx.sendMessage(Message.raw(on ? "Wolf debug on: red/orange/yellow 3D cones and pink close sphere "
+                    + "(brighter = meter filling), white gaze, green/grey sight ray, cyan route, magenta search "
+                    + "spot, blue heard noise, green scent, purple director area."
                     : "Wolf debug off."));
             wolf.log("debug drawing %s for %s", on ? "on" : "off", player.getUsername());
         }

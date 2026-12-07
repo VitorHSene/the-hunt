@@ -94,7 +94,8 @@ final class SpotOverlay {
             if (hp != null) ParticleUtil.spawnParticleEffect(mode.config().overlayParticle,
                     new Vector3d(hp.x, hp.y + 2.5, hp.z), 0f, 0f, 0f, 1f,
                     TYPE_COLOR.get(Type.den), viewer, store);
-            sb.append("Survival layout, ").append(near.size()).append(" spots within ").append((int) mode.config().overlayRange).append(" (nearest first):\n");
+            sb.append("Survival layout, ").append(near.size()).append(" spots "
+                    + "within ").append((int) mode.config().overlayRange).append(" (nearest first):\n");
             for (Spot s : near.subList(0, Math.min(14, near.size()))) {
                 sb.append(String.format("%-9s %-9s %4.1fm  %.0f %.0f %.0f%n", s.type, s.kind,
                         s.distanceTo(pos.x, pos.y, pos.z), s.x, s.y, s.z));

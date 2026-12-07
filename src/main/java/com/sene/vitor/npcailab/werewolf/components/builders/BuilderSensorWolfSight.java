@@ -85,7 +85,8 @@ public class BuilderSensorWolfSight extends BuilderSensorBase {
         getDouble(data, "TorchVisibility", torchVisibility, 1, DoubleRangeValidator.between01(), x,
                 "Visibility of a player holding a lit torch, at least", null);
         getString(data, "LineOfSight", lineOfSight, "Grid", StringNotEmptyValidator.get(), x,
-                "Grid: a ray through the wolf nav's block snapshot (works where chunk sections are unloaded). Engine: the NPC position cache's ray", null);
+                "Grid: a ray through the wolf nav's block snapshot (works where chunk sections are unloaded). "
+                        + "Engine: the NPC position cache's ray", null);
         getBoolean(data, "DoorsBlockSight", doorsBlockSight, true, x, "Grid line of sight: doors block the view", null);
         getDouble(data, "CrouchMultiplier", crouchMultiplier, 0.6, DoubleRangeValidator.between01(), x,
                 "Visibility multiplier for a crouching player", null);

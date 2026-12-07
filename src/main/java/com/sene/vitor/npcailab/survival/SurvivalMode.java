@@ -326,7 +326,8 @@ public final class SurvivalMode {
             if (playerRef == null) return;
             if (match.state() != State.LOBBY) {
                 int place = match.enqueue(uuid);
-                playerRef.sendMessage(Message.raw("A match is running. You are number " + place + " in the queue; the Play screen comes back when it is your turn."));
+                playerRef.sendMessage(Message.raw("A match is running. You are number " + place + " in the queue; "
+                        + "the Play screen comes back when it is your turn."));
                 log("lobby: %s queued at %d", playerRef.getUsername(), place);
                 return;
             }
@@ -896,7 +897,8 @@ public final class SurvivalMode {
             case hide -> "F  hide in the " + (s.kind.isEmpty() ? "hiding spot" : s.kind.equals("crawl") ? "crawlspace" : s.kind);
             case key -> "F  take the key";
             case throwable -> "F  pick it up (right click to throw)";
-            case door -> match.doorUnlocked() ? "F  open the old door" : "The old door is locked (" + match.keysFound() + "/" + match.keysNeeded() + " keys)";
+            case door -> match.doorUnlocked() ? "F  open the old door" : "The old door is locked "
+                    + "(" + match.keysFound() + "/" + match.keysNeeded() + " keys)";
             default -> "";
         };
     }

@@ -108,7 +108,8 @@ public final class WolfProbe {
         ModelComponent mod = store.getComponent(ref, ModelComponent.getComponentType());
         BoundingBox bb = store.getComponent(ref, BoundingBox.getComponentType());
         float eye = ModelComponent.getEyeHeight(ref, store);
-        return String.format("motion %s collision box %s (height %.3f), climb %.2f; BoundingBox component %s; model %s scale %.2f box %s crouch box %s eye %.2f; breathing sample at feet + %.5f",
+        return String.format("motion %s collision box %s (height %.3f), climb %.2f; BoundingBox component %s; model "
+                + "%s scale %.2f box %s crouch box %s eye %.2f; breathing sample at feet + %.5f",
                 mc == null ? "-" : mc.getType(), mc == null ? "-" : fmt(mc.getCollisionBoundingBox()),
                 mc == null ? 0 : mc.getCollisionBoundingBox().max.y - mc.getCollisionBoundingBox().min.y, mc == null ? 0 : mc.getMaxClimbHeight(),
                 bb == null ? "-" : fmt(bb.getBoundingBox()),

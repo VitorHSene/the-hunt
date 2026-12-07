@@ -84,7 +84,8 @@ final class WolfJumpscare {
         CameraEffect shake = c.jumpscareShake.isBlank() ? null : CameraEffect.getAssetMap().getAsset(c.jumpscareShake);
         if (shake != null) pr.getPacketHandler().writeNoCache(c.jumpscareShakeIntensity > 0 ? shake.createCameraShakePacket((float) c.jumpscareShakeIntensity) : shake.createCameraShakePacket());
         else if (!c.jumpscareShake.isBlank()) w.warn("jumpscare: no camera effect %s", c.jumpscareShake);
-        w.log("jumpscare: start for %s, wolf %.1f b away, camera %.1f b from its eyes, %s, %.1f s, flash %.2f s, shake %s", pr.getUsername(), wolfAt.distance(playerAt),
+        w.log("jumpscare: start for %s, wolf %.1f b away, camera %.1f b from its eyes, %s, %.1f s, flash %.2f s, "
+                + "shake %s", pr.getUsername(), wolfAt.distance(playerAt),
                 c.jumpscareCameraDistance, c.jumpscareAnimation, c.jumpscareSeconds, c.jumpscareFlashSeconds, shake == null ? "none" : c.jumpscareShake);
 
         World world = store.getExternalData().getWorld();

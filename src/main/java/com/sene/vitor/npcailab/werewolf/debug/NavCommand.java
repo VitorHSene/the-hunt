@@ -73,7 +73,8 @@ public final class NavCommand extends AbstractCommandCollection {
         @Override
         protected void executeSync(CommandContext ctx) {
             WalkGrid g = wolf.nav().grid();
-            String text = g == null ? "nav: no walk grid yet" : String.format("nav: %d cells (%d crouch-only), %d rooms, %d regions, %d links; body %s",
+            String text = g == null ? "nav: no walk grid yet" : String.format("nav: %d cells (%d crouch-only), %d "
+                    + "rooms, %d regions, %d links; body %s",
                     g.walkableCount(), countCrouch(g), g.rooms().roomCount(), g.rooms().size(), g.rooms().linkCount(), g.body());
             wolf.log("%s", text);
             reply(ctx, text);
@@ -116,7 +117,8 @@ public final class NavCommand extends AbstractCommandCollection {
     }
 
     private final class Rebuild extends CommandBase {
-        Rebuild() { super("rebuild", "Reload werewolf.properties and rebuild the walk grid from the world (body size, costs)"); setPermissionGroups("OP"); }
+        Rebuild() { super("rebuild", "Reload werewolf.properties and rebuild the walk grid from the world (body "
+                + "size, costs)"); setPermissionGroups("OP"); }
 
         @Override
         protected void executeSync(CommandContext ctx) {
@@ -131,7 +133,8 @@ public final class NavCommand extends AbstractCommandCollection {
     private final class Reach extends CommandBase {
         private final RequiredArg<String> from = withRequiredArg("from", "den, start, ... or x/y/z", ArgTypes.STRING);
 
-        Reach() { super("reach", "Flood the walk grid from a spot: cells reached and spots within 2.5 blocks of them, per type"); setPermissionGroups("OP"); }
+        Reach() { super("reach", "Flood the walk grid from a spot: cells reached and spots within 2.5 blocks of "
+                + "them, per type"); setPermissionGroups("OP"); }
 
         @Override
         protected void executeSync(CommandContext ctx) {
@@ -179,7 +182,8 @@ public final class NavCommand extends AbstractCommandCollection {
         private final RequiredArg<String> to = withRequiredArg("to", "den, start, door, hide:3, key:0 ... or x/y/z",
                 ArgTypes.STRING);
 
-        PathCmd() { super("path", "Plan the wolf's path between two spots and print its length and the rooms it crosses"); setPermissionGroups("OP"); }
+        PathCmd() { super("path", "Plan the wolf's path between two spots and print its length and the rooms it "
+                + "crosses"); setPermissionGroups("OP"); }
 
         @Override
         protected void executeSync(CommandContext ctx) {
