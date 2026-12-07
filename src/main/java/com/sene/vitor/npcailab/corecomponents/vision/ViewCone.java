@@ -5,26 +5,39 @@ public record ViewCone(double horizontal, double up, double down, double narrow,
     public record Angles(double azimuth, double elevation, double distance) {}
 
     public static Angles angles(double dx, double dy, double dz, double yaw, double pitch) {
-        double sy = Math.sin(yaw), cy = Math.cos(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch);
-        double forward = -dx * sy - dz * cy, side = dx * cy - dz * sy;
-        double ahead = forward * cp + dy * sp, above = -forward * sp + dy * cp;
-        return new Angles(Math.toDegrees(Math.atan2(side, ahead)), Math.toDegrees(Math.atan2(above, Math.hypot(ahead, side))),
-                Math.sqrt(dx * dx + dy * dy + dz * dz));
+        double sinYaw = Math.sin(yaw);
+        double cosYaw = Math.cos(yaw);
+        double sinPitch = Math.sin(pitch);
+        double cosPitch = Math.cos(pitch);
+
+        double forward = -dx * sinYaw - dz * cosYaw;
+        double side = dx * cosYaw - dz * sinYaw;
+        double ahead = forward * cosPitch + dy * sinPitch;
+        double above = -forward * sinPitch + dy * cosPitch;
+
+        double azimuth = Math.toDegrees(Math.atan2(side, ahead));
+        double elevation = Math.toDegrees(Math.atan2(above, Math.hypot(ahead, side)));
+        double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        return new Angles(azimuth, elevation, distance);
     }
 
     public double scale(double distance) {
-        return range <= 0 ? 1 : 1 - narrow * Math.min(1, distance / range);
+        if (range <= 0) return 1;
+        return 1 - narrow * Math.min(1, distance / range);
     }
 
     public double value(Angles a) {
         if (a.distance() < 1e-6) return 0;
-        double s = scale(a.distance()), vertical = (a.elevation() >= 0 ? up : down) * s;
-        if (vertical <= 0) return Double.POSITIVE_INFINITY;
-        double v = a.elevation() / vertical;
+        double scale = scale(a.distance());
+
+        double verticalHalf = (a.elevation() >= 0 ? up : down) * scale;
+        if (verticalHalf <= 0) return Double.POSITIVE_INFINITY;
+        double v = a.elevation() / verticalHalf;
         if (horizontal >= 360) return v * v;
-        double half = horizontal / 2 * s;
-        if (half <= 0) return Double.POSITIVE_INFINITY;
-        double h = a.azimuth() / half;
+
+        double horizontalHalf = horizontal / 2 * scale;
+        if (horizontalHalf <= 0) return Double.POSITIVE_INFINITY;
+        double h = a.azimuth() / horizontalHalf;
         return h * h + v * v;
     }
 
@@ -37,10 +50,19 @@ public record ViewCone(double horizontal, double up, double down, double narrow,
     }
 
     public static double[] direction(double azimuth, double elevation, double yaw, double pitch) {
-        double az = Math.toRadians(azimuth), el = Math.toRadians(elevation);
-        double ahead = Math.cos(el) * Math.cos(az), side = Math.cos(el) * Math.sin(az), above = Math.sin(el);
-        double sp = Math.sin(pitch), cp = Math.cos(pitch), sy = Math.sin(yaw), cy = Math.cos(yaw);
-        double forward = ahead * cp - above * sp, dy = ahead * sp + above * cp;
-        return new double[]{-forward * sy + side * cy, dy, -forward * cy - side * sy};
+        double az = Math.toRadians(azimuth);
+        double el = Math.toRadians(elevation);
+        double ahead = Math.cos(el) * Math.cos(az);
+        double side = Math.cos(el) * Math.sin(az);
+        double above = Math.sin(el);
+
+        double sinPitch = Math.sin(pitch);
+        double cosPitch = Math.cos(pitch);
+        double sinYaw = Math.sin(yaw);
+        double cosYaw = Math.cos(yaw);
+
+        double forward = ahead * cosPitch - above * sinPitch;
+        double dy = ahead * sinPitch + above * cosPitch;
+        return new double[]{-forward * sinYaw + side * cosYaw, dy, -forward * cosYaw - side * sinYaw};
     }
 }

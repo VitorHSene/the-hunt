@@ -63,7 +63,7 @@ public final class Hearing {
 
         Set<Ref<EntityStore>> told = new HashSet<>();
         for (Ref<EntityStore> listener : nearby) {
-            if (!listener.isValid() || listener.equals(noise.source()) || told.contains(listener) || !NoiseMemory.isListening(listener)) continue;
+            if (!canHear(listener, noise) || told.contains(listener)) continue;
             NPCComponent npc = store.getComponent(listener, NPCComponent.getComponentType());
             if (npc == null) continue;
             TransformComponent transform = store.getComponent(listener, TransformComponent.getComponentType());
@@ -74,23 +74,37 @@ public final class Hearing {
             double distance = noise.position().distance(ear);
             double distanceGain = distanceGain(distance, noise.startDistance(), noise.maxDistance());
             if (distanceGain <= 0) continue;
-            Muffles muffles = (x, y, z) -> muffle(world, x, y, z);
-            double wallGain = Math.max(wallGain(muffles, above(noise.position(), config.wallRayLow), ear),
-                    wallGain(muffles, above(noise.position(), config.wallRayHigh), ear));
+            double wallGain = wallGain(world, noise.position(), ear);
             double volume = distanceGain * wallGain;
             if (volume < config.minAudible) continue;
 
-            NoiseMemory.remember(listener, new NoiseMemory.Heard(noise.kind(), estimate(noise.position(), volume),
-                    uncertainty(volume), volume, System.currentTimeMillis()), config.forgetSeconds, config.louderHoldsSeconds);
-
+            remember(listener, noise, volume);
             if (config.debug) {
-                logger.at(Level.INFO).log("[NpcAiLab] hearing: %s at %.0f %.0f %.0f -> %s heard %.2f (distance %.1f, gain %.2f, walls %.2f)",
+                logger.at(Level.INFO).log(
+                        "[NpcAiLab] hearing: %s at %.0f %.0f %.0f -> %s heard %.2f (distance %.1f, gain %.2f, walls %.2f)",
                         noise.kind(), noise.position().x, noise.position().y, noise.position().z,
                         npc.getRoleName(), volume, distance, distanceGain, wallGain);
                 showHeard(store, ear, volume);
             }
             if (volume >= config.packShareMinVolume) tellPack(store, listener, npc, feet, noise, volume, told);
         }
+    }
+
+    private static boolean canHear(Ref<EntityStore> listener, Noise noise) {
+        return listener.isValid() && !listener.equals(noise.source()) && NoiseMemory.isListening(listener);
+    }
+
+    private double wallGain(World world, Vector3d noiseAt, Vector3d ear) {
+        Muffles muffles = (x, y, z) -> muffle(world, x, y, z);
+        double low = wallGain(muffles, above(noiseAt, config.wallRayLow), ear);
+        double high = wallGain(muffles, above(noiseAt, config.wallRayHigh), ear);
+        return Math.max(low, high);
+    }
+
+    private void remember(Ref<EntityStore> listener, Noise noise, double volume) {
+        Vector3d guess = estimate(noise.position(), volume);
+        var heard = new NoiseMemory.Heard(noise.kind(), guess, uncertainty(volume), volume, System.currentTimeMillis());
+        NoiseMemory.remember(listener, heard, config.forgetSeconds, config.louderHoldsSeconds);
     }
 
     private void tellPack(Store<EntityStore> store, Ref<EntityStore> listener, NPCComponent npc, Vector3d at, Noise noise,
@@ -102,15 +116,15 @@ public final class Hearing {
                 .getSpatialStructure().collect(at, config.packShareRange, near);
         int count = 0;
         for (Ref<EntityStore> mate : near) {
-            if (mate.equals(listener) || mate.equals(noise.source()) || !mate.isValid() || !NoiseMemory.isListening(mate) || !told.add(mate)) continue;
+            if (mate.equals(listener) || !canHear(mate, noise) || !told.add(mate)) continue;
             NPCComponent other = store.getComponent(mate, NPCComponent.getComponentType());
             if (other == null || !other.getRoleName().equals(npc.getRoleName())) continue;
-            NoiseMemory.remember(mate, new NoiseMemory.Heard(noise.kind(), estimate(noise.position(), shared),
-                    uncertainty(shared), shared, System.currentTimeMillis()), config.forgetSeconds, config.louderHoldsSeconds);
+            remember(mate, noise, shared);
             count++;
         }
         if (config.debug && count > 0) {
-            logger.at(Level.INFO).log("[NpcAiLab] hearing: %s told %d packmate(s) about %s (%.2f)", npc.getRoleName(), count, noise.kind(), shared);
+            logger.at(Level.INFO).log("[NpcAiLab] hearing: %s told %d packmate(s) about %s (%.2f)",
+                    npc.getRoleName(), count, noise.kind(), shared);
         }
     }
 
@@ -139,7 +153,9 @@ public final class Hearing {
     }
 
     static double wallGain(Muffles muffles, Vector3d from, Vector3d to) {
-        int startX = (int) Math.floor(from.x), startY = (int) Math.floor(from.y), startZ = (int) Math.floor(from.z);
+        int startX = (int) Math.floor(from.x);
+        int startY = (int) Math.floor(from.y);
+        int startZ = (int) Math.floor(from.z);
         double[] gain = {1};
         BlockIterator.iterateFromTo(from.x, from.y, from.z, to.x, to.y, to.z, (x, y, z, a, b, c, d, e, f) -> {
             if (x == startX && y == startY && z == startZ) return true;
@@ -171,7 +187,8 @@ public final class Hearing {
         var packet = type.toPacket();
         PhysicalMaterial material = PhysicalMaterial.getAssetMap().getAsset(packet.physicalMaterialIndex);
         if (material == null) return 0;
-        double full = Math.min(1, material.getAttenuationPerBlock() * packet.soundOcclusionOpacity * config.wallMuffleScale);
+        double perBlock = material.getAttenuationPerBlock() * packet.soundOcclusionOpacity * config.wallMuffleScale;
+        double full = Math.min(1, perBlock);
         return blockMuffle(full, fill(type), config.fullBlockFill, config.partialBlockMuffle);
     }
 
@@ -182,7 +199,9 @@ public final class Hearing {
         Box[] parts = variant.hasDetailBoxes() ? variant.getDetailBoxes() : new Box[]{variant.getBoundingBox()};
         double volume = 0;
         for (Box b : parts) {
-            double dx = Math.min(1, b.max.x) - Math.max(0, b.min.x), dy = Math.min(1, b.max.y) - Math.max(0, b.min.y), dz = Math.min(1, b.max.z) - Math.max(0, b.min.z);
+            double dx = Math.min(1, b.max.x) - Math.max(0, b.min.x);
+            double dy = Math.min(1, b.max.y) - Math.max(0, b.min.y);
+            double dz = Math.min(1, b.max.z) - Math.max(0, b.min.z);
             if (dx > 0 && dy > 0 && dz > 0) volume += dx * dy * dz;
         }
         return Math.min(1, volume);
