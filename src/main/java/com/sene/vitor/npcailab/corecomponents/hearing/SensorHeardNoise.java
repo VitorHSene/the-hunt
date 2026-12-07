@@ -21,6 +21,7 @@ public class SensorHeardNoise extends SensorBase {
     private final double minVolume;
     private final double maxAge;
     private final double lookHeight;
+    private final int lookSlot;
     private final PositionProvider positionProvider = new PositionProvider();
 
     public SensorHeardNoise(@Nonnull BuilderSensorHeardNoise builder, @Nonnull BuilderSupport support) {
@@ -28,6 +29,7 @@ public class SensorHeardNoise extends SensorBase {
         this.minVolume = builder.getMinVolume(support);
         this.maxAge = builder.getMaxAge(support);
         this.lookHeight = builder.getLookHeight(support);
+        this.lookSlot = builder.getLookSlot(support);
     }
 
     @Override
@@ -44,7 +46,8 @@ public class SensorHeardNoise extends SensorBase {
             return false;
         }
         Vector3d at = heard.estimatedPosition();
-        positionProvider.setTarget(lookHeight == 0 ? at : new Vector3d(at.x, at.y + lookHeight, at.z));
+        positionProvider.setTarget(at);
+        if (lookSlot >= 0) executionSupport.getMarkedEntitySupport().getStoredPosition(lookSlot).set(at.x, at.y + lookHeight, at.z);
         return true;
     }
 

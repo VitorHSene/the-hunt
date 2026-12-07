@@ -112,7 +112,12 @@ public final class WolfMind {
     public long progressMillis;
 
 
-    public String state = "";
+    public final Suspicion suspicion = new Suspicion();
+    public long suspicionNoiseMillis, lookBackNoiseMillis;
+    public long caughtMillis;
+
+
+    public String state = "", top = "";
     public String note = "";
 
     public void note(String text) {

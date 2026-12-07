@@ -4,6 +4,10 @@ import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import org.joml.Vector3d;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -16,7 +20,10 @@ public final class NoiseMemory {
         }
     }
 
+    private static final int RECENT_MAX = 16;
+
     private static final Map<Ref<EntityStore>, Heard> HEARD = new ConcurrentHashMap<>();
+    private static final Map<Ref<EntityStore>, Deque<Heard>> RECENT = new ConcurrentHashMap<>();
 
     private static final Set<Ref<EntityStore>> LISTENERS = ConcurrentHashMap.newKeySet();
     private static final Map<Ref<EntityStore>, Heard> TAKEN = new ConcurrentHashMap<>();
@@ -24,7 +31,10 @@ public final class NoiseMemory {
     private NoiseMemory() {}
 
     public static void listen(Ref<EntityStore> npc) {
-        if (LISTENERS.size() > 512) LISTENERS.removeIf(r -> !r.isValid());
+        if (LISTENERS.size() > 512) {
+            LISTENERS.removeIf(r -> !r.isValid());
+            RECENT.keySet().removeIf(r -> !r.isValid());
+        }
         LISTENERS.add(npc);
     }
 
@@ -32,15 +42,25 @@ public final class NoiseMemory {
         return LISTENERS.contains(npc);
     }
 
-    static void remember(Ref<EntityStore> listener, Heard heard, double forgetSeconds) {
+    static void remember(Ref<EntityStore> listener, Heard heard, double forgetSeconds, double holdSeconds) {
         long now = heard.heardAtMillis();
-        HEARD.merge(listener, heard, (old, fresh) ->
-                old.ageSeconds(now) > forgetSeconds || fresh.volume() >= old.volume() ? fresh : old);
+        HEARD.merge(listener, heard, (old, fresh) -> keepOld(old, fresh, now, forgetSeconds, holdSeconds) ? old : fresh);
+        Deque<Heard> recent = RECENT.computeIfAbsent(listener, k -> new ArrayDeque<>());
+        synchronized (recent) {
+            recent.addLast(heard);
+            while (recent.size() > RECENT_MAX) recent.removeFirst();
+        }
+    }
+
+    static boolean keepOld(Heard old, Heard fresh, long now, double forgetSeconds, double holdSeconds) {
+        double age = old.ageSeconds(now);
+        return age <= forgetSeconds && age < holdSeconds && old.volume() > fresh.volume();
     }
 
     public static Heard take(Ref<EntityStore> listener, double minVolume, double maxAgeSeconds) {
         if (!listener.isValid()) {
             HEARD.remove(listener);
+            RECENT.remove(listener);
             return null;
         }
         Heard heard = HEARD.get(listener);
@@ -61,5 +81,16 @@ public final class NoiseMemory {
 
     public static Heard lastTaken(Ref<EntityStore> listener) {
         return TAKEN.get(listener);
+    }
+
+    public static List<Heard> recent(Ref<EntityStore> listener, double maxAgeSeconds) {
+        Deque<Heard> recent = RECENT.get(listener);
+        List<Heard> out = new ArrayList<>();
+        if (recent == null) return out;
+        long now = System.currentTimeMillis();
+        synchronized (recent) {
+            for (Heard h : recent) if (h.ageSeconds(now) <= maxAgeSeconds) out.add(h);
+        }
+        return out;
     }
 }

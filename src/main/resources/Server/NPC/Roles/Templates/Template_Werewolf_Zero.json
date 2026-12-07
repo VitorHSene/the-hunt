@@ -1,6 +1,6 @@
 {
   "Type": "Abstract",
-  "$Comment": "The werewolf from zero. Patrols room to room (remembers which and when); three elliptical 3D view cones and an all-around close zone (engine Player sensors with our ViewCone filter, following the head yaw and pitch) feed detection meters; hears noises (lab HeardNoise) and walks or sprints to them, head on the noise; where it lost you it searches thoroughly, crouched and silent, opening the hiding spots nearby it has not opened lately; chases when the focused or main meter is high and the nav says it can get within KillReach; attacks with the engine melee chain (Grab); in the kill zone (focused cone within KillRange, or the close zone) there is no meter: Kill rushes at twice a sprinting player's speed and catches at CatchDistance; any catch plays the jumpscare (WolfJumpscare) and the match ends as caught; a hidden player is found only when exposed or when it opens that spot. The director sends it to search near the player (front stage) or back to its den for a break (back stage). Werewolf_Zero (players) and Werewolf_Zero_Test (test prey) are its variants.",
+  "$Comment": "The werewolf from zero. Patrols room to room (remembers which and when); three elliptical 3D view cones and an all-around close zone (engine Player sensors with our ViewCone filter, following the head yaw and pitch) feed detection meters; hears noises (lab HeardNoise) and walks or sprints to them, head on the noise; where it lost you it searches thoroughly, crouched and silent, opening the hiding spots nearby it has not opened lately; chases when the focused or main meter is high and the nav says it can get within KillReach; attacks with the engine melee chain (Grab); in the kill zone (focused cone within KillRange, or the close zone) there is no meter: Kill rushes at twice a sprinting player's speed and catches at CatchDistance; any catch plays the jumpscare (WolfJumpscare) and the match ends as caught; a hidden player is found only when exposed or when it opens that spot. The director sends it to search near the player (front stage) or back to its den for a break (back stage), never in the middle of a chase, and its senses can end the break. It remembers suspicious places (noises, glimpses, where it lost you, a door moved, a key gone): it slows down and watches them, looks back when leaving them, and goes to check the worst ones. Werewolf_Zero (players) and Werewolf_Zero_Test (test prey) are its variants.",
   "Parameters": {
     "Appearance": {
       "Value": "Lab_Werewolf",
@@ -59,6 +59,13 @@
     "HearMinVolume": { "Value": 0.15, "Description": "Quietest noise (0..1, as it arrived at the wolf) it goes to check, walking." },
     "HearSureVolume": { "Value": 0.6, "Description": "At this volume it is sure where the noise was and sprints there." },
     "LookAroundTime": { "Value": [ 2, 3 ], "Description": "Seconds it looks around where a noise was before patrolling again." },
+    "LookBackTime": { "Value": [ 1, 2 ], "Description": "Seconds it stops and looks back: at a noise while on its break, or at a suspicious place it is leaving." },
+    "WarySuspicion": { "Value": 0.3, "Description": "Suspicion (0..1) at which a place within WaryRange makes it slow down and keep its head on it." },
+    "WaryRange": { "Value": 10, "Description": "Blocks: how close a suspicious place must be to make it wary." },
+    "WarySpeed": { "Value": 0.28, "Description": "Patrol speed while wary (fraction of MaxSpeed)." },
+    "CheckSuspicion": { "Value": 0.7, "Description": "Suspicion at which it goes to check a place even without a fresh noise." },
+    "CheckRange": { "Value": 20, "Description": "Blocks: how close a place must be for it to go check it." },
+    "CheckedKeep": { "Value": 0.3, "Description": "Going to check a place keeps this fraction of its suspicion." },
     "CrouchSpeed": { "Value": 0.25, "Description": "Thorough search speed, crouched and silent (fraction of MaxSpeed)." },
     "RoomRevisitSeconds": { "Value": 120, "Description": "Patrol: seconds before a room it walked through is worth a visit again." },
     "RoomLookTime": { "Value": [ 1, 2 ], "Description": "Patrol: seconds it looks around in each room." },
@@ -271,13 +278,13 @@
     },
     {
       "Tag": "Senses",
+      "$Comment": "Real-time senses come first in every state but Chase and Kill, the back stage included: the director only suggests.",
       "Continue": true,
       "Sensor": {
         "Type": "And",
         "Sensors": [
           { "Type": "Not", "Sensor": { "Type": "State", "State": "Chase" } },
-          { "Type": "Not", "Sensor": { "Type": "State", "State": "Kill" } },
-          { "Type": "Not", "Sensor": { "Type": "State", "State": "BackStage" } }
+          { "Type": "Not", "Sensor": { "Type": "State", "State": "Kill" } }
         ]
       },
       "Instructions": [
@@ -301,24 +308,64 @@
         },
         {
           "Tag": "Senses.HearSure",
-          "Sensor": { "Type": "HeardNoise", "LookHeight": 1.5, "MinVolume": { "Compute": "HearSureVolume" } },
+          "$Comment": "Noise goes to the floor point (the route goal), NoiseLook the same point at head height (where the head looks).",
+          "Sensor": { "Type": "HeardNoise", "LookHeight": 1.5, "LookSlot": "NoiseLook", "MinVolume": { "Compute": "HearSureVolume" } },
           "Actions": [ { "Type": "StorePosition", "Slot": "Noise" }, { "Type": "State", "State": "Rush" } ]
         },
         {
           "Tag": "Senses.Hear",
+          "$Comment": "A newer noise replaces the goal even while it is already investigating. On its break a faint noise only makes it look back (LookBack.Noise).",
           "Sensor": {
             "Type": "And",
             "Sensors": [
               { "Type": "Not", "Sensor": { "Type": "State", "State": "Rush" } },
-              { "Type": "HeardNoise", "LookHeight": 1.5, "MinVolume": { "Compute": "HearMinVolume" } }
+              { "Type": "Not", "Sensor": { "Type": "State", "State": "BackStage" } },
+              { "Type": "HeardNoise", "LookHeight": 1.5, "LookSlot": "NoiseLook", "MinVolume": { "Compute": "HearMinVolume" } }
             ]
           },
           "Actions": [ { "Type": "StorePosition", "Slot": "Noise" }, { "Type": "State", "State": "Investigate" } ]
         },
         {
+          "Tag": "Senses.HearWhileRushing",
+          "$Comment": "Rushing to a noise: a newer one, even quieter, moves the goal; it keeps sprinting.",
+          "Sensor": {
+            "Type": "And",
+            "Sensors": [
+              { "Type": "State", "State": "Rush" },
+              { "Type": "HeardNoise", "LookHeight": 1.5, "LookSlot": "NoiseLook", "MinVolume": { "Compute": "HearMinVolume" } }
+            ]
+          },
+          "Actions": [ { "Type": "StorePosition", "Slot": "Noise" } ]
+        },
+        {
           "Tag": "Senses.BackStage",
-          "Sensor": { "Type": "WolfDirector", "Stage": "Back" },
+          "$Comment": "The director's break starts only from a calm state; a chase or a noise it is checking finishes first.",
+          "Sensor": {
+            "Type": "And",
+            "Sensors": [
+              { "Type": "Or", "Sensors": [ { "Type": "State", "State": "Patrol" }, { "Type": "State", "State": "Search" }, { "Type": "State", "State": "Hunt" } ] },
+              { "Type": "WolfDirector", "Stage": "Back" }
+            ]
+          },
           "Actions": [ { "Type": "ReleaseTarget" }, { "Type": "State", "State": "BackStage" } ]
+        },
+        {
+          "Tag": "Senses.Suspicious",
+          "$Comment": "A place it has enough reasons to doubt (noises, glimpses, a door moved, a key gone): it goes to check it, no fresh noise needed.",
+          "Sensor": {
+            "Type": "And",
+            "Sensors": [
+              { "Type": "Or", "Sensors": [ { "Type": "State", "State": "Patrol" }, { "Type": "State", "State": "Hunt" } ] },
+              {
+                "Type": "WolfSuspicion",
+                "Min": { "Compute": "CheckSuspicion" },
+                "Range": { "Compute": "CheckRange" },
+                "Keep": { "Compute": "CheckedKeep" },
+                "LookSlot": "NoiseLook"
+              }
+            ]
+          },
+          "Actions": [ { "Type": "StorePosition", "Slot": "Noise" }, { "Type": "State", "State": "Investigate" } ]
         },
         {
           "Tag": "Senses.Director",
@@ -336,7 +383,7 @@
               { "Type": "Target", "Range": { "Compute": "MainRange" }, "Filters": [ { "Type": "LineOfSight" } ] }
             ]
           },
-          "Actions": [ { "Type": "StorePosition", "Slot": "Noise" }, { "Type": "State", "State": "Investigate" } ]
+          "Actions": [ { "Type": "StorePosition", "Slot": "Noise" }, { "Type": "StorePosition", "Slot": "NoiseLook" }, { "Type": "State", "State": "Investigate" } ]
         },
         {
           "Tag": "Senses.Look",
@@ -355,13 +402,78 @@
       ]
     },
     {
+      "Tag": "LookBack",
+      "$Comment": "It does not just walk off: it stops, turns and looks back for LookBackTime. On its break at any noise too faint to drop the break; when leaving a suspicious place, more times the more suspicious. TreeMode: when nothing here matches, the state below runs.",
+      "TreeMode": true,
+      "Sensor": {
+        "Type": "Or",
+        "Sensors": [ { "Type": "State", "State": "Patrol" }, { "Type": "State", "State": "Hunt" }, { "Type": "State", "State": "Search" }, { "Type": "State", "State": "BackStage" } ]
+      },
+      "Instructions": [
+        {
+          "Tag": "LookBack.Noise",
+          "Continue": true,
+          "Sensor": {
+            "Type": "And",
+            "Sensors": [
+              { "Type": "State", "State": "BackStage" },
+              { "Type": "HeardNoise", "LookHeight": 1.5, "LookSlot": "BackLook", "MinVolume": { "Compute": "HearMinVolume" } }
+            ]
+          },
+          "Actions": [
+            { "Type": "TimerStart", "Name": "LookBack", "StartValueRange": { "Compute": "LookBackTime" }, "RestartValueRange": { "Compute": "LookBackTime" } },
+            { "Type": "TimerRestart", "Name": "LookBack" }
+          ]
+        },
+        {
+          "Tag": "LookBack.Leaving",
+          "Continue": true,
+          "Sensor": { "Type": "WolfSuspicion", "Mode": "LookBack", "LookHeight": 1, "LookSlot": "BackLook" },
+          "Actions": [
+            { "Type": "TimerStart", "Name": "LookBack", "StartValueRange": { "Compute": "LookBackTime" }, "RestartValueRange": { "Compute": "LookBackTime" } },
+            { "Type": "TimerRestart", "Name": "LookBack" }
+          ]
+        },
+        {
+          "Tag": "LookBack.Watch",
+          "$Comment": "MatchLook turns the body after the head, so it can look straight behind it.",
+          "Sensor": {
+            "Type": "And",
+            "Sensors": [ { "Type": "Timer", "Name": "LookBack", "State": "Running" }, { "Type": "ReadPosition", "Slot": "BackLook", "Range": 64 } ]
+          },
+          "HeadMotion": { "Type": "Watch" },
+          "BodyMotion": { "Type": "MatchLook" }
+        }
+      ]
+    },
+    {
       "Sensor": { "Type": "State", "State": "Patrol" },
       "Instructions": [
+        {
+          "Tag": "Patrol.Wary",
+          "$Comment": "A suspicious place close by: head on it while it walks past.",
+          "Continue": true,
+          "Sensor": { "Type": "WolfSuspicion", "Min": { "Compute": "WarySuspicion" }, "Range": { "Compute": "WaryRange" } },
+          "HeadMotion": { "Type": "Watch" }
+        },
         {
           "Tag": "Patrol.PickRoom",
           "Continue": true,
           "Sensor": { "Type": "WolfSearchTarget", "Kind": "Room", "RevisitSeconds": { "Compute": "RoomRevisitSeconds" }, "Recheck": { "Compute": "Recheck" } },
           "Actions": [ { "Type": "StorePosition", "Slot": "Patrol" } ]
+        },
+        {
+          "Tag": "Patrol.GoWary",
+          "$Comment": "Same route, slower, while a suspicious place is close (the suspicion check gives no position, so Seek follows the route).",
+          "Sensor": {
+            "Type": "And",
+            "Sensors": [
+              { "Type": "WolfSuspicion", "Min": { "Compute": "WarySuspicion" }, "Range": { "Compute": "WaryRange" }, "ProvidePosition": false },
+              { "Type": "WolfRoute", "Slot": "Patrol" },
+              { "Type": "WolfSearchTarget", "Kind": "Room" }
+            ]
+          },
+          "BodyMotion": { "Type": "Seek", "RelativeSpeed": { "Compute": "WarySpeed" }, "StopDistance": 0.4, "SlowDownDistance": 1.2, "UseBestPath": true }
         },
         {
           "Tag": "Patrol.Go",
@@ -396,7 +508,7 @@
           "Tag": "Investigate.Listen",
           "$Comment": "Head on the noise point while it goes there, pitch included (a noise on the floor above makes it look up); the view cones follow the head.",
           "Continue": true,
-          "Sensor": { "Type": "ReadPosition", "Slot": "Noise", "MinRange": { "Compute": "ListenMinRange" }, "Range": 64 },
+          "Sensor": { "Type": "ReadPosition", "Slot": "NoiseLook", "MinRange": { "Compute": "ListenMinRange" }, "Range": 64 },
           "HeadMotion": { "Type": "Watch" }
         },
         {
@@ -425,7 +537,7 @@
           "Tag": "Rush.Listen",
           "$Comment": "Head on the noise point while it goes there, pitch included (a noise on the floor above makes it look up); the view cones follow the head.",
           "Continue": true,
-          "Sensor": { "Type": "ReadPosition", "Slot": "Noise", "MinRange": { "Compute": "ListenMinRange" }, "Range": 64 },
+          "Sensor": { "Type": "ReadPosition", "Slot": "NoiseLook", "MinRange": { "Compute": "ListenMinRange" }, "Range": 64 },
           "HeadMotion": { "Type": "Watch" }
         },
         {
@@ -516,7 +628,7 @@
       ]
     },
     {
-      "$Comment": "Back stage: the director gives the player a break; the wolf walks to its den and waits there, deaf and blind to decisions.",
+      "$Comment": "Back stage: the director gives the player a break; the wolf walks to its den and waits there. Its senses stay on (Senses, LookBack): a sure noise or a sighting ends the break, a faint noise makes it stop and look back.",
       "Sensor": { "Type": "State", "State": "BackStage" },
       "Instructions": [
         {
@@ -673,6 +785,13 @@
             "SlowDownDistance": { "Compute": "AttackDistance" },
             "StopDistance": { "Compute": "AttackDistance * 0.8" }
           }
+        },
+        {
+          "Tag": "Chase.Hear",
+          "$Comment": "Sight lost (Chase.Run did not match): a heard noise moves the spot it runs to and looks at. With sight, Chase.Run wins and noises wait.",
+          "Continue": true,
+          "Sensor": { "Type": "HeardNoise", "MinVolume": { "Compute": "HearMinVolume" } },
+          "Actions": [ { "Type": "StorePosition", "Slot": "LastSeen" } ]
         },
         {
           "Tag": "Chase.LookLastSeen",

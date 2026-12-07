@@ -16,7 +16,8 @@ public final class Director {
     private final DirectorHooks hooks;
     private double menace;
     private Stage stage = Stage.FRONT;
-    private double backLeft, sinceHint;
+    private static final double REFUSE_LOG_SECONDS = 5;
+    private double backLeft, sinceHint, refuseLogLeft;
     private Hint hint;
     private int nextId = 1;
 
@@ -35,6 +36,10 @@ public final class Director {
     }
 
     public String tick(double dt, WerewolfConfig c, Vector3d player, Vector3d wolf, boolean seen, WalkGrid grid) {
+        return tick(dt, c, player, wolf, seen, grid, null, null);
+    }
+
+    public String tick(double dt, WerewolfConfig c, Vector3d player, Vector3d wolf, boolean seen, WalkGrid grid, String busy, String broke) {
         if (player != null && wolf != null && stage == Stage.FRONT) {
             double d = player.distance(wolf);
             if (d <= c.menaceNearDistance) menace += c.menacePerSecondNear * (1 - d / c.menaceNearDistance) * dt;
@@ -42,6 +47,11 @@ public final class Director {
         }
         menace = Math.max(0, Math.min(100, menace - c.menaceDecayPerSecond * dt));
         hooks.onTick(this, player, wolf);
+        if (stage == Stage.BACK && broke != null) {
+            stage = Stage.FRONT;
+            sinceHint = 0;
+            return String.format("director: back stage cut short, the wolf's senses took over (%s), menace %.0f", broke, menace);
+        }
         if (stage == Stage.BACK) {
             backLeft -= dt;
             if (backLeft > 0) return null;
@@ -50,7 +60,14 @@ public final class Director {
             sinceHint = c.hintEverySeconds;
             return String.format("director: front stage again, menace %.0f", menace);
         }
-        if (menace >= c.menaceBreak) {
+        refuseLogLeft -= dt;
+        if (menace >= c.menaceBreak && busy != null) {
+            if (refuseLogLeft <= 0) {
+                refuseLogLeft = REFUSE_LOG_SECONDS;
+                return String.format("director: back stage refused, %s (menace %.0f)", busy, menace);
+            }
+        } else if (menace >= c.menaceBreak) {
+            refuseLogLeft = 0;
             stage = Stage.BACK;
             backLeft = c.backStageSeconds;
             hooks.onBackStage(this);

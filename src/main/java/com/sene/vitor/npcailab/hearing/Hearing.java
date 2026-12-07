@@ -6,7 +6,10 @@ import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.math.iterator.BlockIterator;
 import com.hypixel.hytale.math.util.ChunkUtil;
+import com.hypixel.hytale.math.shape.Box;
+import com.hypixel.hytale.protocol.BlockMaterial;
 import com.hypixel.hytale.protocol.Color;
+import com.hypixel.hytale.server.core.asset.type.blockhitbox.BlockBoundingBoxes;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.physicalmaterial.config.PhysicalMaterial;
 import com.hypixel.hytale.server.core.modules.entity.EntityModule;
@@ -49,6 +52,7 @@ public final class Hearing {
 
     public void setConfig(SensesConfig config) {
         this.config = config;
+        muffleByBlockId.clear();
     }
 
     public void emit(World world, Noise noise) {
@@ -70,12 +74,14 @@ public final class Hearing {
             double distance = noise.position().distance(ear);
             double distanceGain = distanceGain(distance, noise.startDistance(), noise.maxDistance());
             if (distanceGain <= 0) continue;
-            double wallGain = wallGain(world, noise.position(), ear);
+            Muffles muffles = (x, y, z) -> muffle(world, x, y, z);
+            double wallGain = Math.max(wallGain(muffles, above(noise.position(), config.wallRayLow), ear),
+                    wallGain(muffles, above(noise.position(), config.wallRayHigh), ear));
             double volume = distanceGain * wallGain;
             if (volume < config.minAudible) continue;
 
             NoiseMemory.remember(listener, new NoiseMemory.Heard(noise.kind(), estimate(noise.position(), volume),
-                    uncertainty(volume), volume, System.currentTimeMillis()), config.forgetSeconds);
+                    uncertainty(volume), volume, System.currentTimeMillis()), config.forgetSeconds, config.louderHoldsSeconds);
 
             if (config.debug) {
                 logger.at(Level.INFO).log("[NpcAiLab] hearing: %s at %.0f %.0f %.0f -> %s heard %.2f (distance %.1f, gain %.2f, walls %.2f)",
@@ -100,7 +106,7 @@ public final class Hearing {
             NPCComponent other = store.getComponent(mate, NPCComponent.getComponentType());
             if (other == null || !other.getRoleName().equals(npc.getRoleName())) continue;
             NoiseMemory.remember(mate, new NoiseMemory.Heard(noise.kind(), estimate(noise.position(), shared),
-                    uncertainty(shared), shared, System.currentTimeMillis()), config.forgetSeconds);
+                    uncertainty(shared), shared, System.currentTimeMillis()), config.forgetSeconds, config.louderHoldsSeconds);
             count++;
         }
         if (config.debug && count > 0) {
@@ -124,15 +130,27 @@ public final class Hearing {
         return 1 - (distance - start) / (max - start);
     }
 
-    private double wallGain(World world, Vector3d from, Vector3d to) {
+    interface Muffles {
+        double at(int x, int y, int z);
+    }
+
+    static Vector3d above(Vector3d p, double height) {
+        return new Vector3d(p.x, p.y + height, p.z);
+    }
+
+    static double wallGain(Muffles muffles, Vector3d from, Vector3d to) {
         int startX = (int) Math.floor(from.x), startY = (int) Math.floor(from.y), startZ = (int) Math.floor(from.z);
         double[] gain = {1};
         BlockIterator.iterateFromTo(from.x, from.y, from.z, to.x, to.y, to.z, (x, y, z, a, b, c, d, e, f) -> {
             if (x == startX && y == startY && z == startZ) return true;
-            gain[0] *= 1 - muffle(world, x, y, z);
+            gain[0] *= 1 - muffles.at(x, y, z);
             return gain[0] > 0;
         });
         return Math.max(0, gain[0]);
+    }
+
+    static double blockMuffle(double fullMuffle, double fill, double fullFill, double partialScale) {
+        return fill >= fullFill ? fullMuffle : fullMuffle * fill * partialScale;
     }
 
     private double muffle(World world, int x, int y, int z) {
@@ -144,16 +162,30 @@ public final class Hearing {
         if (blocks == null) return 0;
         int blockId = blocks.get(x, y, z);
         if (blockId == 0) return 0;
-        return muffleByBlockId.computeIfAbsent(blockId, Hearing::muffleOf);
+        return muffleByBlockId.computeIfAbsent(blockId, this::muffleOf);
     }
 
-    private static double muffleOf(int blockId) {
+    private double muffleOf(int blockId) {
         BlockType type = BlockType.getAssetMap().getAsset(blockId);
-        if (type == null) return 0;
+        if (type == null || type.getMaterial() == BlockMaterial.Empty) return 0;
         var packet = type.toPacket();
         PhysicalMaterial material = PhysicalMaterial.getAssetMap().getAsset(packet.physicalMaterialIndex);
         if (material == null) return 0;
-        return Math.min(1, material.getAttenuationPerBlock() * packet.soundOcclusionOpacity);
+        double full = Math.min(1, material.getAttenuationPerBlock() * packet.soundOcclusionOpacity * config.wallMuffleScale);
+        return blockMuffle(full, fill(type), config.fullBlockFill, config.partialBlockMuffle);
+    }
+
+    private static double fill(BlockType type) {
+        BlockBoundingBoxes boxes = BlockBoundingBoxes.getAssetMap().getAsset(type.getHitboxTypeIndex());
+        if (boxes == null) return 1;
+        BlockBoundingBoxes.RotatedVariantBoxes variant = boxes.get(0);
+        Box[] parts = variant.hasDetailBoxes() ? variant.getDetailBoxes() : new Box[]{variant.getBoundingBox()};
+        double volume = 0;
+        for (Box b : parts) {
+            double dx = Math.min(1, b.max.x) - Math.max(0, b.min.x), dy = Math.min(1, b.max.y) - Math.max(0, b.min.y), dz = Math.min(1, b.max.z) - Math.max(0, b.min.z);
+            if (dx > 0 && dy > 0 && dz > 0) volume += dx * dy * dz;
+        }
+        return Math.min(1, volume);
     }
 
     private void showHeard(Store<EntityStore> store, Vector3d ear, double volume) {

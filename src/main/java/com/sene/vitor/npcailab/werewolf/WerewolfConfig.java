@@ -46,6 +46,33 @@ public final class WerewolfConfig {
     public double menaceBreak = 85;
     public double backStageSeconds = 30;
     public double menaceAfterBreak = 30;
+    public String backStageNeverDuring = "Chase,Kill";
+    public String backStageBrokenBy = "Rush,Investigate,Chase,Kill";
+
+    public double suspicionHalfLife = 90;
+    public double suspicionMergeRadius = 4;
+    public double suspicionPlaceRadius = 5;
+    public double suspicionNoise = 0.5;
+    public double suspicionSeen = 0.6;
+    public double suspicionSeenMeter = 0.2;
+    public double suspicionLost = 0.8;
+    public double suspicionDoor = 0.3;
+    public double suspicionHide = 0.35;
+    public double suspicionKey = 0.4;
+    public double suspicionThrow = 0.3;
+    public double suspicionNoticeRange = 10;
+    public double suspicionClueSeconds = 180;
+    public double suspicionTorch = 0.4;
+    public double suspicionTorchRange = 20;
+    public double suspicionLogMin = 0.1;
+    public double lookBackMin = 0.15;
+    public int maxLookBacks = 3;
+    public double lookBackSpacing = 4;
+    public double debugNoiseSeconds = 4;
+
+    public Suspicion.Settings suspicion() {
+        return new Suspicion.Settings(suspicionHalfLife, suspicionMergeRadius, suspicionPlaceRadius, lookBackMin, maxLookBacks, lookBackSpacing);
+    }
 
     public double debugPathRange = 24;
     public double debugEverySeconds = 0.2;
@@ -54,7 +81,7 @@ public final class WerewolfConfig {
     public int debugConeRings = 3;
     public double debugConeDotSpacing = 1.0;
     public String debugStyle = "shapes";
-    public String debugLayers = "focused,main,peripheral,close,other,gaze,ray,route,search,noise,scent,director";
+    public String debugLayers = "focused,main,peripheral,close,other,gaze,ray,route,search,noise,scent,director,suspicion";
     public double debugShapeOverlapSeconds = 0.1;
     public boolean debugClearEachRefresh = true;
     public double debugOpacityMin = 0.12;

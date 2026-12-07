@@ -88,9 +88,9 @@ final class WolfCommand extends AbstractCommandCollection {
             eyes.append(c == null ? String.format(" %s %.0fb/%.0fdeg", e.tag(), e.range(), e.sectorDegrees())
                     : String.format(" %s %.1fb/%.0fx%.0f+%.0f narrow %.1f", e.tag(), e.range(), c.horizontal(), c.up(), c.down(), c.narrow()));
         }
-        return String.format("wolf: %s at %.1f %.1f %.1f; target %s; eyes%s; meters%s; hidden %.2f%s; "
+        return String.format("wolf: %s at %.1f %.1f %.1f, %s; target %s; eyes%s; meters%s; hidden %.2f%s; "
                         + "route %s (%s); searched %d rooms %d spots, next %s; %s; last: %s",
-                Werewolf.stateOf(store, ref), at == null ? 0 : at.x, at == null ? 0 : at.y, at == null ? 0 : at.z, Werewolf.target(store, ref, at), eyes, m.meters(),
+                Werewolf.stateOf(store, ref), at == null ? 0 : at.x, at == null ? 0 : at.y, at == null ? 0 : at.z, Werewolf.facing(store, ref), Werewolf.target(store, ref, at), eyes, m.meters(),
                 m.hiddenMeter, m.foundHidden ? " FOUND" : "",
                 m.routeCells == null ? "-" : m.routeIndex + "/" + m.routeCells.length, m.routeNote,
                 m.searchedRooms.size(), m.searchedSpots.size(), m.searchKind.isEmpty() ? "-" : m.searchKind + " " + m.searchId,

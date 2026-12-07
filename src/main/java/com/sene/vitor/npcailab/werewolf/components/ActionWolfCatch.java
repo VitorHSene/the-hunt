@@ -30,6 +30,7 @@ public class ActionWolfCatch extends ActionBase {
         Ref<EntityStore> target = info != null && info.getPositionProvider() != null ? info.getPositionProvider().getTarget() : null;
         UUID player = target != null ? WolfSenses.uuid(store, target) : null;
         WolfMind mind = WolfMind.of(ref);
+        mind.caughtMillis = System.currentTimeMillis();
         Werewolf w = Werewolf.get();
         String who = WolfSenses.name(store, target);
         if (w != null && mind.killNanos != 0) {

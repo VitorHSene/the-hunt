@@ -10,6 +10,13 @@ public final class SensesConfig {
     public String heardParticle = "Alerted";
     public double maxUncertainty = 6;
     public double forgetSeconds = 8;
+    public double louderHoldsSeconds = 1;
+
+    public double wallRayLow = 0.4;
+    public double wallRayHigh = 1.4;
+    public double wallMuffleScale = 1.6;
+    public double fullBlockFill = 0.9;
+    public double partialBlockMuffle = 0.3;
 
     public double breakStartDistance = 4;
     public double breakMaxDistance = 15;
@@ -19,7 +26,7 @@ public final class SensesConfig {
     public double walkStepDistance = 8;
     public double runStepDistance = 16;
     public double sprintStepDistance = 24;
-    public double jumpDistance = 12;
+    public double jumpDistance = 14;
     public double landDistance = 14;
     public double hardLandDistance = 22;
 

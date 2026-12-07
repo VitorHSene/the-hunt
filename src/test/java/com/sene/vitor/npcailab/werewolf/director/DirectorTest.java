@@ -67,4 +67,19 @@ class DirectorTest {
         assertTrue(d2 <= c.hintRadiusTense + 3, "tense hint at " + d2);
         assertTrue(tense.hint().id() > 1, "a new hint every hintEverySeconds");
     }
+
+    @Test
+    void theBackStageWaitsForTheChaseAndEndsWhenTheWolfsSensesWin() {
+        WerewolfConfig c = config();
+        Director d = new Director(DirectorHooks.NONE);
+        d.setMenace(95);
+        String line = d.tick(0.5, c, new Vector3d(), new Vector3d(3, 0, 0), true, null, "the wolf is in Chase", null);
+        assertEquals(Director.Stage.FRONT, d.stage());
+        assertTrue(line.startsWith("director: back stage refused, the wolf is in Chase"), line);
+        d.tick(0.5, c, new Vector3d(), new Vector3d(3, 0, 0), true, null, null, null);
+        assertEquals(Director.Stage.BACK, d.stage(), "chase over: now it may go");
+        line = d.tick(0.5, c, new Vector3d(), new Vector3d(3, 0, 0), true, null, null, "Rush");
+        assertEquals(Director.Stage.FRONT, d.stage());
+        assertTrue(line.contains("senses took over (Rush)"), line);
+    }
 }

@@ -1,0 +1,6 @@
+{
+  "Type": "Variant",
+  "Reference": "Template_Werewolf_Zero",
+  "$Comment": "Test wolf without the kill zone, so a prey is chased (Chase state) instead of caught at once: proves the chase paths and that the director never cuts a chase.",
+  "Modify": { "TestPrey": true, "KillOnFocused": false, "KillOnClose": false }
+}

@@ -32,7 +32,7 @@ final class WolfDebugDraw {
             GAZE = new Color((byte) 255, (byte) 255, (byte) 255), CLEAR = new Color((byte) 60, (byte) 255, (byte) 90),
             BLOCKED = new Color((byte) 110, (byte) 110, (byte) 110), ROUTE = new Color((byte) 40, (byte) 230, (byte) 255),
             SEARCH = new Color((byte) 255, (byte) 60, (byte) 230), NOISE = new Color((byte) 60, (byte) 110, (byte) 255),
-            SCENT = new Color((byte) 120, (byte) 255, (byte) 60), OTHER = new Color((byte) 230, (byte) 230, (byte) 230), HINT = new Color((byte) 170, (byte) 70, (byte) 255);
+            SCENT = new Color((byte) 120, (byte) 255, (byte) 60), OTHER = new Color((byte) 230, (byte) 230, (byte) 230), SUSPICION = new Color((byte) 255, (byte) 120, (byte) 0), HINT = new Color((byte) 170, (byte) 70, (byte) 255);
 
     private final Set<UUID> viewers = ConcurrentHashMap.newKeySet(), logged = ConcurrentHashMap.newKeySet();
 
@@ -106,12 +106,25 @@ final class WolfDebugDraw {
         }
         if (mind.searchAt != null && layers.contains("search")) pen.ring(mind.searchAt.x, mind.searchAt.y + 0.3, mind.searchAt.z, 0.8, SEARCH);
 
-        NoiseMemory.Heard heard = NoiseMemory.peek(ref);
-        if (heard == null) heard = NoiseMemory.lastTaken(ref);
-        if (heard != null && System.currentTimeMillis() - heard.heardAtMillis() < 15000 && layers.contains("noise")) {
-            Vector3d n = heard.estimatedPosition();
-            pen.ring(n.x, n.y + 0.3, n.z, Math.max(0.5, heard.uncertainty()), NOISE);
-            pen.dot(n.x, n.y + 0.3, n.z, NOISE);
+        if (layers.contains("noise")) {
+            long nowMs = System.currentTimeMillis();
+            for (NoiseMemory.Heard h : NoiseMemory.recent(ref, cfg.debugNoiseSeconds)) {
+                Vector3d n = h.estimatedPosition();
+                pen.ring(n.x, n.y + 0.3, n.z, Math.max(0.5, h.uncertainty()), NOISE, 1 - (nowMs - h.heardAtMillis()) / (cfg.debugNoiseSeconds * 1000));
+            }
+            NoiseMemory.Heard taken = NoiseMemory.lastTaken(ref);
+            if (taken != null && nowMs - taken.heardAtMillis() < 15000) {
+                Vector3d n = taken.estimatedPosition();
+                pen.dot(n.x, n.y + 0.3, n.z, NOISE);
+            }
+        }
+        if (layers.contains("suspicion")) {
+            double now = Werewolf.seconds();
+            Suspicion.Settings s = cfg.suspicion();
+            for (Suspicion.Place p : mind.suspicion.places(now, s)) {
+                double level = p.level(now, s.halfLife());
+                pen.ring(p.at.x, p.at.y + 0.2, p.at.z, s.placeRadius(), SUSPICION, level);
+            }
         }
         if (layers.contains("scent")) {
             String world = store.getExternalData().getWorld().getName();
@@ -149,6 +162,7 @@ final class WolfDebugDraw {
         void gaze(Vector3d eye, double[] dir, double length, Color color);
         void line(Vector3d a, Vector3d b, Color color);
         void ring(double x, double y, double z, double radius, Color color);
+        default void ring(double x, double y, double z, double radius, Color color, double fade) { ring(x, y, z, radius, color); }
         void dot(double x, double y, double z, Color color);
     }
 
@@ -214,6 +228,11 @@ final class WolfDebugDraw {
         @Override
         public void ring(double x, double y, double z, double radius, Color color) {
             out.addDisc(new Matrix4d().translate(x, y, z), radius, Math.max(0, radius - cfg.debugRingWidth), rgb(color), (float) cfg.debugAreaOpacity, 48, time, flags);
+        }
+
+        @Override
+        public void ring(double x, double y, double z, double radius, Color color, double fade) {
+            out.addDisc(new Matrix4d().translate(x, y, z), radius, Math.max(0, radius - cfg.debugRingWidth), rgb(color), (float) (cfg.debugAreaOpacity * Math.max(0.1, Math.min(1, fade))), 48, time, flags);
         }
 
         @Override
