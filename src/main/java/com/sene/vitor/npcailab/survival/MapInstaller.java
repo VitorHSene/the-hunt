@@ -202,7 +202,9 @@ final class MapInstaller {
                 long column = ChunkUtil.indexChunk(cx, cz);
                 int x0 = Math.max(box[0], cx << ChunkUtil.BITS), x1 = Math.min(box[3], ((cx + 1) << ChunkUtil.BITS) - 1);
                 int z0 = Math.max(box[2], cz << ChunkUtil.BITS), z1 = Math.min(box[5], ((cz + 1) << ChunkUtil.BITS) - 1);
-                chain = chain.thenComposeAsync(n -> world.getChunkStore().getChunkReferenceAsync(column, GetChunkFlags.SET_TICKING).thenApply(r -> n), world)
+                int cxf = cx, czf = cz;
+                chain = chain.thenComposeAsync(n -> world.getChunkStore().getChunkReferenceAsync(column, GetChunkFlags.SET_TICKING)
+                                .thenComposeAsync(r -> BoxReader.loadSections(world, cxf, czf, box[1], box[4]), world).thenApply(v -> n), world)
                         .thenApplyAsync(n -> {
                             BlockSelection empty = new BlockSelection();
                             for (int y = box[1]; y <= box[4]; y++) for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) empty.addEmptyAtWorldPos(x, y, z);

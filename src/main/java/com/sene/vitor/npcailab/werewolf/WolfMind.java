@@ -107,6 +107,7 @@ public final class WolfMind {
     public int[] routeCells;
     public int routeIndex;
     public String routeNote = "";
+    public final Map<String, String> routeEnds = new ConcurrentHashMap<>();
     public Vector3d waypoint;
     public int progressIndex = -1;
     public long progressMillis;

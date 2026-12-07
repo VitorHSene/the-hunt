@@ -52,7 +52,7 @@ public class SensorWolfRoute extends SensorBase {
         if (!super.matches(ref, support, dt, store) || grid == null || pos == null || goal.equals(Vector3dUtil.MIN) || goal.lengthSquared() == 0) return false;
         WolfMind mind = WolfMind.of(ref);
         if (Math.hypot(goal.x - pos.x, goal.z - pos.z) <= arrive && Math.abs(goal.y - pos.y) < 2.5) {
-            if (mind.routeGoal != null) mind.routeNote = "arrived at " + slotName;
+            if (mind.routeGoal != null) mind.routeEnds.put(slotName, mind.routeNote = "arrived at " + slotName);
             mind.routeGoal = null;
             mind.routeCells = null;
             return false;
@@ -68,7 +68,7 @@ public class SensorWolfRoute extends SensorBase {
                         mind.routeRequest.expanded(), p.usedFallback() ? " (fallback A*)" : "");
                 mind.routeRequest = null;
             } else if (st == PathRequest.Status.FAILED) {
-                mind.routeNote = "no route to " + slotName + " at " + fmt(goal);
+                mind.routeEnds.put(slotName, mind.routeNote = "no route to " + slotName + " at " + fmt(goal));
                 mind.routeRequest = null;
                 mind.routeCells = null;
                 return false;
@@ -97,7 +97,7 @@ public class SensorWolfRoute extends SensorBase {
                 }
             }
             double[] c = grid.center(cells[mind.routeIndex]);
-            mind.routeNote = String.format("stuck at %.0f %.0f %.0f on the way to %s", c[0], c[1], c[2], slotName);
+            mind.routeEnds.put(slotName, mind.routeNote = String.format("stuck at %.0f %.0f %.0f on the way to %s", c[0], c[1], c[2], slotName));
             mind.routeCells = null;
             mind.progressIndex = -1;
             return false;
@@ -129,7 +129,7 @@ public class SensorWolfRoute extends SensorBase {
         mind.routeCells = null;
         int s = grid.nearest(pos.x, pos.y, pos.z, 3), t = grid.nearest(goal.x, goal.y, goal.z, 4);
         mind.routeRequest = s < 0 || t < 0 ? null : new PathRequest(grid, s, t, wolf.config().pathMaxExpansions);
-        if (mind.routeRequest == null) mind.routeNote = "no wolf cell near " + (s < 0 ? "the wolf" : slotName + " " + fmt(goal));
+        if (mind.routeRequest == null) mind.routeEnds.put(slotName, mind.routeNote = "no wolf cell near " + (s < 0 ? "the wolf" : slotName + " " + fmt(goal)));
     }
 
     private static boolean strayed(WalkGrid grid, WolfMind mind, Vector3d pos) {

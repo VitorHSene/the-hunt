@@ -5,6 +5,7 @@ import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.protocol.Color;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.command.system.CommandContext;
+import com.hypixel.hytale.server.core.command.system.arguments.system.OptionalArg;
 import com.hypixel.hytale.server.core.command.system.arguments.system.RequiredArg;
 import com.hypixel.hytale.server.core.command.system.arguments.types.ArgTypes;
 import com.hypixel.hytale.server.core.command.system.basecommands.AbstractCommandCollection;
@@ -29,11 +30,13 @@ final class NavCommand extends AbstractCommandCollection {
     NavCommand(Werewolf wolf) {
         super("nav", "The werewolf's walk grid: /sv nav info, /sv nav path <from> <to>");
         this.wolf = wolf;
+        this.tour = new NavTour(wolf);
         setPermissionGroups("OP");
         addSubCommand(new Info());
         addSubCommand(new PathCmd());
         addSubCommand(new Reach());
         addSubCommand(new Rebuild());
+        addSubCommand(new Tour());
         Survival.addDebugSource(this::debug);
     }
 
@@ -80,6 +83,33 @@ final class NavCommand extends AbstractCommandCollection {
         int[] b = g.blocks().box();
         for (int y = b[1]; y <= b[4]; y++) for (int z = b[2]; z <= b[5]; z++) for (int x = b[0]; x <= b[3]; x++) if (g.crouchOnly(g.cell(x, y, z))) n++;
         return n;
+    }
+
+    private final NavTour tour;
+
+    private final class Tour extends CommandBase {
+        private final OptionalArg<String> from = withOptionalArg("from", "Goal number to start at (default 0), or stop", ArgTypes.STRING);
+
+        Tour() { super("tour", "Walk the wolf through every room it can reach and log where it gets stuck"); setPermissionGroups("OP"); }
+
+        @Override
+        protected void executeSync(CommandContext ctx) {
+            World w = Survival.world();
+            String arg = ctx.provided(from) ? from.get(ctx) : "0";
+            if (w == null) {
+                reply(ctx, "No survival world.");
+                return;
+            }
+            w.execute(() -> {
+                String text;
+                if (arg.equalsIgnoreCase("stop")) {
+                    tour.stop();
+                    text = "tour: stopped";
+                } else text = tour.start(w.getEntityStore().getStore(), Integer.parseInt(arg));
+                wolf.log("%s", text);
+                reply(ctx, text);
+            });
+        }
     }
 
     private final class Rebuild extends CommandBase {
