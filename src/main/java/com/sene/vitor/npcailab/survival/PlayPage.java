@@ -39,7 +39,7 @@ final class PlayPage extends InteractiveCustomUIPage<PlayPage.Data> {
     public void build(Ref<EntityStore> ref, UICommandBuilder ui, UIEventBuilder events, Store<EntityStore> store) {
         ui.append(retry ? "Pages/SeneLab/SurvivalCaught.ui" : "Pages/SeneLab/SurvivalPlay.ui");
         ui.set("#SvSub.Text", retry ? "The night starts over. The keys will be somewhere else."
-                : "Find the " + mode.config().keysNeeded + " keys and open the old door. Hide, keep quiet, and mind your torch.");
+                : "Find the " + mode.config().keysNeeded + " keys and open the old door. Hide and keep quiet.");
         ui.set("#SvInfo.Text", info);
         ui.set("#SvInfo.Visible", !info.isEmpty());
         ui.set("#SvCredit.Text", CREDIT);

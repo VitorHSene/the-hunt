@@ -926,14 +926,14 @@ public final class SurvivalMode {
                 || (utility != null && PlayerKit.matches(utility.getActiveItem(), config.torchItems));
         if (lit == ps.torchLit) return;
         ps.torchLit = lit;
-        log("torch: %s %s", uuid, lit ? "lit" : "out");
+        log("torch: %s %s", uuid, lit ? "in hand" : "put away");
         SurvivalEvents.fire(new SurvivalEvents.TorchEvent(uuid, lit));
     }
 
     private void updateStatus(UUID uuid, PlayerState ps) {
         if (ps.hud == null) return;
         String keys = "Keys " + match.keysFound() + "/" + match.keysNeeded() + (match.doorUnlocked() ? "  -  the old door opens" : "");
-        ps.hud.status(match.state() == State.RUNNING, keys, ps.torchLit ? "Torch lit" : "Torch out");
+        ps.hud.status(match.state() == State.RUNNING, keys);
     }
 
     private String aimHint(Store<EntityStore> store, Ref<EntityStore> ref) {

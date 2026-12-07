@@ -16,7 +16,7 @@ final class SurvivalHud extends CustomUIHud {
     static final int MAX_VIGNETTE = 4;
 
     private boolean status;
-    private String keys = "", torch = "", hint = "", debug = "";
+    private String keys = "", hint = "", debug = "";
     private int fade;
     private boolean letterbox;
     private int vignette;
@@ -31,7 +31,6 @@ final class SurvivalHud extends CustomUIHud {
         ui.append("SeneLab/SurvivalHud.ui");
         ui.set("#SvStatus.Visible", status);
         ui.set("#SvKeys.Text", keys);
-        ui.set("#SvTorch.Text", torch);
         ui.set("#SvHintWrap.Visible", !hint.isEmpty());
         ui.set("#SvHint.Text", hint);
         ui.set("#SvDebugWrap.Visible", !debug.isEmpty());
@@ -43,15 +42,13 @@ final class SurvivalHud extends CustomUIHud {
         ui.set("#SvVigHide.Visible", hiddenView);
     }
 
-    synchronized void status(boolean shown, String keysText, String torchText) {
-        if (shown == status && keysText.equals(keys) && torchText.equals(torch)) return;
+    synchronized void status(boolean shown, String keysText) {
+        if (shown == status && keysText.equals(keys)) return;
         status = shown;
         keys = keysText;
-        torch = torchText;
         UICommandBuilder ui = new UICommandBuilder();
         ui.set("#SvStatus.Visible", status);
         ui.set("#SvKeys.Text", keys);
-        ui.set("#SvTorch.Text", torch);
         update(false, ui);
     }
 

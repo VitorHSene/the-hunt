@@ -1,4 +1,4 @@
-// Survival HUD: keys and torch top-left, a hint line low in the middle, intro fade and letterbox, admin debug list.
+// Survival HUD: keys top-left, a hint line low in the middle, intro fade and letterbox, admin debug list.
 // The fade is three stacked black layers toggled per step; .ui has no alpha animation.
 Group #SvRoot {
   Anchor: (Full: 0);
@@ -28,11 +28,6 @@ Group #SvRoot {
       Anchor: (Top: 0, Left: 0, Width: 360, Height: 28);
       Text: "";
       Style: (FontSize: 20, TextColor: #e0cfa0, RenderBold: true, HorizontalAlignment: Start, VerticalAlignment: Center);
-    }
-    Label #SvTorch {
-      Anchor: (Top: 30, Left: 0, Width: 360, Height: 24);
-      Text: "";
-      Style: (FontSize: 16, TextColor: #b8b0a0, HorizontalAlignment: Start, VerticalAlignment: Center);
     }
   }
 
