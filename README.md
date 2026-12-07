@@ -26,6 +26,9 @@ The werewolf runs on Hytale's own NPC system (role JSON, states, sensors, action
   * 1 key: it starts opening them, a couple per search, more with every key
   * 2 keys: it notices you faster
   * 3 keys: it stays on the floor with the exit, near the door but not camping it
+- Presence
+  * It breathes and sniffs near hiding spots, growls when something feels off and calls out now and then
+  * Every sound comes from where the wolf is, so you can tell where it is by ear
 - Navigation
   * Plans a route across floors and doorways, with leaps, drops and doors it can break
 - Director
