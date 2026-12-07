@@ -20,7 +20,8 @@ public class BuilderActionWolfMeter extends BuilderActionBase {
     public static final String TYPE = "WolfMeter";
 
     private final StringHolder meter = new StringHolder();
-    private final DoubleHolder fill = new DoubleHolder(), drain = new DoubleHolder(), crouch = new DoubleHolder(), dark = new DoubleHolder(), torch = new DoubleHolder();
+    private final DoubleHolder fill = new DoubleHolder(), drain = new DoubleHolder(), crouch = new DoubleHolder(), dark = new DoubleHolder(), torch = new DoubleHolder(),
+            nearFill = new DoubleHolder(), nearRange = new DoubleHolder();
 
     @Nonnull @Override public String getShortDescription() { return "Fill a named detection meter (0..1) while the sensor sees the target"; }
 
@@ -43,6 +44,8 @@ public class BuilderActionWolfMeter extends BuilderActionBase {
         getDouble(data, "CrouchVisibility", crouch, 1, DoubleRangeValidator.between01(), x, "Visibility multiplier for a crouching target", null);
         getDouble(data, "DarkVisibility", dark, 1, DoubleRangeValidator.between01(), x, "Visibility in full darkness (1 = light does not matter)", null);
         getDouble(data, "TorchVisibility", torch, 1, DoubleRangeValidator.between01(), x, "A player holding a lit torch is at least this visible", null);
+        getDouble(data, "NearFill", nearFill, 0, DoubleSingleValidator.greaterEqual0(), x, "Extra fill close up: Fill x (1 + NearFill) at the eye, falling to Fill x 1 at NearRange", null);
+        getDouble(data, "NearRange", nearRange, 0, DoubleSingleValidator.greaterEqual0(), x, "Distance (blocks) where the NearFill boost reaches 0, usually the zone range", null);
         return this;
     }
 
@@ -52,4 +55,6 @@ public class BuilderActionWolfMeter extends BuilderActionBase {
     public double getCrouch(BuilderSupport s) { return crouch.get(s.getExecutionContext()); }
     public double getDark(BuilderSupport s) { return dark.get(s.getExecutionContext()); }
     public double getTorch(BuilderSupport s) { return torch.get(s.getExecutionContext()); }
+    public double getNearFill(BuilderSupport s) { return nearFill.get(s.getExecutionContext()); }
+    public double getNearRange(BuilderSupport s) { return nearRange.get(s.getExecutionContext()); }
 }

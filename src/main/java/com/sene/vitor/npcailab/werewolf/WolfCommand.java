@@ -36,6 +36,7 @@ final class WolfCommand extends AbstractCommandCollection {
         addSubCommand(new Prey());
         addSubCommand(new Trace());
         addSubCommand(new Debug());
+        addSubCommand(new Jumpscare());
         addSubCommand(new Noise());
         addSubCommand(new PlaceCmd("goto", "The director orders the wolf to search at a place (as a front-stage hint)", at -> {
             Director.Hint h = wolf.director().order(at);
@@ -116,6 +117,20 @@ final class WolfCommand extends AbstractCommandCollection {
             ctx.sendMessage(Message.raw(on ? "Wolf debug on: red/orange/yellow 3D cones and pink close sphere (brighter = meter filling), white gaze, green/grey sight ray, cyan route, magenta search spot, blue heard noise, green scent, purple director area."
                     : "Wolf debug off."));
             wolf.log("debug drawing %s for %s", on ? "on" : "off", player.getUsername());
+        }
+    }
+
+    private final class Jumpscare extends AbstractPlayerCommand {
+        Jumpscare() { super("jumpscare", "Play the catch jumpscare on yourself with the current wolf (no catch)"); setPermissionGroups("OP"); }
+
+        @Override
+        protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player, World world) {
+            Ref<EntityStore> w = wolf.wolf();
+            if (w == null || w.getStore() != store) {
+                ctx.sendMessage(Message.raw("No wolf in your world: /sv wolf spawn first."));
+                return;
+            }
+            WolfJumpscare.play(wolf, store, w, ref, () -> {});
         }
     }
 

@@ -79,6 +79,15 @@ public final class WerewolfConfig {
     public String soundOnChase = "SFX_Bear_Voidtaken_Roar";
     public String soundOnRush = "SFX_Bear_Voidtaken_Charge_Roar";
     public String soundOnInvestigate = "SFX_Wolf_Alerted";
+    public String soundOnKill = "SFX_Bear_Voidtaken_Charge_Roar";
+    public double jumpscareSeconds = 1.2;
+    public double jumpscareCameraDistance = 1.1;
+    public double jumpscareLookDrop = 0.15;
+    public String jumpscareSound = "SFX_Bear_Voidtaken_Roar,SFX_Hedera_Scream";
+    public double jumpscareVolume = 1.5;
+    public String jumpscareAnimation = "Alerted";
+    public String jumpscareShake = "Impact_Strong";
+    public double jumpscareFadeSeconds = 0.3;
     public String sniffSound = "SFX_Fen_Stalker_Sniff";
     public double sniffMinSeconds = 3;
     public double sniffMaxSeconds = 6;

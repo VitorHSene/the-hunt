@@ -1,0 +1,8 @@
+{
+  "Duration": 0.5,
+  "OverlapBehavior": "Ignore",
+  "RemovalBehavior": "Duration",
+  "ApplicationEffects": {
+    "HorizontalSpeedMultiplier": 2
+  }
+}

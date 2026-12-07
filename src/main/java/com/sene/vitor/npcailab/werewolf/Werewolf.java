@@ -72,6 +72,7 @@ public final class Werewolf {
         npc.registerCoreComponentType(BuilderActionWolfMarkSearched.TYPE, BuilderActionWolfMarkSearched::new);
         npc.registerCoreComponentType(BuilderActionWolfCatch.TYPE, BuilderActionWolfCatch::new);
         npc.registerCoreComponentType(BuilderActionWolfMeter.TYPE, BuilderActionWolfMeter::new);
+        npc.registerCoreComponentType(com.sene.vitor.npcailab.werewolf.components.builders.BuilderActionWolfKill.TYPE, com.sene.vitor.npcailab.werewolf.components.builders.BuilderActionWolfKill::new);
         npc.registerCoreComponentType(com.sene.vitor.npcailab.werewolf.components.builders.BuilderEntityFilterWolfHidden.TYPE, com.sene.vitor.npcailab.werewolf.components.builders.BuilderEntityFilterWolfHidden::new);
         npc.registerCoreComponentType(BuilderSensorWolfMeter.TYPE, BuilderSensorWolfMeter::new);
         Survival.registerHunter("werewolf", () -> new WerewolfHunter(this));
@@ -146,6 +147,27 @@ public final class Werewolf {
             nav.holdMap(false);
         }
         wolf = null;
+    }
+
+    void catchPlayer(UUID uuid) {
+        World w = Survival.world();
+        if (w == null) {
+            Survival.caught(uuid);
+            return;
+        }
+        w.execute(() -> {
+            PlayerRef p = Universe.get().getPlayer(uuid);
+            Ref<EntityStore> ref = p == null ? null : p.getReference();
+            if (ref == null || !ref.isValid()) Survival.caught(uuid);
+            else catchPlayer(w.getEntityStore().getStore(), wolf(), ref);
+        });
+    }
+
+    public void catchPlayer(Store<EntityStore> store, Ref<EntityStore> wolf, Ref<EntityStore> player) {
+        PlayerRef p = player == null || !player.isValid() ? null : store.getComponent(player, PlayerRef.getComponentType());
+        if (p == null) return;
+        UUID uuid = p.getUuid();
+        WolfJumpscare.play(this, store, wolf, player, () -> Survival.caught(uuid));
     }
 
     private final java.util.List<Ref<EntityStore>> prey = new java.util.ArrayList<>();

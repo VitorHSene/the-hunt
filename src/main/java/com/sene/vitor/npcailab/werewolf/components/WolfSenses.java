@@ -74,6 +74,15 @@ final class WolfSenses {
         return null;
     }
 
+    static String name(Store<EntityStore> store, Ref<EntityStore> ref) {
+        if (ref == null || !ref.isValid()) return "nobody";
+        UUID uuid = uuid(store, ref);
+        PlayerRef p = uuid == null ? null : Universe.get().getPlayer(uuid);
+        if (p != null) return p.getUsername();
+        var npc = store.getComponent(ref, com.hypixel.hytale.server.npc.components.NPCComponent.getComponentType());
+        return npc != null ? npc.getRoleName() : "entity " + ref.getIndex();
+    }
+
     static boolean noPlayerRefComponent(Store<EntityStore> store, Ref<EntityStore> player) {
         return player != null && store.getComponent(player, PlayerRef.getComponentType()) == null;
     }

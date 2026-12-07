@@ -1,6 +1,6 @@
 {
   "Type": "Abstract",
-  "$Comment": "The werewolf from zero. Patrols room to room (remembers which and when); three elliptical 3D view cones and an all-around close zone (engine Player sensors with our ViewCone filter, following the head yaw and pitch) feed detection meters; hears noises (lab HeardNoise) and walks or sprints to them, head on the noise; where it lost you it searches thoroughly, crouched and silent, opening the hiding spots nearby it has not opened lately; chases when the focused or main meter is high and the nav says it can get within KillReach; attacks with the engine melee chain (Grab); a hit on the match player is caught; a hidden player is found only when exposed or when it opens that spot. The director sends it to search near the player (front stage) or back to its den for a break (back stage). Werewolf_Zero (players) and Werewolf_Zero_Test (test prey) are its variants.",
+  "$Comment": "The werewolf from zero. Patrols room to room (remembers which and when); three elliptical 3D view cones and an all-around close zone (engine Player sensors with our ViewCone filter, following the head yaw and pitch) feed detection meters; hears noises (lab HeardNoise) and walks or sprints to them, head on the noise; where it lost you it searches thoroughly, crouched and silent, opening the hiding spots nearby it has not opened lately; chases when the focused or main meter is high and the nav says it can get within KillReach; attacks with the engine melee chain (Grab); in the kill zone (focused cone within KillRange, or the close zone) there is no meter: Kill rushes at twice a sprinting player's speed and catches at CatchDistance; any catch plays the jumpscare (WolfJumpscare) and the match ends as caught; a hidden player is found only when exposed or when it opens that spot. The director sends it to search near the player (front stage) or back to its den for a break (back stage). Werewolf_Zero (players) and Werewolf_Zero_Test (test prey) are its variants.",
   "Parameters": {
     "Appearance": {
       "Value": "Lab_Werewolf",
@@ -10,6 +10,7 @@
     "WalkSpeed": { "Value": 0.4, "Description": "Patrol speed (fraction of MaxSpeed)." },
     "RunSpeed": { "Value": 0.8, "Description": "Chase speed (fraction of MaxSpeed)." },
     "SprintSpeed": { "Value": 1, "Description": "Rush speed: a noise it is sure of (fraction of MaxSpeed)." },
+    "Acceleration": { "Value": 30, "Description": "Blocks/s gained per second. 30 = full lunge speed (16) in half a second; at 10 the kill rush took 1.9 s from 10 b." },
     "FocusedRange": { "Value": 10, "Description": "Focused cone reach, blocks: it reacts almost at once to what is here." },
     "FocusedHorizontal": { "Value": 30, "Description": "Focused cone total width, degrees." },
     "FocusedUp": { "Value": 15, "Description": "Focused cone, degrees above the gaze." },
@@ -44,6 +45,17 @@
     },
     "AttackDistance": { "Value": 2.5, "Description": "Attacks when the target is this close and in line of sight." },
     "AttackPause": { "Value": [ 1, 1.5 ], "Description": "Seconds between attacks." },
+    "KillRange": { "Value": 10, "Description": "Kill zone: a target in the focused cone this close (blocks, clear line of sight) is rushed at once, no meter." },
+    "KillOnFocused": { "Value": true, "Description": "The focused cone within KillRange kills at once." },
+    "KillOnClose": { "Value": true, "Description": "The close zone (CloseRange, all around) kills at once." },
+    "LungeSpeed": {
+      "Value": 1,
+      "Description": "Kill rush speed (fraction of MaxSpeed), doubled by the Lab_Werewolf_Lunge effect: 1 = 16 b/s, the player sprints at 7."
+    },
+    "CatchDistance": { "Value": 1.8, "Description": "Kill rush: this close (blocks) the target is caught, no attack roll." },
+    "CatchHold": { "Value": [ 2, 2 ], "Description": "Seconds it holds still after a catch (keep above werewolf.properties jumpscareSeconds)." },
+    "MainNearFill": { "Value": 1.5, "Description": "Main meter fills up to this much faster close up (x2.5 at the eye, x1 at MainRange)." },
+    "PeripheralNearFill": { "Value": 1.5, "Description": "Peripheral meter fills up to this much faster close up (x2.5 at the eye, x1 at PeripheralRange)." },
     "HearMinVolume": { "Value": 0.15, "Description": "Quietest noise (0..1, as it arrived at the wolf) it goes to check, walking." },
     "HearSureVolume": { "Value": 0.6, "Description": "At this volume it is sure where the noise was and sprints there." },
     "LookAroundTime": { "Value": [ 2, 3 ], "Description": "Seconds it looks around where a noise was before patrolling again." },
@@ -75,7 +87,7 @@
       "Gravity": 10,
       "MaxFallSpeed": 15,
       "MaxRotationSpeed": 360,
-      "Acceleration": 10,
+      "Acceleration": { "Compute": "Acceleration" },
       "RunThreshold": 0.55,
       "MaxClimbHeight": 1,
       "MinJumpHeight": 0.8
@@ -146,6 +158,8 @@
           "Type": "WolfMeter",
           "Meter": "Main",
           "Fill": { "Compute": "MainFill" },
+          "NearFill": { "Compute": "MainNearFill" },
+          "NearRange": { "Compute": "MainRange" },
           "Drain": { "Compute": "MeterDrain" },
           "CrouchVisibility": { "Compute": "CrouchVisibility" },
           "DarkVisibility": { "Compute": "DarkVisibility" }
@@ -171,6 +185,8 @@
           "Type": "WolfMeter",
           "Meter": "Peripheral",
           "Fill": { "Compute": "PeripheralFill" },
+          "NearFill": { "Compute": "PeripheralNearFill" },
+          "NearRange": { "Compute": "PeripheralRange" },
           "Drain": { "Compute": "MeterDrain" },
           "CrouchVisibility": { "Compute": "CrouchVisibility" },
           "DarkVisibility": { "Compute": "DarkVisibility" }
@@ -213,11 +229,56 @@
       "Actions": [ { "Type": "WolfMeter", "Meter": "Focused", "Fill": 100, "Drain": { "Compute": "MeterDrain" } } ]
     },
     {
+      "Tag": "Kill.SpotFocused",
+      "$Comment": "Kill zone: seen in the focused cone within KillRange, with a clear line and a way to reach you. No meter: straight to Kill, from any state.",
+      "Enabled": { "Compute": "KillOnFocused" },
+      "Sensor": {
+        "Type": "And",
+        "Sensors": [
+          { "Type": "Not", "Sensor": { "Type": "State", "State": "Kill" } },
+          {
+            "Reference": "Component_Werewolf_Eyes",
+            "Modify": {
+              "Range": { "Compute": "KillRange" },
+              "Horizontal": { "Compute": "FocusedHorizontal" },
+              "Up": { "Compute": "FocusedUp" },
+              "Down": { "Compute": "FocusedDown" },
+              "Narrow": { "Compute": "ConeNarrowing" },
+              "TestPrey": { "Compute": "TestPrey" }
+            }
+          },
+          { "Type": "WolfReach", "Reach": { "Compute": "KillReach" } }
+        ]
+      },
+      "Actions": [ { "Type": "WolfKill", "Zone": "Focused" }, { "Type": "State", "State": "Kill" } ]
+    },
+    {
+      "Tag": "Kill.SpotClose",
+      "$Comment": "Kill zone: the close zone, all around.",
+      "Enabled": { "Compute": "KillOnClose" },
+      "Sensor": {
+        "Type": "And",
+        "Sensors": [
+          { "Type": "Not", "Sensor": { "Type": "State", "State": "Kill" } },
+          {
+            "Reference": "Component_Werewolf_Eyes",
+            "Modify": { "Range": { "Compute": "CloseRange" }, "Horizontal": 360, "Up": 90, "Down": 90, "TestPrey": { "Compute": "TestPrey" } }
+          },
+          { "Type": "WolfReach", "Reach": { "Compute": "KillReach" } }
+        ]
+      },
+      "Actions": [ { "Type": "WolfKill", "Zone": "Close" }, { "Type": "State", "State": "Kill" } ]
+    },
+    {
       "Tag": "Senses",
       "Continue": true,
       "Sensor": {
         "Type": "And",
-        "Sensors": [ { "Type": "Not", "Sensor": { "Type": "State", "State": "Chase" } }, { "Type": "Not", "Sensor": { "Type": "State", "State": "BackStage" } } ]
+        "Sensors": [
+          { "Type": "Not", "Sensor": { "Type": "State", "State": "Chase" } },
+          { "Type": "Not", "Sensor": { "Type": "State", "State": "Kill" } },
+          { "Type": "Not", "Sensor": { "Type": "State", "State": "BackStage" } }
+        ]
       },
       "Instructions": [
         {
@@ -475,6 +536,85 @@
           "BodyMotion": { "Type": "Seek", "RelativeSpeed": { "Compute": "WalkSpeed" }, "StopDistance": 0.4, "SlowDownDistance": 1.2, "UseBestPath": true }
         },
         { "Tag": "BackStage.Wait", "BodyMotion": { "Type": "Nothing" } }
+      ]
+    },
+    {
+      "$Comment": "Kill: no wind-up, no attack roll. Twice the speed of a sprinting player while here (Lab_Werewolf_Lunge), head on you; this close it is a catch. Lost sight: full speed to where it last saw you, then the search.",
+      "Sensor": { "Type": "State", "State": "Kill" },
+      "Instructions": [
+        {
+          "Tag": "Kill.Lunge",
+          "$Comment": "The engine's speed effect (as the Voidtaken bear's roar haste): 0.5 s, Ignore on overlap, so it only lasts while the wolf stays in Kill.",
+          "Continue": true,
+          "Actions": [ { "Type": "ApplyEntityEffect", "EntityEffect": "Lab_Werewolf_Lunge", "UseTarget": false } ]
+        },
+        {
+          "Tag": "Kill.Grab",
+          "$Comment": "It saw you hide: it pulls you out.",
+          "Sensor": { "Type": "Target", "Range": { "Compute": "CatchDistance" }, "Filters": [ { "Type": "WolfHidden" } ] },
+          "HeadMotion": { "Type": "Watch" },
+          "BodyMotion": { "Type": "Nothing" },
+          "ActionsBlocking": true,
+          "Actions": [ { "Type": "WolfCatch" }, { "Type": "Timeout", "Delay": { "Compute": "CatchHold" } }, { "Type": "ReleaseTarget" }, { "Type": "State", "State": "Search" } ]
+        },
+        {
+          "Tag": "Kill.Catch",
+          "Sensor": { "Type": "Target", "Range": { "Compute": "CatchDistance" }, "Filters": [ { "Type": "LineOfSight" } ] },
+          "HeadMotion": { "Type": "Watch" },
+          "BodyMotion": { "Type": "Nothing" },
+          "ActionsBlocking": true,
+          "Actions": [ { "Type": "WolfCatch" }, { "Type": "Timeout", "Delay": { "Compute": "CatchHold" } }, { "Type": "ReleaseTarget" }, { "Type": "State", "State": "Search" } ]
+        },
+        {
+          "Tag": "Kill.Unreachable",
+          "Sensor": { "Type": "Not", "Sensor": { "Type": "WolfReach", "Reach": { "Compute": "KillReach" } } },
+          "Actions": [ { "Type": "ReleaseTarget" }, { "Type": "State", "State": "Patrol" } ]
+        },
+        {
+          "Tag": "Kill.ToHidden",
+          "Sensor": { "Type": "Target", "Range": { "Compute": "MainRange" }, "Filters": [ { "Type": "WolfHidden" } ] },
+          "HeadMotion": { "Type": "Watch" },
+          "BodyMotion": {
+            "Type": "Seek",
+            "RelativeSpeed": { "Compute": "LungeSpeed" },
+            "SlowDownDistance": { "Compute": "CatchDistance" },
+            "StopDistance": { "Compute": "CatchDistance * 0.5" }
+          }
+        },
+        {
+          "Tag": "Kill.Remember",
+          "Continue": true,
+          "Sensor": { "Type": "Target", "Range": { "Compute": "MainRange" }, "Filters": [ { "Type": "LineOfSight" } ] },
+          "Actions": [ { "Type": "StorePosition", "Slot": "LastSeen" } ]
+        },
+        {
+          "Tag": "Kill.Rush",
+          "Sensor": { "Type": "Target", "Range": { "Compute": "MainRange" }, "Filters": [ { "Type": "LineOfSight" } ] },
+          "HeadMotion": { "Type": "Watch" },
+          "BodyMotion": {
+            "Type": "Seek",
+            "RelativeSpeed": { "Compute": "LungeSpeed" },
+            "SlowDownDistance": { "Compute": "CatchDistance" },
+            "StopDistance": { "Compute": "CatchDistance * 0.5" }
+          }
+        },
+        {
+          "Tag": "Kill.LookLastSeen",
+          "Continue": true,
+          "Sensor": { "Type": "ReadPosition", "Slot": "LastSeen", "MinRange": 1.5, "Range": 64 },
+          "HeadMotion": { "Type": "Watch" }
+        },
+        {
+          "Tag": "Kill.LastSeen",
+          "Sensor": { "Type": "ReadPosition", "Slot": "LastSeen", "MinRange": 1, "Range": 64 },
+          "BodyMotion": { "Type": "Seek", "RelativeSpeed": { "Compute": "LungeSpeed" }, "SlowDownDistance": 1, "StopDistance": 0.5 }
+        },
+        {
+          "Tag": "Kill.Lost",
+          "BodyMotion": { "Type": "Nothing" },
+          "ActionsBlocking": true,
+          "Actions": [ { "Type": "Timeout", "Delay": { "Compute": "ForgetTime" } }, { "Type": "ReleaseTarget" }, { "Type": "State", "State": "Search" } ]
+        }
       ]
     },
     {

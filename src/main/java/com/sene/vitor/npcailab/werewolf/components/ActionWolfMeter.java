@@ -19,7 +19,7 @@ import java.util.UUID;
 public class ActionWolfMeter extends ActionBase {
 
     private final String meter;
-    private final double fill, drain, crouch, dark, torch;
+    private final double fill, drain, crouch, dark, torch, nearFill, nearRange;
 
     public ActionWolfMeter(@Nonnull BuilderActionWolfMeter b, @Nonnull BuilderSupport s) {
         super(b);
@@ -29,21 +29,29 @@ public class ActionWolfMeter extends ActionBase {
         crouch = b.getCrouch(s);
         dark = b.getDark(s);
         torch = b.getTorch(s);
+        nearFill = b.getNearFill(s);
+        nearRange = b.getNearRange(s);
     }
 
     @Override
     public boolean execute(@Nonnull Ref<EntityStore> ref, @Nonnull ExecutionSupport support, @Nullable InfoProvider info, double dt, @Nonnull Store<EntityStore> store) {
         super.execute(ref, support, info, dt, store);
         Ref<EntityStore> target = info != null && info.getPositionProvider() != null ? info.getPositionProvider().getTarget() : null;
-        double seen = 1;
+        double seen = 1, near = 1;
         if (target != null && target.isValid()) {
-            Vector3d at = WolfSenses.position(store, target);
+            Vector3d at = WolfSenses.position(store, target), me = WolfSenses.position(store, ref);
             if (dark < 1 && at != null) seen = dark + (1 - dark) * WolfSenses.light(store, at.add(0, 1, 0)) / 15.0;
             UUID uuid = WolfSenses.uuid(store, target);
             if (uuid != null && Survival.torchLit(uuid)) seen = Math.max(seen, torch);
             if (WolfSenses.crouching(store, target)) seen *= crouch;
+            if (at != null && me != null) near = nearFactor(at.distance(me), nearFill, nearRange);
         }
-        WolfMind.of(ref).feed(meter, fill * seen, drain, dt);
+        WolfMind.of(ref).feed(meter, fill * seen * near, drain, dt);
         return true;
+    }
+
+    public static double nearFactor(double distance, double nearFill, double range) {
+        if (nearFill <= 0 || range <= 0) return 1;
+        return 1 + nearFill * Math.max(0, Math.min(1, 1 - distance / range));
     }
 }

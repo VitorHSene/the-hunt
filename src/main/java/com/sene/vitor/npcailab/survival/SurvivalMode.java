@@ -1132,6 +1132,17 @@ public final class SurvivalMode {
         mm.update(playerRef.getPacketHandler());
     }
 
+    void freeze(UUID uuid, boolean frozen) {
+        PlayerRef playerRef = Universe.get().getPlayer(uuid);
+        Ref<EntityStore> ref = playerRef == null ? null : playerRef.getReference();
+        if (ref != null && ref.isValid()) lockMovement(ref.getStore(), ref, playerRef, frozen);
+    }
+
+    void fadeOut(UUID uuid, double seconds) {
+        PlayerState ps = players.get(uuid);
+        if (ps != null && ps.hud != null) fadeTo(ps.hud, SurvivalHud.MAX_FADE, seconds, 0);
+    }
+
     private Vector3d hideBody(Spot spot) {
         return new Vector3d(spot.x - Math.sin(spot.yaw) * config.hidePeekForward, spot.y, spot.z - Math.cos(spot.yaw) * config.hidePeekForward);
     }

@@ -26,6 +26,8 @@ final class WolfFootsteps {
         voice(c, store, at, state);
         double moved = last == null ? 0 : Math.hypot(at.x - last.x, at.z - last.z);
         last = at;
+        WolfMind mind = WolfMind.of(wolf);
+        if (mind.killNanos != 0 && moved <= 3) mind.killTopSpeed = Math.max(mind.killTopSpeed, moved / dt);
         MovementStatesComponent m = store.getComponent(wolf, MovementStatesComponent.getComponentType());
         boolean crouched = m != null && (m.getMovementStates().crouching || m.getMovementStates().forcedCrouching);
         if (crouched || moved > 3) {
@@ -59,6 +61,7 @@ final class WolfFootsteps {
                 case "Chase" -> c.soundOnChase;
                 case "Rush" -> c.soundOnRush;
                 case "Investigate" -> c.soundOnInvestigate;
+                case "Kill" -> c.soundOnKill;
                 default -> "";
             };
             play(sound, at.x, at.y + 1.6, at.z, store);

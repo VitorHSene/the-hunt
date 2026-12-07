@@ -31,15 +31,22 @@ public class ActionWolfCatch extends ActionBase {
         UUID player = target != null ? WolfSenses.uuid(store, target) : null;
         WolfMind mind = WolfMind.of(ref);
         Werewolf w = Werewolf.get();
-        if (player != null && Survival.state() == Match.State.RUNNING && player.equals(Survival.matchPlayer())) {
-            mind.note("caught the hidden player");
-            Survival.caught(player);
+        String who = WolfSenses.name(store, target);
+        if (w != null && mind.killNanos != 0) {
+            w.log("kill: spotted %s at %.1f b (%s), caught after %.2f s, top speed %.1f b/s", mind.killTarget, mind.killDistance, mind.killZone, (System.nanoTime() - mind.killNanos) / 1e9, mind.killTopSpeed);
+            mind.killNanos = 0;
+        }
+        if (player != null) {
+            boolean inMatch = Survival.state() == Match.State.RUNNING && player.equals(Survival.matchPlayer());
+            mind.note("caught " + who + (inMatch ? "" : " (no match: jumpscare only)"));
+            if (w != null) w.catchPlayer(store, ref, target);
+            else Survival.caught(player);
         } else if (target != null && target.isValid() && store.getComponent(target, NPCComponent.getComponentType()) instanceof NPCComponent npc
                 && npc.getRoleName().startsWith("Werewolf_Test_Prey")) {
-            mind.note("caught " + npc.getRoleName());
+            mind.note("caught " + who);
             store.removeEntity(target, RemoveReason.REMOVE);
         } else {
-            mind.note("would catch " + (player == null ? "nobody" : player) + " (no match running)");
+            mind.note("would catch " + who);
         }
         if (w != null) w.log("catch: %s", mind.note);
         return true;

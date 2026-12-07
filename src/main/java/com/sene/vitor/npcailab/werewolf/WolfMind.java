@@ -88,6 +88,13 @@ public final class WolfMind {
     public int hintTaken;
 
 
+    public long killNanos;
+    public String killZone = "";
+    public double killDistance;
+    public String killTarget = "";
+    public double killTopSpeed;
+
+
     public final Map<Integer, Long> searchedRooms = new HashMap<>();
     public final Map<Integer, Long> searchedSpots = new HashMap<>();
     public String searchKind = "";

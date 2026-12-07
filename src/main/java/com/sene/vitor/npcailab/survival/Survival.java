@@ -34,6 +34,16 @@ public final class Survival {
         if (m != null) m.caught(player, "api");
     }
 
+    public static void freeze(UUID player, boolean frozen) {
+        SurvivalMode m = mode;
+        if (m != null) m.freeze(player, frozen);
+    }
+
+    public static void fadeOut(UUID player, double seconds) {
+        SurvivalMode m = mode;
+        if (m != null) m.fadeOut(player, seconds);
+    }
+
     public static boolean isHidden(UUID player) {
         SurvivalMode m = mode;
         return m != null && m.hideSpot(player) != null;

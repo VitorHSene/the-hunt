@@ -49,7 +49,7 @@ final class WerewolfHunter implements HunterBrain {
     @Override
     public boolean onHit(UUID player, boolean hidden) {
         wolf.log("attack landed on the match player%s", hidden ? " (hidden: ignored)" : ": caught");
-        if (!hidden) com.sene.vitor.npcailab.survival.Survival.caught(player);
+        if (!hidden) wolf.catchPlayer(player);
         return true;
     }
 }
