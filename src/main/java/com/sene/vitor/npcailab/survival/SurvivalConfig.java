@@ -71,6 +71,7 @@ public final class SurvivalConfig {
     public String throwBreakParticle = "Stone_Death";
     public double throwMaxSeconds = 6;
     public String throwableBlock = "Rubble_Stone_Medium";
+    public String throwItem = "Lab_Throw_Rubble";
     public String hideFurniture = "wardrobe=Furniture_Human_Ruins_Wardrobe,bed=Furniture_Human_Ruins_Bed,table=Furniture_Human_Ruins_Table,chest=Furniture_Human_Ruins_Chest_Small";
 
     public double keyNoise = 6;

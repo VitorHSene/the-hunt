@@ -1033,7 +1033,7 @@ public final class SurvivalMode {
         String here = MapBlocks.blockAt(w, spot.bx(), spot.by(), spot.bz());
         if (item.equals(here)) MapBlocks.setBlock(w, spot.bx(), spot.by(), spot.bz(), "Empty", 0);
         throwablesLeft.remove(spot);
-        PlayerKit.give(store, ref, item, 1);
+        PlayerKit.give(store, ref, config.throwItem.isBlank() ? item : config.throwItem, 1);
         log("throwable: %s picked up %s at %s", playerRef.getUsername(), item, spot.describe());
     }
 
