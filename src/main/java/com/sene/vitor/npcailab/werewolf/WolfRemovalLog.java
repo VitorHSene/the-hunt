@@ -27,7 +27,8 @@ final class WolfRemovalLog extends RefSystem<EntityStore> {
     }
 
     @Override
-    public void onEntityAdded(@Nonnull Ref<EntityStore> ref, @Nonnull AddReason reason, @Nonnull Store<EntityStore> store, @Nonnull CommandBuffer<EntityStore> buffer) {
+    public void onEntityAdded(@Nonnull Ref<EntityStore> ref, @Nonnull AddReason reason,
+            @Nonnull Store<EntityStore> store, @Nonnull CommandBuffer<EntityStore> buffer) {
         if (reason != AddReason.LOAD || wolf.isWolf(ref)) return;
         NPCComponent npc = store.getComponent(ref, NPCComponent.getComponentType());
         if (npc == null || !wolf.config().role.equals(npc.getRoleName())) return;
@@ -36,9 +37,11 @@ final class WolfRemovalLog extends RefSystem<EntityStore> {
     }
 
     @Override
-    public void onEntityRemove(@Nonnull Ref<EntityStore> ref, @Nonnull RemoveReason reason, @Nonnull Store<EntityStore> store, @Nonnull CommandBuffer<EntityStore> buffer) {
+    public void onEntityRemove(@Nonnull Ref<EntityStore> ref, @Nonnull RemoveReason reason,
+            @Nonnull Store<EntityStore> store, @Nonnull CommandBuffer<EntityStore> buffer) {
         if (!wolf.isWolf(ref)) return;
         Vector3d at = Werewolf.position(store, ref);
-        wolf.log("the wolf left the world: %s at %s", reason, at == null ? "?" : String.format("%.1f %.1f %.1f", at.x, at.y, at.z));
+        wolf.log("the wolf left the world: %s at %s", reason,
+                at == null ? "?" : String.format("%.1f %.1f %.1f", at.x, at.y, at.z));
     }
 }

@@ -20,7 +20,8 @@ public final class ScentTrails {
     private ScentTrails() {}
 
     public static void lay(String world, Vector3d position) {
-        TRAILS.computeIfAbsent(world, w -> new ConcurrentLinkedDeque<>()).addLast(new ScentPoint(position, System.currentTimeMillis()));
+        TRAILS.computeIfAbsent(world, w -> new ConcurrentLinkedDeque<>()).addLast(new ScentPoint(position,
+                System.currentTimeMillis()));
     }
 
     public static Iterable<ScentPoint> fresh(String world, double lifetimeSeconds) {

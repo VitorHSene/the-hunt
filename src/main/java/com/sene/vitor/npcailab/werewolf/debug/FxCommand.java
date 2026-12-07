@@ -26,7 +26,8 @@ public final class FxCommand extends AbstractCommandCollection {
         addSubCommand(new Test(wolf));
         addSubCommand(new Dry(wolf));
         addSubCommand(new Simple("reload", "Reload werewolf.properties (the fx* keys)", () -> wolf.reload()));
-        addSubCommand(new Simple("assets", "Check every fx sound and camera effect id", () -> "fx assets: " + wolf.dread().assets()));
+        addSubCommand(new Simple("assets", "Check every fx sound and camera effect id",
+                () -> "fx assets: " + wolf.dread().assets()));
     }
 
     private static final class Test extends AbstractPlayerCommand {
@@ -41,7 +42,8 @@ public final class FxCommand extends AbstractCommandCollection {
         }
 
         @Override
-        protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player, World world) {
+        protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player,
+                World world) {
             ctx.sendMessage(Message.raw(wolf.dread().test(player, world, ctx.get(effect))));
         }
     }

@@ -32,7 +32,8 @@ public class ActionWolfMarkSearched extends ActionBase {
         findChance = b.getFindChance(s);
     }
 
-    private static Ref<EntityStore> hiderIn(Store<EntityStore> store, MapLayout.Spot spot, UUID player, MapLayout.Spot playerSpot) {
+    private static Ref<EntityStore> hiderIn(Store<EntityStore> store, MapLayout.Spot spot, UUID player,
+            MapLayout.Spot playerSpot) {
         if (player != null && playerSpot == spot) {
             var p = Universe.get().getPlayer(player);
             if (p != null && p.getReference() != null && p.getReference().isValid()) return p.getReference();
@@ -45,7 +46,8 @@ public class ActionWolfMarkSearched extends ActionBase {
     }
 
     @Override
-    public boolean execute(@Nonnull Ref<EntityStore> ref, @Nonnull ExecutionSupport support, @Nullable InfoProvider info, double dt, @Nonnull Store<EntityStore> store) {
+    public boolean execute(@Nonnull Ref<EntityStore> ref, @Nonnull ExecutionSupport support,
+            @Nullable InfoProvider info, double dt, @Nonnull Store<EntityStore> store) {
         super.execute(ref, support, info, dt, store);
         WolfMind mind = WolfMind.of(ref);
         long now = System.currentTimeMillis();
@@ -66,7 +68,8 @@ public class ActionWolfMarkSearched extends ActionBase {
                 support.getMarkedEntitySupport().setMarkedEntity("LockedTarget", inside);
                 mind.feed("Focused", 1000, 0.3, 1);
             }
-            mind.note(String.format("opened hiding spot %d%s", mind.searchId, there ? (found ? ": the player is in it" : ": the player is in it, missed them") : ", empty"));
+            mind.note(String.format("opened hiding spot %d%s", mind.searchId,
+                    there ? (found ? ": the player is in it" : ": the player is in it, missed them") : ", empty"));
         }
         Werewolf w = Werewolf.get();
         if (w != null) w.log("search: %s", mind.note);

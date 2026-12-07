@@ -54,24 +54,41 @@ public class BuilderSensorWolfSight extends BuilderSensorBase {
     @Override
     public Builder<Sensor> readConfig(@Nonnull JsonElement data) {
         BuilderDescriptorState x = BuilderDescriptorState.Experimental;
-        getBoolean(data, "UpdatesMeters", updatesMeters, false, x, "This one moves the meters each tick with its cone fields (exactly one per role)", null);
-        getString(data, "Cone", cone, "Any", StringNotEmptyValidator.get(), x, "Focused, Main, Peripheral or Any (the fullest meter)", null);
-        getDouble(data, "MinMeter", minMeter, 0.5, DoubleRangeValidator.between01(), x, "Meter level at which it matches", null);
-        getDouble(data, "FocusedAngle", focusedAngle, 30, DoubleRangeValidator.between(0, 360), x, "Focused cone width, degrees", null);
-        getDouble(data, "FocusedRange", focusedRange, 12, DoubleSingleValidator.greaterEqual0(), x, "Focused cone reach, blocks", null);
-        getDouble(data, "FocusedFill", focusedFill, 5, DoubleSingleValidator.greaterEqual0(), x, "Focused meter per second at full visibility", null);
-        getDouble(data, "MainAngle", mainAngle, 100, DoubleRangeValidator.between(0, 360), x, "Main cone width, degrees", null);
-        getDouble(data, "MainRange", mainRange, 24, DoubleSingleValidator.greaterEqual0(), x, "Main cone reach, blocks", null);
-        getDouble(data, "MainFill", mainFill, 0.8, DoubleSingleValidator.greaterEqual0(), x, "Main meter per second at full visibility", null);
-        getDouble(data, "PeripheralAngle", peripheralAngle, 200, DoubleRangeValidator.between(0, 360), x, "Peripheral cone width, degrees", null);
-        getDouble(data, "PeripheralRange", peripheralRange, 14, DoubleSingleValidator.greaterEqual0(), x, "Peripheral cone reach, blocks", null);
-        getDouble(data, "PeripheralFill", peripheralFill, 0.6, DoubleSingleValidator.greaterEqual0(), x, "Peripheral meter per second at full visibility", null);
-        getDouble(data, "Drain", drain, 0.25, DoubleSingleValidator.greaterEqual0(), x, "Meter lost per second while not seen", null);
-        getDouble(data, "DarkVisibility", darkVisibility, 0.25, DoubleRangeValidator.between01(), x, "Visibility in full darkness (1 = light makes no difference)", null);
-        getDouble(data, "TorchVisibility", torchVisibility, 1, DoubleRangeValidator.between01(), x, "Visibility of a player holding a lit torch, at least", null);
-        getString(data, "LineOfSight", lineOfSight, "Grid", StringNotEmptyValidator.get(), x, "Grid: a ray through the wolf nav's block snapshot (works where chunk sections are unloaded). Engine: the NPC position cache's ray", null);
+        getBoolean(data, "UpdatesMeters", updatesMeters, false, x,
+                "This one moves the meters each tick with its cone fields (exactly one per role)", null);
+        getString(data, "Cone", cone, "Any", StringNotEmptyValidator.get(), x,
+                "Focused, Main, Peripheral or Any (the fullest meter)", null);
+        getDouble(data, "MinMeter", minMeter, 0.5, DoubleRangeValidator.between01(), x,
+                "Meter level at which it matches", null);
+        getDouble(data, "FocusedAngle", focusedAngle, 30, DoubleRangeValidator.between(0, 360), x,
+                "Focused cone width, degrees", null);
+        getDouble(data, "FocusedRange", focusedRange, 12, DoubleSingleValidator.greaterEqual0(), x,
+                "Focused cone reach, blocks", null);
+        getDouble(data, "FocusedFill", focusedFill, 5, DoubleSingleValidator.greaterEqual0(), x,
+                "Focused meter per second at full visibility", null);
+        getDouble(data, "MainAngle", mainAngle, 100, DoubleRangeValidator.between(0, 360), x,
+                "Main cone width, degrees", null);
+        getDouble(data, "MainRange", mainRange, 24, DoubleSingleValidator.greaterEqual0(), x,
+                "Main cone reach, blocks", null);
+        getDouble(data, "MainFill", mainFill, 0.8, DoubleSingleValidator.greaterEqual0(), x,
+                "Main meter per second at full visibility", null);
+        getDouble(data, "PeripheralAngle", peripheralAngle, 200, DoubleRangeValidator.between(0, 360), x,
+                "Peripheral cone width, degrees", null);
+        getDouble(data, "PeripheralRange", peripheralRange, 14, DoubleSingleValidator.greaterEqual0(), x,
+                "Peripheral cone reach, blocks", null);
+        getDouble(data, "PeripheralFill", peripheralFill, 0.6, DoubleSingleValidator.greaterEqual0(), x,
+                "Peripheral meter per second at full visibility", null);
+        getDouble(data, "Drain", drain, 0.25, DoubleSingleValidator.greaterEqual0(), x,
+                "Meter lost per second while not seen", null);
+        getDouble(data, "DarkVisibility", darkVisibility, 0.25, DoubleRangeValidator.between01(), x,
+                "Visibility in full darkness (1 = light makes no difference)", null);
+        getDouble(data, "TorchVisibility", torchVisibility, 1, DoubleRangeValidator.between01(), x,
+                "Visibility of a player holding a lit torch, at least", null);
+        getString(data, "LineOfSight", lineOfSight, "Grid", StringNotEmptyValidator.get(), x,
+                "Grid: a ray through the wolf nav's block snapshot (works where chunk sections are unloaded). Engine: the NPC position cache's ray", null);
         getBoolean(data, "DoorsBlockSight", doorsBlockSight, true, x, "Grid line of sight: doors block the view", null);
-        getDouble(data, "CrouchMultiplier", crouchMultiplier, 0.6, DoubleRangeValidator.between01(), x, "Visibility multiplier for a crouching player", null);
+        getDouble(data, "CrouchMultiplier", crouchMultiplier, 0.6, DoubleRangeValidator.between01(), x,
+                "Visibility multiplier for a crouching player", null);
         provideFeature(Feature.LiveEntity);
         return this;
     }
@@ -82,7 +99,8 @@ public class BuilderSensorWolfSight extends BuilderSensorBase {
 
     public Cones cones(BuilderSupport s) {
         var c = s.getExecutionContext();
-        return new Cones(focusedAngle.get(c), focusedRange.get(c), focusedFill.get(c), mainAngle.get(c), mainRange.get(c), mainFill.get(c),
+        return new Cones(focusedAngle.get(c), focusedRange.get(c), focusedFill.get(c), mainAngle.get(c),
+                mainRange.get(c), mainFill.get(c),
                 peripheralAngle.get(c), peripheralRange.get(c), peripheralFill.get(c), drain.get(c), darkVisibility.get(c),
                 torchVisibility.get(c), crouchMultiplier.get(c), "Engine".equalsIgnoreCase(lineOfSight.get(c)), doorsBlockSight.get(c));
     }

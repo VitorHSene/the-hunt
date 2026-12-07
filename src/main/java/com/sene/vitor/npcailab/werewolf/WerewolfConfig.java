@@ -88,7 +88,8 @@ public final class WerewolfConfig {
     public double debugNoiseSeconds = 4;
 
     public Suspicion.Settings suspicion() {
-        return new Suspicion.Settings(suspicionHalfLife, suspicionMergeRadius, suspicionPlaceRadius, lookBackMin, maxLookBacks, lookBackSpacing);
+        return new Suspicion.Settings(suspicionHalfLife, suspicionMergeRadius, suspicionPlaceRadius, lookBackMin,
+                maxLookBacks, lookBackSpacing);
     }
 
     public double debugPathRange = 24;
@@ -184,6 +185,7 @@ public final class WerewolfConfig {
     }
 
     public static WerewolfConfig load(Path file) {
-        return Tunables.load(new WerewolfConfig(), file, "Werewolf tunables (nav body, path budget, director). Behaviour tunables are role JSON parameters.");
+        return Tunables.load(new WerewolfConfig(), file,
+                "Werewolf tunables (nav body, path budget, director). Behaviour tunables are role JSON parameters.");
     }
 }

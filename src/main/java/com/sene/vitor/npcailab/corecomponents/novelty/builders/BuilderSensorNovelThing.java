@@ -59,13 +59,20 @@ public class BuilderSensorNovelThing extends BuilderSensorBase {
     public Builder<Sensor> readConfig(@Nonnull JsonElement data) {
         BuilderDescriptorState s = BuilderDescriptorState.Experimental;
         requireString(data, "Phase", phase, StringNotEmptyValidator.get(), s, "Fear, Circle or Inspect", null);
-        getDouble(data, "Range", range, 16, DoubleSingleValidator.greater0(), s, "How far new things are noticed", null);
-        getDouble(data, "CircleTime", circleTime, 8, DoubleSingleValidator.greaterEqual0(), s, "Seconds spent circling before inspecting", null);
-        getDouble(data, "OrbitRadius", orbitRadius, 6, DoubleSingleValidator.greater0(), s, "Distance kept while circling", null);
-        getDouble(data, "OrbitStepDegrees", orbitStepDegrees, 35, DoubleSingleValidator.greater0(), s, "How far ahead on the circle it heads; bigger circles faster", null);
-        getDouble(data, "FearDistance", fearDistance, 10, DoubleSingleValidator.greater0(), s, "Distance kept from fearful things", null);
-        getDouble(data, "InspectTime", inspectTime, 2.5, DoubleSingleValidator.greaterEqual0(), s, "Seconds next to the thing before it is known", null);
-        getDouble(data, "NoveltySeconds", noveltySeconds, 300, DoubleSingleValidator.greater0(), s, "How long a placed block counts as new", null);
+        getDouble(data, "Range", range, 16, DoubleSingleValidator.greater0(), s, "How far new things are noticed",
+                null);
+        getDouble(data, "CircleTime", circleTime, 8, DoubleSingleValidator.greaterEqual0(), s,
+                "Seconds spent circling before inspecting", null);
+        getDouble(data, "OrbitRadius", orbitRadius, 6, DoubleSingleValidator.greater0(), s,
+                "Distance kept while circling", null);
+        getDouble(data, "OrbitStepDegrees", orbitStepDegrees, 35, DoubleSingleValidator.greater0(), s,
+                "How far ahead on the circle it heads; bigger circles faster", null);
+        getDouble(data, "FearDistance", fearDistance, 10, DoubleSingleValidator.greater0(), s,
+                "Distance kept from fearful things", null);
+        getDouble(data, "InspectTime", inspectTime, 2.5, DoubleSingleValidator.greaterEqual0(), s,
+                "Seconds next to the thing before it is known", null);
+        getDouble(data, "NoveltySeconds", noveltySeconds, 300, DoubleSingleValidator.greater0(), s,
+                "How long a placed block counts as new", null);
         provideFeature(Feature.Position);
         return this;
     }

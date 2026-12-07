@@ -22,7 +22,8 @@ final class MapBlocks {
 
     static int blockIdAt(World world, int x, int y, int z) {
         Ref<ChunkStore> ref = world.getChunkStore().getChunkSectionReferenceAtBlock(x, y, z);
-        BlockSection s = ref != null && ref.isValid() ? world.getChunkStore().getStore().getComponent(ref, BlockSection.getComponentType()) : null;
+        BlockSection s = ref != null && ref.isValid() ? world.getChunkStore().getStore().getComponent(ref,
+                BlockSection.getComponentType()) : null;
         return s == null ? -1 : s.get(x, y, z);
     }
 
@@ -38,7 +39,8 @@ final class MapBlocks {
         BlockType type = id < 0 ? null : BlockType.getAssetMap().getAsset(id);
         Ref<ChunkStore> section = world.getChunkStore().getChunkSectionReferenceAtBlock(x, y, z);
         if (type == null || section == null || !section.isValid()) return false;
-        boolean set = BlockOperations.setBlock(world.getChunkStore(), section, x, y, z, id, type, rotation, FillerBlockUtil.NO_FILLER, SetBlockSettings.NONE);
+        boolean set = BlockOperations.setBlock(world.getChunkStore(), section, x, y, z, id, type, rotation,
+                FillerBlockUtil.NO_FILLER, SetBlockSettings.NONE);
         if (set) SurvivalEvents.fire(new SurvivalEvents.BlockChangedEvent(x, y, z, blockId));
         return set;
     }
@@ -54,7 +56,8 @@ final class MapBlocks {
         for (int[] c : cells) columns.add(ChunkUtil.indexChunkFromBlock(c[0], c[2]));
         CompletableFuture<?>[] loads = columns.stream()
                 .map(col -> world.getChunkStore().getChunkReferenceAsync(col, GetChunkFlags.SET_TICKING)
-                        .thenCompose(r -> BoxReader.loadSections(world, ChunkUtil.xOfChunkIndex(col), ChunkUtil.zOfChunkIndex(col), 0, ChunkUtil.HEIGHT_MINUS_1)))
+                        .thenCompose(r -> BoxReader.loadSections(world, ChunkUtil.xOfChunkIndex(col),
+                        ChunkUtil.zOfChunkIndex(col), 0, ChunkUtil.HEIGHT_MINUS_1)))
                 .toArray(CompletableFuture[]::new);
         return CompletableFuture.allOf(loads).thenRunAsync(then, world);
     }

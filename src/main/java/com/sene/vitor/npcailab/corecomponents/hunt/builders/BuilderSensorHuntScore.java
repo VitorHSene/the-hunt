@@ -71,23 +71,40 @@ public class BuilderSensorHuntScore extends BuilderSensorBase {
     @Override
     public Builder<Sensor> readConfig(@Nonnull JsonElement data) {
         BuilderDescriptorState s = BuilderDescriptorState.Experimental;
-        getString(data, "TargetSlot", targetSlot, "LockedTarget", StringNotEmptyValidator.get(), s, "Marked target to rate", null);
-        getDouble(data, "MinScore", minScore, 0, DoubleSingleValidator.greaterEqual0(), s, "Lowest rating that matches", null);
-        getDouble(data, "MaxScore", maxScore, 1, DoubleSingleValidator.greaterEqual0(), s, "Highest rating that matches", null);
-        getDouble(data, "PackRange", packRange, 12, DoubleSingleValidator.greater0(), s, "Packmates counted within this range", null);
-        getDouble(data, "AllyRange", allyRange, 8, DoubleSingleValidator.greater0(), s, "Target's allies counted within this range", null);
-        getDouble(data, "TargetViewAngle", targetViewAngle, 100, DoubleSingleValidator.greater0(), s, "Degrees the target sees in front of it", null);
-        getDouble(data, "WeightFacingAway", wFacingAway, 1, DoubleSingleValidator.greaterEqual0(), s, "Target is not looking at this NPC", null);
-        getDouble(data, "WeightHurt", wHurt, 1, DoubleSingleValidator.greaterEqual0(), s, "Target is missing health", null);
-        getDouble(data, "WeightPack", wPack, 1, DoubleSingleValidator.greaterEqual0(), s, "Packmates nearby (3 or more counts full)", null);
-        getDouble(data, "WeightAlone", wAlone, 0.5, DoubleSingleValidator.greaterEqual0(), s, "Target has no allies near it", null);
-        getDouble(data, "WeightFleeing", wFleeing, 1, DoubleSingleValidator.greaterEqual0(), s, "Target is moving away", null);
-        getDouble(data, "WeightStandsGround", wStandsGround, 1, DoubleSingleValidator.greaterEqual0(), s, "Target faces this NPC and holds still (counts against)", null);
-        getString(data, "TargetFacing", targetFacing, "Any", StringNotEmptyValidator.get(), s, "Any, Away (target not looking at this NPC) or Toward", null);
-        getString(data, "Approach", approach, "Direct", StringNotEmptyValidator.get(), s, "Direct: provides the target position. Flank: provides this NPC's place on a circle around the target, shared out among packmates", null);
-        getDouble(data, "MinPackmates", minPackmates, 0, DoubleSingleValidator.greaterEqual0(), s, "Packmates (same role, within PackRange) needed to match", null);
-        getDouble(data, "SlotRadius", slotRadius, 5, DoubleSingleValidator.greater0(), s, "Flank only: radius of the circle around the target", null);
-        getDouble(data, "FlankTime", flankTime, 5, DoubleSingleValidator.greater0(), s, "Flank only: seconds to get into place before giving up on it", null);
+        getString(data, "TargetSlot", targetSlot, "LockedTarget", StringNotEmptyValidator.get(), s,
+                "Marked target to rate", null);
+        getDouble(data, "MinScore", minScore, 0, DoubleSingleValidator.greaterEqual0(), s,
+                "Lowest rating that matches", null);
+        getDouble(data, "MaxScore", maxScore, 1, DoubleSingleValidator.greaterEqual0(), s,
+                "Highest rating that matches", null);
+        getDouble(data, "PackRange", packRange, 12, DoubleSingleValidator.greater0(), s,
+                "Packmates counted within this range", null);
+        getDouble(data, "AllyRange", allyRange, 8, DoubleSingleValidator.greater0(), s,
+                "Target's allies counted within this range", null);
+        getDouble(data, "TargetViewAngle", targetViewAngle, 100, DoubleSingleValidator.greater0(), s,
+                "Degrees the target sees in front of it", null);
+        getDouble(data, "WeightFacingAway", wFacingAway, 1, DoubleSingleValidator.greaterEqual0(), s,
+                "Target is not looking at this NPC", null);
+        getDouble(data, "WeightHurt", wHurt, 1, DoubleSingleValidator.greaterEqual0(), s, "Target is missing health",
+                null);
+        getDouble(data, "WeightPack", wPack, 1, DoubleSingleValidator.greaterEqual0(), s,
+                "Packmates nearby (3 or more counts full)", null);
+        getDouble(data, "WeightAlone", wAlone, 0.5, DoubleSingleValidator.greaterEqual0(), s,
+                "Target has no allies near it", null);
+        getDouble(data, "WeightFleeing", wFleeing, 1, DoubleSingleValidator.greaterEqual0(), s,
+                "Target is moving away", null);
+        getDouble(data, "WeightStandsGround", wStandsGround, 1, DoubleSingleValidator.greaterEqual0(), s,
+                "Target faces this NPC and holds still (counts against)", null);
+        getString(data, "TargetFacing", targetFacing, "Any", StringNotEmptyValidator.get(), s,
+                "Any, Away (target not looking at this NPC) or Toward", null);
+        getString(data, "Approach", approach, "Direct", StringNotEmptyValidator.get(), s,
+                "Direct: provides the target position. Flank: provides this NPC's place on a circle around the target, shared out among packmates", null);
+        getDouble(data, "MinPackmates", minPackmates, 0, DoubleSingleValidator.greaterEqual0(), s,
+                "Packmates (same role, within PackRange) needed to match", null);
+        getDouble(data, "SlotRadius", slotRadius, 5, DoubleSingleValidator.greater0(), s,
+                "Flank only: radius of the circle around the target", null);
+        getDouble(data, "FlankTime", flankTime, 5, DoubleSingleValidator.greater0(), s,
+                "Flank only: seconds to get into place before giving up on it", null);
         getBoolean(data, "Debug", debug, false, s, "Log the rating and its factors once a second while matching", null);
         provideFeature(Feature.Position);
         return this;
@@ -111,6 +128,7 @@ public class BuilderSensorHuntScore extends BuilderSensorBase {
 
     public HuntScore.Weights getWeights(@Nonnull BuilderSupport support) {
         var c = support.getExecutionContext();
-        return new HuntScore.Weights(wFacingAway.get(c), wHurt.get(c), wPack.get(c), wAlone.get(c), wFleeing.get(c), wStandsGround.get(c));
+        return new HuntScore.Weights(wFacingAway.get(c), wHurt.get(c), wPack.get(c), wAlone.get(c), wFleeing.get(c),
+                wStandsGround.get(c));
     }
 }

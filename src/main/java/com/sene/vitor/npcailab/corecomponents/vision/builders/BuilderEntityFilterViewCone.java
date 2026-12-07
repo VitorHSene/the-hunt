@@ -40,12 +40,16 @@ public class BuilderEntityFilterViewCone extends BuilderEntityFilterBase {
     @Override
     public Builder<IEntityFilter> readConfig(@Nonnull JsonElement data) {
         BuilderDescriptorState x = BuilderDescriptorState.Experimental;
-        getDouble(data, "Horizontal", horizontal, 120, DoubleRangeValidator.between(0, 360), x, "Total width, degrees (360 = all around)", null);
+        getDouble(data, "Horizontal", horizontal, 120, DoubleRangeValidator.between(0, 360), x,
+                "Total width, degrees (360 = all around)", null);
         getDouble(data, "Up", up, 50, DoubleRangeValidator.between(0, 90), x, "Degrees above the gaze", null);
         getDouble(data, "Down", down, 60, DoubleRangeValidator.between(0, 90), x, "Degrees below the gaze", null);
-        getDouble(data, "NarrowWithDistance", narrow, 0, DoubleRangeValidator.between01(), x, "How much every angle shrinks at Range (0 none, 1 to a point)", null);
-        getDouble(data, "Range", range, 0, DoubleSingleValidator.greaterEqual0(), x, "The sensor's Range, for NarrowWithDistance (0 = no narrowing)", null);
-        getBoolean(data, "UseHeadPitch", useHeadPitch, true, x, "Gaze follows the head's pitch; false = always level", null);
+        getDouble(data, "NarrowWithDistance", narrow, 0, DoubleRangeValidator.between01(), x,
+                "How much every angle shrinks at Range (0 none, 1 to a point)", null);
+        getDouble(data, "Range", range, 0, DoubleSingleValidator.greaterEqual0(), x,
+                "The sensor's Range, for NarrowWithDistance (0 = no narrowing)", null);
+        getBoolean(data, "UseHeadPitch", useHeadPitch, true, x, "Gaze follows the head's pitch; false = always level",
+                null);
         requireContext(InstructionType.Any, ComponentContext.NotSelfEntitySensor);
         requireInstructionType(InstructionType.NPCOnlyInstructions);
         return this;

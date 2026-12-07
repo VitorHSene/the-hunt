@@ -41,12 +41,18 @@ public class BuilderSensorWolfSuspicion extends BuilderSensorBase {
     public Builder<Sensor> readConfig(@Nonnull JsonElement data) {
         BuilderDescriptorState x = BuilderDescriptorState.Experimental;
         getString(data, "Mode", mode, "Strongest", StringNotEmptyValidator.get(), x, "Strongest or LookBack", null);
-        getDouble(data, "Range", range, 24, DoubleSingleValidator.greater0(), x, "Strongest: places this close (blocks)", null);
-        getDouble(data, "Min", min, 0.3, DoubleSingleValidator.greaterEqual0(), x, "Strongest: at or above this suspicion (0..1)", null);
-        getDouble(data, "Keep", keep, 1, DoubleSingleValidator.greaterEqual0(), x, "Strongest: on a match keep this fraction of its suspicion (1 = untouched)", null);
-        getDouble(data, "LookHeight", lookHeight, 1.5, DoubleSingleValidator.greaterEqual0(), x, "LookSlot gets the place raised this much", null);
-        getString(data, "LookSlot", lookSlot, "", null, x, "Position slot for the raised look point; empty for none", null);
-        getBoolean(data, "ProvidePosition", providePosition, true, x, "false: only a check, so an And takes its position from another sensor", null);
+        getDouble(data, "Range", range, 24, DoubleSingleValidator.greater0(), x,
+                "Strongest: places this close (blocks)", null);
+        getDouble(data, "Min", min, 0.3, DoubleSingleValidator.greaterEqual0(), x,
+                "Strongest: at or above this suspicion (0..1)", null);
+        getDouble(data, "Keep", keep, 1, DoubleSingleValidator.greaterEqual0(), x,
+                "Strongest: on a match keep this fraction of its suspicion (1 = untouched)", null);
+        getDouble(data, "LookHeight", lookHeight, 1.5, DoubleSingleValidator.greaterEqual0(), x,
+                "LookSlot gets the place raised this much", null);
+        getString(data, "LookSlot", lookSlot, "", null, x, "Position slot for the raised look point; empty for none",
+                null);
+        getBoolean(data, "ProvidePosition", providePosition, true, x,
+                "false: only a check, so an And takes its position from another sensor", null);
         provideFeature(Feature.Position);
         return this;
     }

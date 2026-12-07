@@ -80,7 +80,8 @@ final class SurvivalCommand extends AbstractCommandCollection {
         Play() { super("play", "Open the survival Play screen"); setPermissionGroups("hytale:Adventurer"); }
 
         @Override
-        protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player, World world) {
+        protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player,
+                World world) {
             mode.openPlay(player);
         }
     }
@@ -89,7 +90,8 @@ final class SurvivalCommand extends AbstractCommandCollection {
         Leave() { super("leave", "Give up the current match or leave the queue"); setPermissionGroups("hytale:Adventurer"); }
 
         @Override
-        protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player, World world) {
+        protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player,
+                World world) {
             UUID uuid = player.getUuid();
             mode.match().dequeue(uuid);
             if (uuid.equals(mode.match().player())) {
@@ -103,7 +105,8 @@ final class SurvivalCommand extends AbstractCommandCollection {
 
 
     private final class Start extends CommandBase {
-        private final OptionalArg<PlayerRef> who = withOptionalArg("player", "Player to start a match for (default: you)", ArgTypes.PLAYER_REF);
+        private final OptionalArg<PlayerRef> who = withOptionalArg("player",
+                "Player to start a match for (default: you)", ArgTypes.PLAYER_REF);
 
         Start() { super("start", "Start a match now, skipping the Play screen"); setPermissionGroups("OP"); }
 
@@ -135,7 +138,8 @@ final class SurvivalCommand extends AbstractCommandCollection {
     }
 
     private final class Caught extends CommandBase {
-        private final OptionalArg<PlayerRef> who = withOptionalArg("player", "Player to catch (default: the match player)", ArgTypes.PLAYER_REF);
+        private final OptionalArg<PlayerRef> who = withOptionalArg("player",
+                "Player to catch (default: the match player)", ArgTypes.PLAYER_REF);
 
         Caught() { super("caught", "Test: the hunter catches the match player (same as Survival.caught)"); setPermissionGroups("OP"); }
 
@@ -190,14 +194,18 @@ final class SurvivalCommand extends AbstractCommandCollection {
 
 
     private final class Place extends AbstractPlayerCommand {
-        private final RequiredArg<String> type = withRequiredArg("type", "hide key throwable food bats start lobby secret door den", ArgTypes.STRING);
-        private final OptionalArg<String> kind = withOptionalArg("kind", "hide: wardrobe bed table crawl chest; door: size like 2x3x1; throwable: block id", ArgTypes.STRING);
-        private final OptionalArg<Boolean> look = withOptionalArg("look", "true: at the block you look at instead of where you stand", ArgTypes.BOOLEAN);
+        private final RequiredArg<String> type = withRequiredArg("type",
+                "hide key throwable food bats start lobby secret door den", ArgTypes.STRING);
+        private final OptionalArg<String> kind = withOptionalArg("kind",
+                "hide: wardrobe bed table crawl chest; door: size like 2x3x1; throwable: block id", ArgTypes.STRING);
+        private final OptionalArg<Boolean> look = withOptionalArg("look",
+                "true: at the block you look at instead of where you stand", ArgTypes.BOOLEAN);
 
         Place() { super("place", "Add an interactable at your feet or at the block you look at"); setPermissionGroups("OP"); }
 
         @Override
-        protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player, World world) {
+        protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player,
+                World world) {
             Type t;
             try {
                 t = Type.valueOf(type.get(ctx).toLowerCase());
@@ -262,7 +270,8 @@ final class SurvivalCommand extends AbstractCommandCollection {
         }
     }
 
-    private static int[] lookedAt(Store<EntityStore> store, Ref<EntityStore> ref, World world, Vector3d feet, HeadRotation head) {
+    private static int[] lookedAt(Store<EntityStore> store, Ref<EntityStore> ref, World world, Vector3d feet,
+            HeadRotation head) {
         if (head == null) return null;
         double eye = ModelComponent.getEyeHeight(ref, store);
         Vector3d from = new Vector3d(feet.x, feet.y + eye, feet.z);
@@ -286,7 +295,8 @@ final class SurvivalCommand extends AbstractCommandCollection {
         Remove() { super("remove", "Remove the nearest interactable within 3 blocks"); setPermissionGroups("OP"); }
 
         @Override
-        protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player, World world) {
+        protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player,
+                World world) {
             Vector3d p = SurvivalFx.position(store, ref);
             String only = ctx.provided(type) ? type.get(ctx).toLowerCase() : null;
             Spot best = mode.layout().spots.stream()
@@ -330,12 +340,14 @@ final class SurvivalCommand extends AbstractCommandCollection {
 
     private final class Tp extends AbstractPlayerCommand {
         private final RequiredArg<String> type = withRequiredArg("type", "Spot type", ArgTypes.STRING);
-        private final OptionalArg<Integer> index = withOptionalArg("index", "Which one, from /sv list <type>", ArgTypes.INTEGER);
+        private final OptionalArg<Integer> index = withOptionalArg("index", "Which one, from /sv list <type>",
+                ArgTypes.INTEGER);
 
         Tp() { super("tp", "Teleport to an interactable"); setPermissionGroups("OP"); }
 
         @Override
-        protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player, World world) {
+        protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player,
+                World world) {
             List<Spot> list = mode.layout().spots.stream().filter(s -> s.type.name().equals(type.get(ctx).toLowerCase())).toList();
             int i = ctx.provided(index) ? index.get(ctx) : 0;
             World w = mode.world();
@@ -357,12 +369,14 @@ final class SurvivalCommand extends AbstractCommandCollection {
         Bug() { super("bug", "Note a map problem where you stand and look (survival/bugs.txt)"); setPermissionGroups("OP"); }
 
         @Override
-        protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player, World world) {
+        protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player,
+                World world) {
             Vector3d feet = SurvivalFx.position(store, ref);
             HeadRotation head = store.getComponent(ref, HeadRotation.getComponentType());
             if (feet == null) return;
             int[] hit = lookedAt(store, ref, world, feet, head);
-            String line = String.format("%s | at %.1f %.1f %.1f | yaw %.0f pitch %.0f | aiming %s | %s%n", LocalDateTime.now().withNano(0),
+            String line = String.format("%s | at %.1f %.1f %.1f | yaw %.0f pitch %.0f | aiming %s | %s%n",
+                    LocalDateTime.now().withNano(0),
                     feet.x, feet.y, feet.z, head == null ? 0 : Math.toDegrees(head.getRotation().yaw()), head == null ? 0 : Math.toDegrees(head.getRotation().pitch()),
                     hit == null ? "nothing within 8" : hit[0] + " " + hit[1] + " " + hit[2] + " " + MapBlocks.blockAt(world, hit[0], hit[1], hit[2]), note.get(ctx));
             try {
@@ -382,7 +396,8 @@ final class SurvivalCommand extends AbstractCommandCollection {
         Debug() { super("debug", "Toggle the layout overlay: coloured particles on every spot and a list of the nearest"); setPermissionGroups("OP"); }
 
         @Override
-        protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player, World world) {
+        protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player,
+                World world) {
             boolean on = mode.toggleOverlay(player.getUuid());
             mode.log("overlay: %s for %s", on ? "on" : "off", player.getUsername());
             reply(ctx, "Layout overlay " + (on ? "on" : "off") + ". Colours: hide blue, key gold, throwable orange, food green, bats purple, start white, secret cyan, door red, den dark red.");
@@ -409,7 +424,8 @@ final class SurvivalCommand extends AbstractCommandCollection {
                     from = "bundled " + res;
                 }
                 Path backup = mode.layoutFile().resolveSibling(mode.config().mapName + ".json.bak");
-                if (Files.exists(mode.layoutFile())) Files.copy(mode.layoutFile(), backup, StandardCopyOption.REPLACE_EXISTING);
+                if (Files.exists(mode.layoutFile())) Files.copy(mode.layoutFile(), backup,
+                        StandardCopyOption.REPLACE_EXISTING);
             } catch (Exception e) {
                 reply(ctx, "Scan proposal not applied: " + e.getMessage());
                 return;
@@ -417,18 +433,21 @@ final class SurvivalCommand extends AbstractCommandCollection {
             if (proposed.intro.isEmpty()) proposed.intro = mode.layout().intro;
             proposed.save(mode.layoutFile());
             mode.reload();
-            mode.log("scan: applied %s (%d spots); the previous layout is in %s.json.bak", from, proposed.spots.size(), mode.config().mapName);
+            mode.log("scan: applied %s (%d spots); the previous layout is in %s.json.bak", from,
+                    proposed.spots.size(), mode.config().mapName);
             reply(ctx, "Applied " + from + ": " + proposed.spots.size() + " spots. Old layout backed up.");
         }
     }
 
     private final class Give extends AbstractPlayerCommand {
-        private final RequiredArg<String> what = withRequiredArg("what", "wardrobe bed table chest pot key torch door reward, or an item id", ArgTypes.STRING);
+        private final RequiredArg<String> what = withRequiredArg("what",
+                "wardrobe bed table chest pot key torch door reward, or an item id", ArgTypes.STRING);
 
         Give() { super("give", "Give yourself an interactable block or item to place by hand"); setPermissionGroups("OP"); }
 
         @Override
-        protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player, World world) {
+        protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player,
+                World world) {
             SurvivalConfig c = mode.config();
             String w = what.get(ctx);
             List<String> items = switch (w.toLowerCase()) {
@@ -456,12 +475,14 @@ final class SurvivalCommand extends AbstractCommandCollection {
 
     private final class Shot extends AbstractPlayerCommand {
         private final RequiredArg<String> action = withRequiredArg("action", "add, clear or play", ArgTypes.STRING);
-        private final OptionalArg<Double> seconds = withOptionalArg("seconds", "add: seconds to reach this shot from the previous one", ArgTypes.DOUBLE);
+        private final OptionalArg<Double> seconds = withOptionalArg("seconds",
+                "add: seconds to reach this shot from the previous one", ArgTypes.DOUBLE);
 
         Shot() { super("shot", "Intro camera: add a shot from where you look, clear them, or play the intro"); setPermissionGroups("OP"); }
 
         @Override
-        protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player, World world) {
+        protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player,
+                World world) {
             MapLayout l = mode.layout();
             switch (action.get(ctx).toLowerCase()) {
                 case "add" -> {
@@ -470,7 +491,8 @@ final class SurvivalCommand extends AbstractCommandCollection {
                     double eye = ModelComponent.getEyeHeight(ref, store);
                     Vector3d dir = Transform.getDirection(head.getRotation().pitch(), head.getRotation().yaw());
                     double sec = ctx.provided(seconds) ? seconds.get(ctx) : 4;
-                    l.intro.add(new MapLayout.Shot(feet.x, feet.y + eye, feet.z, feet.x + dir.x * 10, feet.y + eye + dir.y * 10, feet.z + dir.z * 10, sec));
+                    l.intro.add(new MapLayout.Shot(feet.x, feet.y + eye, feet.z, feet.x + dir.x * 10,
+                            feet.y + eye + dir.y * 10, feet.z + dir.z * 10, sec));
                     mode.saveLayout();
                     reply(ctx, "Shot " + l.intro.size() + " added (" + sec + "s).");
                 }
@@ -480,7 +502,8 @@ final class SurvivalCommand extends AbstractCommandCollection {
                     reply(ctx, "Intro shots cleared.");
                 }
                 case "play" -> {
-                    double sec = IntroCinematic.play(player, l.intro, () -> mode.log("intro preview: finished for %s", player.getUsername()));
+                    double sec = IntroCinematic.play(player, l.intro,
+                            () -> mode.log("intro preview: finished for %s", player.getUsername()));
                     reply(ctx, "Playing " + l.intro.size() + " shots, " + Math.round(sec) + "s.");
                 }
                 default -> reply(ctx, "add, clear or play.");
@@ -498,7 +521,8 @@ final class SurvivalCommand extends AbstractCommandCollection {
                 reply(ctx, "No survival world.");
                 return;
             }
-            mode.onWorld(() -> mode.furnish(w).thenRun(() -> reply(ctx, "Spot blocks placed; see the log for counts.")));
+            mode.onWorld(() -> mode.furnish(w).thenRun(() -> reply(ctx,
+                    "Spot blocks placed; see the log for counts.")));
         }
     }
 

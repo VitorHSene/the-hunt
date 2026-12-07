@@ -91,7 +91,8 @@ public final class SurvivalMode {
     }
 
     private final Map<UUID, PlayerState> players = new ConcurrentHashMap<>();
-    private record Thrown(Ref<EntityStore> ref, String item, UUID thrower, long startNanos, Vector3d last, double lastDy) {}
+    private record Thrown(Ref<EntityStore> ref, String item, UUID thrower, long startNanos, Vector3d last,
+            double lastDy) {}
     private final List<Thrown> thrown = new ArrayList<>();
     private final Map<Spot, Ref<EntityStore>> keyEntities = new HashMap<>();
     private final Set<Spot> throwablesLeft = new HashSet<>();
@@ -169,7 +170,8 @@ public final class SurvivalMode {
         layout = MapLayout.load(file);
         Map<Type, Integer> counts = new HashMap<>();
         for (Spot s : layout.spots) counts.merge(s.type, 1, Integer::sum);
-        log("layout %s: %d spots %s, %d intro shots", file.getFileName(), layout.spots.size(), counts, layout.intro.size());
+        log("layout %s: %d spots %s, %d intro shots", file.getFileName(), layout.spots.size(), counts,
+                layout.intro.size());
     }
 
     public void saveLayout() {
@@ -186,7 +188,8 @@ public final class SurvivalMode {
 
     void mapInstalled(int[] box) {
         mapReady = true;
-        SurvivalEvents.fire(new SurvivalEvents.MapReadyEvent(config.worldName, box, config.mapOriginX, config.mapOriginY, config.mapOriginZ));
+        SurvivalEvents.fire(new SurvivalEvents.MapReadyEvent(config.worldName, box, config.mapOriginX,
+                config.mapOriginY, config.mapOriginZ));
         hunter = newHunter();
         startClock();
     }
@@ -274,7 +277,8 @@ public final class SurvivalMode {
             if (!here || SurvivalFx.distanceTo(store, ref, lobby) > 6) {
                 store.putComponent(ref, Teleport.getComponentType(), Teleport.createForPlayer(target,
                         new Vector3d(lobby.x, lobby.y, lobby.z), new Rotation3f(0f, lobby.yaw, 0f)));
-                log("lobby: %s sent to the lobby%s", playerRef.getUsername(), here ? "" : " (from world " + current.getName() + ")");
+                log("lobby: %s sent to the lobby%s", playerRef.getUsername(),
+                        here ? "" : " (from world " + current.getName() + ")");
             }
             showPlayPageLater(uuid, here ? 600 : 2500, null);
         });
@@ -332,7 +336,8 @@ public final class SurvivalMode {
                 playerRef.sendMessage(Message.raw("Someone was waiting before you. You are number " + place + " in the queue."));
                 return;
             }
-            HytaleServer.get().getTaskScheduler().schedule(() -> onWorld(() -> begin(uuid)), 300, TimeUnit.MILLISECONDS);
+            HytaleServer.get().getTaskScheduler().schedule(() -> onWorld(() -> begin(uuid)), 300,
+                    TimeUnit.MILLISECONDS);
         });
     }
 
@@ -401,13 +406,16 @@ public final class SurvivalMode {
         PlayerKit.setVanillaHud(playerRef, "");
         ps.hud.fade(SurvivalHud.MAX_FADE);
         ps.hud.letterbox(config.introLetterbox);
-        double seconds = IntroCinematic.play(playerRef, layout.intro, () -> onWorld(() -> introDone(token, "client finished the sequence")));
+        double seconds = IntroCinematic.play(playerRef, layout.intro,
+                () -> onWorld(() -> introDone(token, "client finished the sequence")));
         fadeTo(ps.hud, 0, config.introFadeSeconds, 0.3);
-        fadeTo(ps.hud, SurvivalHud.MAX_FADE, config.introFadeSeconds, Math.max(0, seconds - IntroCinematic.AFTER_CUT - config.introFadeSeconds));
+        fadeTo(ps.hud, SurvivalHud.MAX_FADE, config.introFadeSeconds,
+                Math.max(0, seconds - IntroCinematic.AFTER_CUT - config.introFadeSeconds));
         log("intro: %d shots, %.1fs, for %s", layout.intro.size(), seconds, playerRef.getUsername());
         stageActor(token);
         if (introFallback != null) introFallback.cancel(false);
-        introFallback = HytaleServer.get().getTaskScheduler().schedule(() -> onWorld(() -> introDone(token, "fallback timer")),
+        introFallback = HytaleServer.get().getTaskScheduler().schedule(() -> onWorld(() -> introDone(token,
+                "fallback timer")),
                 (long) ((seconds + config.introFallbackSeconds) * 1000), TimeUnit.MILLISECONDS);
     }
 
@@ -419,7 +427,8 @@ public final class SurvivalMode {
         if (!config.introWolf || at == null || w == null || layout.intro.size() < 2) return;
         Store<EntityStore> store = w.getEntityStore().getStore();
         removeActor(store);
-        var spawned = NPCPlugin.get().spawnNPC(store, config.hunterRole, null, new Vector3d(at.x, at.y, at.z), new Rotation3f(0f, at.yaw, 0f));
+        var spawned = NPCPlugin.get().spawnNPC(store, config.hunterRole, null, new Vector3d(at.x, at.y, at.z),
+                new Rotation3f(0f, at.yaw, 0f));
         if (spawned == null) {
             warn("intro: could not spawn the actor %s", config.hunterRole);
             return;
@@ -428,7 +437,8 @@ public final class SurvivalMode {
         store.putComponent(actor, Frozen.getComponentType(), Frozen.get());
         store.putComponent(actor, Invulnerable.getComponentType(), Invulnerable.INSTANCE);
         store.putComponent(actor, EntityStore.REGISTRY.getNonSerializedComponentType(), NonSerialized.get());
-        if (config.introWolfLight > 0) store.putComponent(actor, DynamicLight.getComponentType(), new DynamicLight(new ColorLight(
+        if (config.introWolfLight > 0) store.putComponent(actor, DynamicLight.getComponentType(),
+                new DynamicLight(new ColorLight(
                 (byte) config.introWolfLight, (byte) 15, (byte) 9, (byte) 5)));
         standStill(store, actor);
         double cue = config.introWolfAnimationDelay;
@@ -437,7 +447,8 @@ public final class SurvivalMode {
         HytaleServer.get().getTaskScheduler().schedule(() -> onWorld(() -> {
             if (token != introToken || actor == null || !actor.isValid()) return;
             standStill(actor.getStore(), actor);
-            AnimationUtils.playAnimation(actor, AnimationSlot.Action, config.introWolfAnimation, true, actor.getStore());
+            AnimationUtils.playAnimation(actor, AnimationSlot.Action, config.introWolfAnimation, true,
+                    actor.getStore());
             log("intro: actor plays %s at %.1fs", config.introWolfAnimation, at0);
         }), (long) (cue * 1000), TimeUnit.MILLISECONDS);
         log("intro: actor %s at %s", config.hunterRole, at.describe());
@@ -492,7 +503,8 @@ public final class SurvivalMode {
         Spot start = layout.first(Type.start);
         Ref<EntityStore> ref = playerRef.getReference();
         Store<EntityStore> store = w.getEntityStore().getStore();
-        if (start != null && ref != null && ref.isValid()) SurvivalFx.teleport(store, ref, w, start.x, start.y, start.z, start.yaw, 0f);
+        if (start != null && ref != null && ref.isValid()) SurvivalFx.teleport(store, ref, w, start.x, start.y,
+                start.z, start.yaw, 0f);
         removeActor(store);
         fireState(uuid, State.INTRO, State.RUNNING);
         PlayerKit.setVanillaHud(playerRef, config.matchHud);
@@ -522,12 +534,14 @@ public final class SurvivalMode {
         World w = world();
         if (w != null) hunter.stop(w, w.getEntityStore().getStore());
         double seconds = startNanos == 0 ? 0 : (System.nanoTime() - startNanos) / 1e9;
-        log("match: ENDED %s after %.0fs with %d/%d keys (%s)", outcome, seconds, match.keysFound(), match.keysNeeded(), why);
+        log("match: ENDED %s after %.0fs with %d/%d keys (%s)", outcome, seconds, match.keysFound(),
+                match.keysNeeded(), why);
         fireState(uuid, from, State.ENDED);
         if (playerRef != null) {
             String[] title = switch (outcome) {
                 case CAUGHT -> new String[]{"Caught", "It found you."};
-                case ESCAPED -> new String[]{"Escaped", String.format("You got out in %d:%02d.", (int) seconds / 60, (int) seconds % 60)};
+                case ESCAPED -> new String[]{"Escaped",
+                        String.format("You got out in %d:%02d.", (int) seconds / 60, (int) seconds % 60)};
                 case BOSS_UNLOCKED -> new String[]{"The armoury", "You are armed. Something stirs below."};
             };
             SurvivalFx.title(playerRef, Message.raw(title[0]), Message.raw(title[1]), true);
@@ -541,7 +555,8 @@ public final class SurvivalMode {
 
     private void showRetryPage(UUID uuid) {
         PlayerRef playerRef = Universe.get().getPlayer(uuid);
-        if (playerRef == null || !uuid.equals(match.player()) || match.outcome() != Outcome.CAUGHT || match.state() != State.ENDED) return;
+        if (playerRef == null || !uuid.equals(match.player()) || match.outcome() != Outcome.CAUGHT
+                || match.state() != State.ENDED) return;
         Ref<EntityStore> ref = playerRef.getReference();
         if (ref == null || !ref.isValid()) return;
         Player player = ref.getStore().getComponent(ref, Player.getComponentType());
@@ -559,7 +574,8 @@ public final class SurvivalMode {
                 return;
             }
             reset("caught, try again", false);
-            HytaleServer.get().getTaskScheduler().schedule(() -> onWorld(() -> log("match: retry: %s", begin(uuid, config.retryPlaysIntro))),
+            HytaleServer.get().getTaskScheduler().schedule(() -> onWorld(() -> log("match: retry: %s",
+                    begin(uuid, config.retryPlaysIntro))),
                     300, TimeUnit.MILLISECONDS);
         });
     }
@@ -587,7 +603,8 @@ public final class SurvivalMode {
         if (uuid != null) {
             PlayerRef playerRef = Universe.get().getPlayer(uuid);
             PlayerState ps = players.get(uuid);
-            if (playerRef != null && playerRef.getReference() != null && playerRef.getReference().isValid() && store != null) {
+            if (playerRef != null && playerRef.getReference() != null && playerRef.getReference().isValid()
+                    && store != null) {
                 Ref<EntityStore> ref = playerRef.getReference();
                 Player player = store.getComponent(ref, Player.getComponentType());
                 if (player != null && ps != null && ps.hud != null) {
@@ -625,13 +642,15 @@ public final class SurvivalMode {
                 Ref<EntityStore> ref = spawnMarkerItem(store, config.keyItem, new Vector3d(key.x, key.y + 0.3, key.z));
                 if (ref != null) keyEntities.put(key, ref);
             }
-            log("map: %d throwables, %d keys spawned at %s", throwablesLeft.size(), keyEntities.size(), keys.stream().map(Spot::describe).toList());
+            log("map: %d throwables, %d keys spawned at %s", throwablesLeft.size(), keyEntities.size(),
+                    keys.stream().map(Spot::describe).toList());
         }, w);
     }
 
     public CompletableFuture<Void> furnish(World w) {
         List<int[]> cells = new ArrayList<>();
-        for (Spot s : layout.spots) if (!s.block.isEmpty() || s.type == Type.key) cells.add(new int[]{s.bx(), s.by(), s.bz()});
+        for (Spot s : layout.spots) if (!s.block.isEmpty()
+                || s.type == Type.key) cells.add(new int[]{s.bx(), s.by(), s.bz()});
         return MapBlocks.withChunks(w, cells, () -> {
             int placed = 0, kept = 0, blocked = 0;
             for (Spot s : layout.spots) {
@@ -653,13 +672,15 @@ public final class SurvivalMode {
             for (int x = 0; x < Math.max(1, door.sx); x++)
                 for (int y = 0; y < Math.max(1, door.sy); y++)
                     for (int z = 0; z < Math.max(1, door.sz); z++)
-                        if (MapBlocks.setBlock(w, door.bx() + x, door.by() + y, door.bz() + z, seal ? door.block : "Empty", 0)) n++;
+                        if (MapBlocks.setBlock(w, door.bx() + x, door.by() + y, door.bz() + z,
+                                seal ? door.block : "Empty", 0)) n++;
             if (n > 0) log("door: %s %d cells at %s", seal ? "sealed" : "opened", n, door.describe());
         }
     }
 
     private Ref<EntityStore> spawnMarkerItem(Store<EntityStore> store, String item, Vector3d at) {
-        Holder<EntityStore> holder = ItemComponent.generateItemDrop(store, new ItemStack(item, 1), at, Rotation3f.IDENTITY, 0f, 0f, 0f);
+        Holder<EntityStore> holder = ItemComponent.generateItemDrop(store, new ItemStack(item, 1), at,
+                Rotation3f.IDENTITY, 0f, 0f, 0f);
         if (holder == null) {
             warn("could not create item %s", item);
             return null;
@@ -700,7 +721,8 @@ public final class SurvivalMode {
             if (player.getGameMode() != mode) Player.setGameMode(ref, mode, store);
             PlayerKit.setVanillaHud(playerRef, config.matchHud);
         } else {
-            if (ps.modeBefore != null && player.getGameMode() != ps.modeBefore) Player.setGameMode(ref, ps.modeBefore, store);
+            if (ps.modeBefore != null && player.getGameMode() != ps.modeBefore) Player.setGameMode(ref, ps.modeBefore,
+                    store);
             ps.modeBefore = null;
             player.getHudManager().resetVisibleHudComponents(playerRef);
         }
@@ -739,7 +761,8 @@ public final class SurvivalMode {
 
         if (now >= nextMarkerNanos) {
             nextMarkerNanos = now + (long) (config.markerEverySeconds * 1e9);
-            for (Spot key : match.remainingKeys()) SurvivalFx.particle(store, config.keyParticle, new Vector3d(key.x, key.y + 0.4, key.z), SurvivalFx.color(config.hintColorKey), 48);
+            for (Spot key : match.remainingKeys()) SurvivalFx.particle(store, config.keyParticle,
+                    new Vector3d(key.x, key.y + 0.4, key.z), SurvivalFx.color(config.hintColorKey), 48);
         }
         if (config.hintRange > 0 && now >= nextHintNanos) {
             nextHintNanos = now + (long) (config.hintEverySeconds * 1e9);
@@ -750,10 +773,13 @@ public final class SurvivalMode {
             guide(w, store, ref, pos);
         }
         for (Spot secret : layout.spots(Type.secret)) {
-            if (!secretsUsed.contains(secret) && secret.distanceTo(pos.x, pos.y, pos.z) <= SurvivalFx.radius(secret, config.secretRadius)) {
+            if (!secretsUsed.contains(secret)
+                    && secret.distanceTo(pos.x, pos.y, pos.z) <= SurvivalFx.radius(secret, config.secretRadius)) {
                 secretsUsed.add(secret);
-                for (String item : config.rewardItems.split(",")) if (!item.isBlank()) PlayerKit.giveReward(store, ref, item.trim());
-                log("secret: %s found the secret room at %s; reward %s", playerRef.getUsername(), secret.describe(), config.rewardItems);
+                for (String item : config.rewardItems.split(",")) if (!item.isBlank()) PlayerKit.giveReward(store,
+                        ref, item.trim());
+                log("secret: %s found the secret room at %s; reward %s", playerRef.getUsername(), secret.describe(),
+                        config.rewardItems);
                 end(Outcome.BOSS_UNLOCKED, "secret room");
                 return;
             }
@@ -783,11 +809,13 @@ public final class SurvivalMode {
             };
             if (hex.isBlank()) continue;
             Vector3d at = switch (s.type) {
-                case hide -> new Vector3d(s.x - Math.sin(s.yaw) * 0.65, s.y + (s.low() ? 0.6 : 1.1), s.z - Math.cos(s.yaw) * 0.65);
+                case hide -> new Vector3d(s.x - Math.sin(s.yaw) * 0.65, s.y + (s.low() ? 0.6 : 1.1),
+                        s.z - Math.cos(s.yaw) * 0.65);
                 case door -> new Vector3d(s.bx() + Math.max(1, s.sx) / 2.0, s.y + 1, s.bz() + Math.max(1, s.sz) / 2.0);
                 default -> new Vector3d(s.x, s.y + 0.3, s.z);
             };
-            ParticleUtil.spawnParticleEffect(config.hintParticle, at, 0f, 0f, 0f, 1f, SurvivalFx.color(hex), viewer, store);
+            ParticleUtil.spawnParticleEffect(config.hintParticle, at, 0f, 0f, 0f, 1f, SurvivalFx.color(hex), viewer,
+                    store);
             shown++;
         }
         if (config.debug && shown != lastHints) log("hint: %d glints within %.0f blocks", shown, config.hintRange);
@@ -798,22 +826,27 @@ public final class SurvivalMode {
 
     private void guide(World w, Store<EntityStore> store, Ref<EntityStore> ref, Vector3d pos) {
         Spot near = null;
-        for (Spot k : match.remainingKeys()) if (near == null || k.distanceTo(pos.x, pos.y, pos.z) < near.distanceTo(pos.x, pos.y, pos.z)) near = k;
+        for (Spot k : match.remainingKeys()) if (near == null
+                || k.distanceTo(pos.x, pos.y, pos.z) < near.distanceTo(pos.x, pos.y, pos.z)) near = k;
         if (near == null || near.distanceTo(pos.x, pos.y, pos.z) > config.guideRange) return;
         long t0 = System.nanoTime();
         int[] from = {(int) Math.floor(pos.x), (int) Math.floor(pos.y + 0.2), (int) Math.floor(pos.z)};
-        List<int[]> path = KeyGuide.path(KeyGuide.cells(w, config.doorBlocks), from, new int[]{near.bx(), near.by(), near.bz()}, config.guideMaxNodes);
-        if (config.debug) log("guide: %s to %s, %.1f ms", path == null ? "no path" : path.size() + " steps", near.describe(), (System.nanoTime() - t0) / 1e6);
+        List<int[]> path = KeyGuide.path(KeyGuide.cells(w, config.doorBlocks), from,
+                new int[]{near.bx(), near.by(), near.bz()}, config.guideMaxNodes);
+        if (config.debug) log("guide: %s to %s, %.1f ms", path == null ? "no path" : path.size() + " steps",
+                near.describe(), (System.nanoTime() - t0) / 1e6);
         if (path == null) return;
         List<Ref<EntityStore>> viewer = List.of(ref);
         Color tint = SurvivalFx.color(config.hintColorKey);
         for (int i = config.guideSpacing; i < Math.min(path.size(), config.guideLength + 1); i += config.guideSpacing) {
             int[] c = path.get(i);
-            ParticleUtil.spawnParticleEffect(config.guideParticle, new Vector3d(c[0] + 0.5, c[1] + 0.2, c[2] + 0.5), 0f, 0f, 0f, 1f, tint, viewer, store);
+            ParticleUtil.spawnParticleEffect(config.guideParticle, new Vector3d(c[0] + 0.5, c[1] + 0.2, c[2] + 0.5),
+                    0f, 0f, 0f, 1f, tint, viewer, store);
         }
     }
 
-    private void keepInBounds(Store<EntityStore> store, Ref<EntityStore> ref, World w, PlayerRef playerRef, PlayerState ps, Vector3d pos, long now) {
+    private void keepInBounds(Store<EntityStore> store, Ref<EntityStore> ref, World w, PlayerRef playerRef,
+            PlayerState ps, Vector3d pos, long now) {
         if (nav == null || config.oobSeconds <= 0) return;
         int x = (int) Math.floor(pos.x) - config.mapOriginX, y = (int) Math.floor(pos.y + 0.05) - config.mapOriginY, z = (int) Math.floor(pos.z) - config.mapOriginZ;
         if (nav.has(x, y, z) || nav.has(x, y - 1, z) || nav.has(x, y + 1, z)) {
@@ -830,12 +863,14 @@ public final class SurvivalMode {
         if (now - ps.offNavSince < config.oobSeconds * 1e9) return;
         ps.offNavSince = 0;
         Spot start = layout.first(Type.start);
-        Vector3d back = ps.lastSafe != null ? ps.lastSafe : start == null ? null : new Vector3d(start.x, start.y, start.z);
+        Vector3d back = ps.lastSafe != null ? ps.lastSafe : start == null ? null : new Vector3d(start.x, start.y,
+                start.z);
         if (back == null) return;
         HeadRotation head = store.getComponent(ref, HeadRotation.getComponentType());
         SurvivalFx.teleport(store, ref, w, back.x, back.y, back.z, head == null ? 0f : head.getRotation().yaw(), 0f);
         if (ps.hud != null) ps.hud.hint("You can't go there.");
-        log("bounds: %s stood at %.1f %.1f %.1f, off the nav map; back to %.1f %.1f %.1f", playerRef.getUsername(), pos.x, pos.y, pos.z, back.x, back.y, back.z);
+        log("bounds: %s stood at %.1f %.1f %.1f, off the nav map; back to %.1f %.1f %.1f", playerRef.getUsername(),
+                pos.x, pos.y, pos.z, back.x, back.y, back.z);
     }
 
     private void trackTorch(Store<EntityStore> store, Ref<EntityStore> ref, UUID uuid, PlayerState ps) {
@@ -884,7 +919,8 @@ public final class SurvivalMode {
                 return;
             }
             Spot s = target(store, ref);
-            if (config.debug) log("interact: %s pressed F via %s -> %s", playerRef.getUsername(), via, s == null ? "nothing" : s.describe());
+            if (config.debug) log("interact: %s pressed F via %s -> %s", playerRef.getUsername(), via,
+                    s == null ? "nothing" : s.describe());
             if (s == null) return;
             switch (s.type) {
                 case hide -> hiding.hide(store, ref, w, playerRef, ps, s);
@@ -934,14 +970,16 @@ public final class SurvivalMode {
 
     boolean hunterHit(UUID player, Ref<EntityStore> source) {
         Ref<EntityStore> h = hunter.hunter();
-        if (h == null || !h.equals(source) || !player.equals(match.player()) || match.state() != State.RUNNING) return false;
+        if (h == null || !h.equals(source) || !player.equals(match.player())
+                || match.state() != State.RUNNING) return false;
         return hunter.onHit(player, hideSpot(player) != null);
     }
 
     void leaveHiding(UUID uuid, String why) {
         onWorld(() -> {
             PlayerState ps = players.get(uuid);
-            if (ps == null || ps.hiddenIn == null || System.currentTimeMillis() - ps.lastInteract < config.hideLeaveGraceMillis) return;
+            if (ps == null || ps.hiddenIn == null
+                    || System.currentTimeMillis() - ps.lastInteract < config.hideLeaveGraceMillis) return;
             hiding.unhide(uuid, why);
         });
     }
@@ -963,7 +1001,8 @@ public final class SurvivalMode {
         if (ps.hud == null && create) {
             PlayerRef p = Universe.get().getPlayer(uuid);
             Ref<EntityStore> ref = p == null ? null : p.getReference();
-            Player player = ref == null || !ref.isValid() ? null : ref.getStore().getComponent(ref, Player.getComponentType());
+            Player player = ref == null || !ref.isValid() ? null : ref.getStore().getComponent(ref,
+                    Player.getComponentType());
             if (player == null) return null;
             ps.hud = new SurvivalHud(p);
             player.getHudManager().addCustomHud(p, ps.hud);
@@ -977,9 +1016,11 @@ public final class SurvivalMode {
         if (marker != null && marker.isValid()) store.removeEntity(marker, RemoveReason.REMOVE);
         PlayerKit.give(store, ref, config.keyItem, 1);
         Vector3d at = new Vector3d(key.x, key.y, key.z);
-        log("key: %s picked key %d/%d at %s", playerRef.getUsername(), match.keysFound(), match.keysNeeded(), key.describe());
+        log("key: %s picked key %d/%d at %s", playerRef.getUsername(), match.keysFound(), match.keysNeeded(),
+                key.describe());
         noise(world(), at, config.keyNoise, NoiseSource.KEY, playerRef.getUuid());
-        SurvivalEvents.fire(new SurvivalEvents.KeyEvent(playerRef.getUuid(), match.keysFound(), match.keysNeeded(), at));
+        SurvivalEvents.fire(new SurvivalEvents.KeyEvent(playerRef.getUuid(), match.keysFound(), match.keysNeeded(),
+                at));
         SurvivalFx.title(playerRef, Message.raw("Key " + match.keysFound() + " of " + match.keysNeeded()),
                 Message.raw(match.doorUnlocked() ? "Now find the old door." : "One more is hidden somewhere."), false);
     }
@@ -998,7 +1039,8 @@ public final class SurvivalMode {
         Vector3d at = new Vector3d(door.bx() + door.sx / 2.0, door.y + 1, door.bz() + door.sz / 2.0);
         if (!match.doorUnlocked()) {
             SurvivalFx.sound(store, config.doorLockedSound, at);
-            log("door: %s tried the locked old door (%d/%d keys)", playerRef.getUsername(), match.keysFound(), match.keysNeeded());
+            log("door: %s tried the locked old door (%d/%d keys)", playerRef.getUsername(), match.keysFound(),
+                    match.keysNeeded());
             if (Universe.get().getPlayer(playerRef.getUuid()) != null)
                 playerRef.sendMessage(Message.raw("The old door is locked. Keys " + match.keysFound() + "/" + match.keysNeeded() + "."));
             return;
@@ -1016,12 +1058,14 @@ public final class SurvivalMode {
             PlayerRef playerRef = Universe.get().getPlayer(uuid);
             if (w == null || playerRef == null || playerRef.getReference() == null) return;
             Store<EntityStore> store = w.getEntityStore().getStore();
-            MovementStatesComponent movement = store.getComponent(playerRef.getReference(), MovementStatesComponent.getComponentType());
+            MovementStatesComponent movement = store.getComponent(playerRef.getReference(),
+                    MovementStatesComponent.getComponentType());
             MovementStates ms = movement == null ? new MovementStates() : movement.getMovementStates();
             boolean crouch = ms.crouching || ms.forcedCrouching;
             boolean fast = ms.running || ms.sprinting;
             double range = crouch ? config.doorCrouchNoise : fast ? config.doorFastNoise : config.doorNoise;
-            log("noise: %s used %s at %.0f %.0f %.0f (%s, %.0f blocks)", playerRef.getUsername(), blockId, at.x, at.y, at.z,
+            log("noise: %s used %s at %.0f %.0f %.0f (%s, %.0f blocks)", playerRef.getUsername(), blockId, at.x, at.y,
+                    at.z,
                     crouch ? "sneaking" : fast ? "fast" : "normal", range);
             noise(w, at, range, NoiseSource.DOOR, uuid);
         });
@@ -1039,7 +1083,8 @@ public final class SurvivalMode {
             Vector3d p = t.ref().isValid() ? SurvivalFx.position(store, t.ref()) : null;
             double age = (now - t.startNanos()) / 1e9;
             double dy = p == null ? 0 : p.y - t.last().y;
-            boolean landed = p != null && age > 0.15 && (p.distance(t.last()) < 0.03 || (t.lastDy() < -0.01 && dy > -0.005));
+            boolean landed = p != null && age > 0.15 && (p.distance(t.last()) < 0.03
+                    || (t.lastDy() < -0.01 && dy > -0.005));
             if (p != null && !landed && age < config.throwMaxSeconds) {
                 thrown.set(i, new Thrown(t.ref(), t.item(), t.thrower(), t.startNanos(), p, dy));
                 continue;
@@ -1058,8 +1103,10 @@ public final class SurvivalMode {
         Vector3d at = new Vector3d(roost.x, roost.y + 1.5, roost.z);
         int n = 0;
         for (int i = 0; i < config.batsCount; i++) {
-            Vector3d p = new Vector3d(at.x + random.nextDouble() - 0.5, at.y + random.nextDouble(), at.z + random.nextDouble() - 0.5);
-            var spawned = NPCPlugin.get().spawnNPC(store, config.batsRole, null, p, new Rotation3f(0f, (float) (random.nextDouble() * Math.PI * 2), 0f));
+            Vector3d p = new Vector3d(at.x + random.nextDouble() - 0.5, at.y + random.nextDouble(),
+                    at.z + random.nextDouble() - 0.5);
+            var spawned = NPCPlugin.get().spawnNPC(store, config.batsRole, null, p,
+                    new Rotation3f(0f, (float) (random.nextDouble() * Math.PI * 2), 0f));
             if (spawned != null) {
                 Ref<EntityStore> bat = spawned.first();
                 store.putComponent(bat, EntityStore.REGISTRY.getNonSerializedComponentType(), NonSerialized.get());

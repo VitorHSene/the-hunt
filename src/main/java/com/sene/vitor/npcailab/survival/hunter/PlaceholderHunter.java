@@ -51,7 +51,8 @@ public final class PlaceholderHunter implements HunterBrain {
             return;
         }
         String role = mode.config().hunterRole;
-        var result = NPCPlugin.get().spawnNPC(store, role, null, new Vector3d(den.x, den.y, den.z), new Rotation3f(0f, den.yaw, 0f));
+        var result = NPCPlugin.get().spawnNPC(store, role, null, new Vector3d(den.x, den.y, den.z),
+                new Rotation3f(0f, den.yaw, 0f));
         if (result == null) {
             LOG.warning("[NpcAiLab] survival: placeholder hunter: could not spawn " + role);
             return;
@@ -59,7 +60,8 @@ public final class PlaceholderHunter implements HunterBrain {
         wolf = result.first();
         store.putComponent(wolf, Invulnerable.getComponentType(), Invulnerable.INSTANCE);
         store.putComponent(wolf, EntityStore.REGISTRY.getNonSerializedComponentType(), NonSerialized.get());
-        LOG.info(String.format("[NpcAiLab] survival: placeholder hunter: %s spawned at the den %.0f %.0f %.0f", role, den.x, den.y, den.z));
+        LOG.info(String.format("[NpcAiLab] survival: placeholder hunter: %s spawned at the den %.0f %.0f %.0f", role,
+                den.x, den.y, den.z));
     }
 
     @Override

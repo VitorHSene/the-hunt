@@ -30,22 +30,26 @@ public class SensorWolfReach extends SensorBase {
     }
 
     @Override
-    public boolean matches(@Nonnull Ref<EntityStore> ref, @Nonnull ExecutionSupport support, double dt, @Nonnull Store<EntityStore> store) {
+    public boolean matches(@Nonnull Ref<EntityStore> ref, @Nonnull ExecutionSupport support, double dt,
+            @Nonnull Store<EntityStore> store) {
         target.clear();
         Werewolf wolf = Werewolf.get();
         WalkGrid grid = wolf == null ? null : wolf.nav().grid();
         if (!super.matches(ref, support, dt, store) || grid == null) return false;
         Ref<EntityStore> player = support.getMarkedEntitySupport().getMarkedEntityRef(slot);
         if (player == null || !player.isValid()) player = WolfSenses.target(ref, store, 64);
-        Vector3d me = WolfSenses.position(store, ref), them = player == null ? null : WolfSenses.position(store, player);
+        Vector3d me = WolfSenses.position(store, ref), them = player == null ? null : WolfSenses.position(store,
+                player);
         if (me == null || them == null) return false;
-        if (within > 0 && (Math.hypot(me.x - them.x, me.z - them.z) > within || Math.abs(me.y - them.y) > 2)) return false;
+        if (within > 0 && (Math.hypot(me.x - them.x, me.z - them.z) > within
+                || Math.abs(me.y - them.y) > 2)) return false;
         int from = grid.nearest(me.x, me.y, me.z, 3);
         if (from < 0 || grid.approach(them.x, them.y, them.z, reach, from) < 0) {
             long now = System.currentTimeMillis();
             if (now - lastLog > 1000) {
                 lastLog = now;
-                wolf.log("reach: no walkable cell within %.1f of the target at %.1f %.1f %.1f%s", reach, them.x, them.y, them.z, from < 0 ? " (the wolf is off the nav)" : "");
+                wolf.log("reach: no walkable cell within %.1f of the target at %.1f %.1f %.1f%s", reach, them.x,
+                        them.y, them.z, from < 0 ? " (the wolf is off the nav)" : "");
             }
             return false;
         }

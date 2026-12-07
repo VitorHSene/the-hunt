@@ -53,11 +53,13 @@ public class BuilderSensorHeardNoise extends BuilderSensorBase {
     @Nonnull
     @Override
     public Builder<Sensor> readConfig(@Nonnull JsonElement data) {
-        getDouble(data, "MinVolume", minVolume, 0.1, DoubleSingleValidator.greaterEqual0(), BuilderDescriptorState.Experimental,
+        getDouble(data, "MinVolume", minVolume, 0.1, DoubleSingleValidator.greaterEqual0(),
+                BuilderDescriptorState.Experimental,
                 "Quietest noise (0..1, as it arrived) that triggers the sensor", null);
         getDouble(data, "MaxAge", maxAge, 3, DoubleSingleValidator.greater0(), BuilderDescriptorState.Experimental,
                 "Seconds a heard noise stays fresh enough to react to", null);
-        getDouble(data, "LookHeight", lookHeight, 1.5, DoubleSingleValidator.greaterEqual0(), BuilderDescriptorState.Experimental,
+        getDouble(data, "LookHeight", lookHeight, 1.5, DoubleSingleValidator.greaterEqual0(),
+                BuilderDescriptorState.Experimental,
                 "LookSlot gets the noise point raised this much (1.5 = a standing person's head)", null);
         getString(data, "LookSlot", lookSlot, "", null, BuilderDescriptorState.Experimental,
                 "Position slot for the raised look point; empty for none", null);

@@ -34,7 +34,8 @@ final class Hiding {
         this.mode = mode;
     }
 
-    void hide(Store<EntityStore> store, Ref<EntityStore> ref, World w, PlayerRef playerRef, SurvivalMode.PlayerState ps, Spot spot) {
+    void hide(Store<EntityStore> store, Ref<EntityStore> ref, World w, PlayerRef playerRef,
+            SurvivalMode.PlayerState ps, Spot spot) {
         UUID uuid = playerRef.getUuid();
         for (Map.Entry<UUID, SurvivalMode.PlayerState> e : mode.playerStates()) {
             if (spot.equals(e.getValue().hiddenIn)) {
@@ -58,7 +59,8 @@ final class Hiding {
         SurvivalEvents.fire(new SurvivalEvents.HideEvent(uuid, spot, true));
     }
 
-    void holdHidden(Store<EntityStore> store, Ref<EntityStore> ref, World w, UUID uuid, SurvivalMode.PlayerState ps, Vector3d pos) {
+    void holdHidden(Store<EntityStore> store, Ref<EntityStore> ref, World w, UUID uuid, SurvivalMode.PlayerState ps,
+            Vector3d pos) {
         MovementStatesComponent movement = store.getComponent(ref, MovementStatesComponent.getComponentType());
         MovementStates ms = movement == null ? null : movement.getMovementStates();
         if (mode.config().hideLeaveOnJump && ms != null && ms.jumping) {
@@ -88,7 +90,8 @@ final class Hiding {
             if (player != null) player.executeBlockDamage = true;
             CameraManager camera = store.getComponent(ref, CameraManager.getComponentType());
             if (camera != null) camera.resetCamera(playerRef);
-            if (ps.hideFrom != null) SurvivalFx.teleport(store, ref, w, ps.hideFrom.x, ps.hideFrom.y, ps.hideFrom.z, ps.hideFromYaw, 0f);
+            if (ps.hideFrom != null) SurvivalFx.teleport(store, ref, w, ps.hideFrom.x, ps.hideFrom.y, ps.hideFrom.z,
+                    ps.hideFromYaw, 0f);
             if (ps.hud != null) ps.hud.hint("");
         }
         mode.log("hide: %s left the %s (%s)", uuid, spot.kind, why);
@@ -96,7 +99,8 @@ final class Hiding {
     }
 
     Vector3d hideBody(Spot spot) {
-        return new Vector3d(spot.x - Math.sin(spot.yaw) * mode.config().hidePeekForward, spot.y, spot.z - Math.cos(spot.yaw) * mode.config().hidePeekForward);
+        return new Vector3d(spot.x - Math.sin(spot.yaw) * mode.config().hidePeekForward, spot.y,
+                spot.z - Math.cos(spot.yaw) * mode.config().hidePeekForward);
     }
 
     void peekCamera(PlayerRef playerRef, Spot spot) {

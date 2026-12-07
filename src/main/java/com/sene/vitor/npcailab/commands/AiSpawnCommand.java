@@ -21,7 +21,8 @@ public class AiSpawnCommand extends AbstractPlayerCommand {
     private final OptionalArg<String> roleArg =
             withOptionalArg("role", "Role to spawn (default Lab_Wolf)", ArgTypes.STRING);
     private final OptionalArg<String> groupArg =
-            withOptionalArg("group", "Flock to spawn with it: Pack_Small, Group_Small, Group_Medium, Group_Large", ArgTypes.STRING);
+            withOptionalArg("group", "Flock to spawn with it: Pack_Small, Group_Small, Group_Medium, Group_Large",
+                    ArgTypes.STRING);
 
     public AiSpawnCommand() {
         super("aispawn", "Spawns a test NPC in front of you");

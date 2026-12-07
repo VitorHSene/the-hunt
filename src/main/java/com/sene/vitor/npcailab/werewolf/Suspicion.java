@@ -26,7 +26,8 @@ public final class Suspicion {
         public int looks() { return looks; }
     }
 
-    public record Settings(double halfLife, double mergeRadius, double placeRadius, double lookBackMin, int maxLookBacks, double lookBackSpacing) {}
+    public record Settings(double halfLife, double mergeRadius, double placeRadius, double lookBackMin,
+            int maxLookBacks, double lookBackSpacing) {}
 
     private final List<Place> places = new ArrayList<>();
 

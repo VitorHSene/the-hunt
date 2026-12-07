@@ -43,7 +43,8 @@ public final class PlaceNoveltySystem extends EntityEventSystem<EntityStore, Pla
         String world = store.getExternalData().getWorld().getName();
         NoveltyMemory.add(world, at.x, at.y, at.z, blockId, fearful);
         if (config.debug) {
-            senses.log("[NpcAiLab] novelty: placed %s at %d %d %d in %s (feared: %s)", blockId, at.x, at.y, at.z, world, fearful);
+            senses.log("[NpcAiLab] novelty: placed %s at %d %d %d in %s (feared: %s)", blockId, at.x, at.y, at.z,
+                    world, fearful);
         }
     }
 }

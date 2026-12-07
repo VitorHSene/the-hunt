@@ -90,7 +90,8 @@ public final class NavCommand extends AbstractCommandCollection {
     private final NavTour tour;
 
     private final class Tour extends CommandBase {
-        private final OptionalArg<String> from = withOptionalArg("from", "Goal number to start at (default 0), or stop", ArgTypes.STRING);
+        private final OptionalArg<String> from = withOptionalArg("from",
+                "Goal number to start at (default 0), or stop", ArgTypes.STRING);
 
         Tour() { super("tour", "Walk the wolf through every room it can reach and log where it gets stuck"); setPermissionGroups("OP"); }
 
@@ -122,7 +123,8 @@ public final class NavCommand extends AbstractCommandCollection {
             wolf.reload();
             var f = wolf.nav().rebuild();
             if (f == null) reply(ctx, "No map yet.");
-            else f.thenAccept(g -> reply(ctx, "Rebuilt: " + g.walkableCount() + " cells, " + g.rooms().roomCount() + " rooms."));
+            else f.thenAccept(g -> reply(ctx,
+                    "Rebuilt: " + g.walkableCount() + " cells, " + g.rooms().roomCount() + " rooms."));
         }
     }
 
@@ -152,16 +154,19 @@ public final class NavCommand extends AbstractCommandCollection {
                 for (MapLayout.Type t : MapLayout.Type.values()) {
                     List<MapLayout.Spot> spots = Survival.layout().spots(t);
                     if (spots.isEmpty()) continue;
-                    long ok = s < 0 ? 0 : spots.stream().filter(sp -> g.approach(sp.x, sp.y, sp.z, 2.5, s) >= 0).count();
+                    long ok = s < 0 ? 0 : spots.stream().filter(sp -> g.approach(sp.x, sp.y, sp.z, 2.5,
+                            s) >= 0).count();
                     per.append(' ').append(t).append(' ').append(ok).append('/').append(spots.size());
                     StringBuilder out = new StringBuilder();
                     for (int i = 0; i < spots.size() && s >= 0; i++) {
                         MapLayout.Spot sp = spots.get(i);
-                        if (g.approach(sp.x, sp.y, sp.z, 2.5, s) < 0) out.append(out.length() == 0 ? " (out of reach:" : ",").append(' ').append(t).append(':').append(i);
+                        if (g.approach(sp.x, sp.y, sp.z, 2.5,
+                                s) < 0) out.append(out.length() == 0 ? " (out of reach:" : ",").append(' ').append(t).append(':').append(i);
                     }
                     if (out.length() > 0) per.append(out).append(')');
                 }
-                String text = String.format("nav: reach from %s: %d of %d wolf cells;%s", from.get(ctx), cells, g.walkableCount(), per);
+                String text = String.format("nav: reach from %s: %d of %d wolf cells;%s", from.get(ctx), cells,
+                        g.walkableCount(), per);
                 wolf.log("%s", text);
                 reply(ctx, text);
             });
@@ -169,8 +174,10 @@ public final class NavCommand extends AbstractCommandCollection {
     }
 
     private final class PathCmd extends CommandBase {
-        private final RequiredArg<String> from = withRequiredArg("from", "den, start, door, hide:3, key:0 ... or x/y/z", ArgTypes.STRING);
-        private final RequiredArg<String> to = withRequiredArg("to", "den, start, door, hide:3, key:0 ... or x/y/z", ArgTypes.STRING);
+        private final RequiredArg<String> from = withRequiredArg("from",
+                "den, start, door, hide:3, key:0 ... or x/y/z", ArgTypes.STRING);
+        private final RequiredArg<String> to = withRequiredArg("to", "den, start, door, hide:3, key:0 ... or x/y/z",
+                ArgTypes.STRING);
 
         PathCmd() { super("path", "Plan the wolf's path between two spots and print its length and the rooms it crosses"); setPermissionGroups("OP"); }
 
@@ -197,7 +204,8 @@ public final class NavCommand extends AbstractCommandCollection {
     private String plan(WalkGrid g, String fromName, Vector3d a, String toName, Vector3d b) {
         int s = g.nearest(a.x, a.y, a.z, 3), t = g.nearest(b.x, b.y, b.z, 3);
         if (s < 0 || t < 0) {
-            String text = String.format("nav: path %s -> %s: %s has no wolf cell within 3 blocks", fromName, toName, s < 0 ? fromName : toName);
+            String text = String.format("nav: path %s -> %s: %s has no wolf cell within 3 blocks", fromName, toName,
+                    s < 0 ? fromName : toName);
             wolf.log("%s", text);
             return text;
         }
@@ -208,7 +216,8 @@ public final class NavCommand extends AbstractCommandCollection {
         double ms = (System.nanoTime() - t0) / 1e6;
         String text;
         if (r.status() != PathRequest.Status.FOUND) {
-            text = String.format("nav: path %s -> %s: NO PATH (room route %s, %d nodes expanded, %.1f ms)", fromName, toName,
+            text = String.format("nav: path %s -> %s: NO PATH (room route %s, %d nodes expanded, %.1f ms)", fromName,
+                    toName,
                     r.roomRoute() == null ? "none" : r.roomRoute().size() + " regions", r.expanded(), ms);
         } else {
             PathRequest.Path p = r.path();
@@ -236,7 +245,8 @@ public final class NavCommand extends AbstractCommandCollection {
         if (c < 0) here = g.playerOnly(bx, by, bz) ? "player-only (the wolf cannot get here)" : "no wolf cell near";
         else {
             RoomGraph.Region r = g.rooms().region(g.rooms().regionOf(c));
-            here = String.format("%s %d (%d cells)%s", r.doorway() ? "doorway" : "room", r.id(), r.cells(), g.crouchOnly(c) ? ", wolf crouches here" : "");
+            here = String.format("%s %d (%d cells)%s", r.doorway() ? "doorway" : "room", r.id(), r.cells(),
+                    g.crouchOnly(c) ? ", wolf crouches here" : "");
         }
         int[] path = lastPath;
         if (path != null) {
@@ -246,7 +256,8 @@ public final class NavCommand extends AbstractCommandCollection {
             for (int i = 0; i < path.length; i += 2) {
                 double[] p = g.center(path[i]);
                 if (Math.abs(p[0] - pos.x) + Math.abs(p[2] - pos.z) > range || Math.abs(p[1] - pos.y) > 8) continue;
-                ParticleUtil.spawnParticleEffect(wolf.config().debugParticle, new Vector3d(p[0], p[1] + 0.3, p[2]), 0f, 0f, 0f, 1f, tint, one, store);
+                ParticleUtil.spawnParticleEffect(wolf.config().debugParticle, new Vector3d(p[0], p[1] + 0.3, p[2]),
+                        0f, 0f, 0f, 1f, tint, one, store);
             }
         }
         return "Nav: " + here + (path == null ? "" : "; last /sv nav path in red");

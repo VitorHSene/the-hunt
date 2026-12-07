@@ -37,7 +37,8 @@ public class SensorScentTrail extends SensorBase {
         long after = ScentTrails.followedUpTo(ref);
 
         ScentTrails.ScentPoint freshest = null;
-        for (ScentTrails.ScentPoint p : ScentTrails.fresh(store.getExternalData().getWorld().getName(), lifetimeSeconds)) {
+        for (ScentTrails.ScentPoint p : ScentTrails.fresh(store.getExternalData().getWorld().getName(),
+                lifetimeSeconds)) {
             if (p.laidAtMillis() <= after || me.distance(p.position()) > range) continue;
             if (freshest == null || p.laidAtMillis() > freshest.laidAtMillis()) freshest = p;
         }

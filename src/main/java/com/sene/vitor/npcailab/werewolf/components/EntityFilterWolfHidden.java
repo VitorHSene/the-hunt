@@ -16,7 +16,8 @@ public class EntityFilterWolfHidden extends EntityFilterBase {
     public static final String TEST_ROLE = "Werewolf_Test_Prey_Hidden";
 
     @Override
-    public boolean matchesEntity(@Nonnull Ref<EntityStore> ref, @Nonnull Ref<EntityStore> target, @Nonnull ExecutionSupport support, @Nonnull Store<EntityStore> store) {
+    public boolean matchesEntity(@Nonnull Ref<EntityStore> ref, @Nonnull Ref<EntityStore> target,
+            @Nonnull ExecutionSupport support, @Nonnull Store<EntityStore> store) {
         return isHidden(store, target);
     }
 

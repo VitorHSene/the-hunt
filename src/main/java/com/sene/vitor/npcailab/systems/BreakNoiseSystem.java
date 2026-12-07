@@ -59,7 +59,8 @@ public final class BreakNoiseSystem extends EntityEventSystem<EntityStore, Break
         world.execute(() -> {
             hearing.emit(world, noise);
             PlayerRef player = breaker.isValid() ? store.getComponent(breaker, PlayerRef.getComponentType()) : null;
-            SurvivalEvents.playerNoise(world.getName(), "Break", noise.position(), noise.maxDistance(), player == null ? null : player.getUuid());
+            SurvivalEvents.playerNoise(world.getName(), "Break", noise.position(), noise.maxDistance(),
+                    player == null ? null : player.getUuid());
         });
     }
 

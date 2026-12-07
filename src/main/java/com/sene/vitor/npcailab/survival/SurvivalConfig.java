@@ -102,6 +102,7 @@ public final class SurvivalConfig {
     public int tickMillis = 100;
 
     public static SurvivalConfig load(Path file) {
-        return Tunables.load(new SurvivalConfig(), file, "Survival mode tunables: blocks and seconds. /sv reload applies them.");
+        return Tunables.load(new SurvivalConfig(), file,
+                "Survival mode tunables: blocks and seconds. /sv reload applies them.");
     }
 }

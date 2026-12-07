@@ -40,7 +40,8 @@ final class PlayerKit {
     }
 
     static void clearInventory(Store<EntityStore> store, Ref<EntityStore> ref) {
-        for (var type : List.of(InventoryComponent.Hotbar.getComponentType(), InventoryComponent.Storage.getComponentType(),
+        for (var type : List.of(InventoryComponent.Hotbar.getComponentType(),
+                InventoryComponent.Storage.getComponentType(),
                 InventoryComponent.Utility.getComponentType(), InventoryComponent.Armor.getComponentType())) {
             InventoryComponent inv = store.getComponent(ref, type);
             if (inv != null) inv.getInventory().clear();

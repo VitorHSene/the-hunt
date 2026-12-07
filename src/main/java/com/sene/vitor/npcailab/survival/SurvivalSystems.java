@@ -71,7 +71,8 @@ final class SurvivalSystems {
                 if (playing) mode.interact(uuid, "old door");
                 return;
             }
-            if (SensesConfig.matchesAny(event.getBlockType().getId(), mode.config().doorBlocks) || !mode.claimsBlock(uuid, at.x, at.y, at.z)) return;
+            if (SensesConfig.matchesAny(event.getBlockType().getId(), mode.config().doorBlocks)
+                    || !mode.claimsBlock(uuid, at.x, at.y, at.z)) return;
             event.setCancelled(true);
             mode.interact(uuid, "use block " + event.getBlockType().getId());
         }
@@ -95,7 +96,8 @@ final class SurvivalSystems {
                            @Nonnull CommandBuffer<EntityStore> buffer, @Nonnull UseBlockEvent.Post event) {
             String id = event.getBlockType().getId();
             UUID uuid = uuid(chunk, index);
-            if (uuid == null || !inSurvivalWorld(mode, store) || !SensesConfig.matchesAny(id, mode.config().doorBlocks)) return;
+            if (uuid == null || !inSurvivalWorld(mode, store)
+                    || !SensesConfig.matchesAny(id, mode.config().doorBlocks)) return;
             Vector3i at = event.getTargetBlock();
             mode.doorUsed(uuid, new Vector3d(at.x + 0.5, at.y + 0.5, at.z + 0.5), id);
         }
@@ -114,7 +116,8 @@ final class SurvivalSystems {
         }
 
         @Override
-        public void onEntityAdded(@Nonnull Ref<EntityStore> ref, @Nonnull AddReason reason, @Nonnull Store<EntityStore> store,
+        public void onEntityAdded(@Nonnull Ref<EntityStore> ref, @Nonnull AddReason reason,
+                @Nonnull Store<EntityStore> store,
                                   @Nonnull CommandBuffer<EntityStore> buffer) {
             ProjectileComponent p = store.getComponent(ref, ProjectileComponent.getComponentType());
             UUID creator = p == null ? null : p.getCreatorUuid();
@@ -122,7 +125,8 @@ final class SurvivalSystems {
         }
 
         @Override
-        public void onEntityRemove(@Nonnull Ref<EntityStore> ref, @Nonnull RemoveReason reason, @Nonnull Store<EntityStore> store,
+        public void onEntityRemove(@Nonnull Ref<EntityStore> ref, @Nonnull RemoveReason reason,
+                @Nonnull Store<EntityStore> store,
                                    @Nonnull CommandBuffer<EntityStore> buffer) {
         }
     }
@@ -149,7 +153,8 @@ final class SurvivalSystems {
                            @Nonnull CommandBuffer<EntityStore> buffer, @Nonnull Damage damage) {
             if (damage.isCancelled()) return;
             UUID uuid = uuid(chunk, index);
-            if (uuid == null || !uuid.equals(mode.match().player()) || mode.match().state() == Match.State.LOBBY) return;
+            if (uuid == null || !uuid.equals(mode.match().player())
+                    || mode.match().state() == Match.State.LOBBY) return;
             if (damage.getSource() instanceof Damage.EntitySource source && mode.hunterHit(uuid, source.getRef())) {
                 damage.setCancelled(true);
                 return;
@@ -162,7 +167,8 @@ final class SurvivalSystems {
             EntityStatValue health = stats == null ? null : stats.get(DefaultEntityStatTypes.getHealth());
             if (mode.match().state() != Match.State.RUNNING || (health != null && damage.getAmount() >= health.get())) {
                 damage.setCancelled(true);
-                if (mode.match().state() == Match.State.RUNNING) mode.caught(uuid, "lethal hit, cause " + damage.getDamageCauseIndex());
+                if (mode.match().state() == Match.State.RUNNING) mode.caught(uuid,
+                        "lethal hit, cause " + damage.getDamageCauseIndex());
             }
         }
     }

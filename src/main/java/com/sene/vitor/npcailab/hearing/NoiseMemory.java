@@ -14,7 +14,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public final class NoiseMemory {
 
-    public record Heard(String kind, Vector3d estimatedPosition, double uncertainty, double volume, long heardAtMillis) {
+    public record Heard(String kind, Vector3d estimatedPosition, double uncertainty, double volume,
+            long heardAtMillis) {
         double ageSeconds(long now) {
             return (now - heardAtMillis) / 1000.0;
         }
@@ -44,7 +45,8 @@ public final class NoiseMemory {
 
     static void remember(Ref<EntityStore> listener, Heard heard, double forgetSeconds, double holdSeconds) {
         long now = heard.heardAtMillis();
-        HEARD.merge(listener, heard, (old, fresh) -> keepOld(old, fresh, now, forgetSeconds, holdSeconds) ? old : fresh);
+        HEARD.merge(listener, heard, (old, fresh) -> keepOld(old, fresh, now, forgetSeconds,
+                holdSeconds) ? old : fresh);
         Deque<Heard> recent = RECENT.computeIfAbsent(listener, k -> new ArrayDeque<>());
         synchronized (recent) {
             recent.addLast(heard);

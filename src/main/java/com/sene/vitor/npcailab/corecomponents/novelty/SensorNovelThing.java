@@ -76,7 +76,8 @@ public class SensorNovelThing extends SensorBase {
         if (phase.equals("Circle")) {
             if (!circling) return clear();
             double next = away + angularStep;
-            return provide(new Vector3d(at.x + Math.cos(next) * orbitRadius, me.y, at.z + Math.sin(next) * orbitRadius));
+            return provide(new Vector3d(at.x + Math.cos(next) * orbitRadius, me.y,
+                    at.z + Math.sin(next) * orbitRadius));
         }
         if (circling) return clear();
         if (Math.hypot(me.x - at.x, me.z - at.z) < 2) {
@@ -90,7 +91,8 @@ public class SensorNovelThing extends SensorBase {
         return provide(new Vector3d(at));
     }
 
-    private void trace(Ref<EntityStore> ref, Store<EntityStore> store, String world, NoveltyMemory.NovelThing nearest, double distance) {
+    private void trace(Ref<EntityStore> ref, Store<EntityStore> store, String world, NoveltyMemory.NovelThing nearest,
+            double distance) {
         long now = System.currentTimeMillis();
         if (now - lastTraceMillis < 2000) return;
         lastTraceMillis = now;
@@ -100,7 +102,8 @@ public class SensorNovelThing extends SensorBase {
             LOGGER.at(Level.INFO).log("[NpcAiLab] novelty: %s %s sees nothing (%d new in %s)", who, phase,
                     NoveltyMemory.fresh(world, noveltySeconds).size(), world);
         } else {
-            LOGGER.at(Level.INFO).log("[NpcAiLab] novelty: %s %s -> %s at %.1f blocks", who, phase, nearest.blockId(), distance);
+            LOGGER.at(Level.INFO).log("[NpcAiLab] novelty: %s %s -> %s at %.1f blocks", who, phase, nearest.blockId(),
+                    distance);
         }
     }
 

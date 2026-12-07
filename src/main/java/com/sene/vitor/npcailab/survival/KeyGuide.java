@@ -56,7 +56,8 @@ final class KeyGuide {
             int[] cur = {n.x, n.y, n.z};
             double gc = g.get(key(n.x, n.y, n.z));
             if (n.f > gc + h(cur, goal) + 1e-9) continue;
-            if (Math.abs(n.x - goal[0]) + Math.abs(n.z - goal[2]) <= 1 && Math.abs(n.y - goal[1]) <= 1) return unwind(from, cur);
+            if (Math.abs(n.x - goal[0]) + Math.abs(n.z - goal[2]) <= 1
+                    && Math.abs(n.y - goal[1]) <= 1) return unwind(from, cur);
             for (int[] d : DIRS) {
                 int nx = n.x + d[0], nz = n.z + d[1];
                 int[] next = step(c, n.x, n.y, n.z, nx, nz);
@@ -81,7 +82,8 @@ final class KeyGuide {
     }
 
     private static int[] settle(Cells c, int[] p) {
-        for (int dy : new int[]{0, 1, -1}) if (walkable(c, p[0], p[1] + dy, p[2])) return new int[]{p[0], p[1] + dy, p[2]};
+        for (int dy : new int[]{0, 1, -1}) if (walkable(c, p[0], p[1] + dy, p[2])) return new int[]{p[0], p[1] + dy,
+                p[2]};
         return null;
     }
 

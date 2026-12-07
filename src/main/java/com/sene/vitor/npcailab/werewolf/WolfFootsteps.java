@@ -72,7 +72,8 @@ final class WolfFootsteps {
         long now = System.nanoTime();
         if (nextSniffNanos == 0) nextSniffNanos = now + (long) (c.sniffMinSeconds * 1e9);
         if (now < nextSniffNanos) return;
-        nextSniffNanos = now + (long) ((c.sniffMinSeconds + ThreadLocalRandom.current().nextDouble() * Math.max(0, c.sniffMaxSeconds - c.sniffMinSeconds)) * 1e9);
+        nextSniffNanos = now + (long) ((c.sniffMinSeconds + ThreadLocalRandom.current().nextDouble() * Math.max(0,
+                c.sniffMaxSeconds - c.sniffMinSeconds)) * 1e9);
         sniffs++;
         play(c.sniffSound, at.x, at.y + 1.2, at.z, store);
     }
@@ -80,7 +81,8 @@ final class WolfFootsteps {
     int sniffs;
 
     private static long growlDelay(WerewolfConfig c) {
-        double s = c.growlMinSeconds + ThreadLocalRandom.current().nextDouble() * Math.max(0, c.growlMaxSeconds - c.growlMinSeconds);
+        double s = c.growlMinSeconds + ThreadLocalRandom.current().nextDouble() * Math.max(0,
+                c.growlMaxSeconds - c.growlMinSeconds);
         return (long) (s * 1e9);
     }
 

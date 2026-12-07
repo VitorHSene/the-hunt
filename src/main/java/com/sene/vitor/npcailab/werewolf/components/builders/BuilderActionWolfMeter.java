@@ -38,14 +38,22 @@ public class BuilderActionWolfMeter extends BuilderActionBase {
     @Override
     public Builder<Action> readConfig(@Nonnull JsonElement data) {
         BuilderDescriptorState x = BuilderDescriptorState.Experimental;
-        requireString(data, "Meter", meter, StringNotEmptyValidator.get(), x, "Meter name (Focused, Main, Peripheral...)", null);
-        getDouble(data, "Fill", fill, 1, DoubleSingleValidator.greaterEqual0(), x, "Meter per second at full visibility", null);
-        getDouble(data, "Drain", drain, 0.3, DoubleSingleValidator.greaterEqual0(), x, "Meter lost per second once not fed", null);
-        getDouble(data, "CrouchVisibility", crouch, 1, DoubleRangeValidator.between01(), x, "Visibility multiplier for a crouching target", null);
-        getDouble(data, "DarkVisibility", dark, 1, DoubleRangeValidator.between01(), x, "Visibility in full darkness (1 = light does not matter)", null);
-        getDouble(data, "TorchVisibility", torch, 1, DoubleRangeValidator.between01(), x, "A player holding a lit torch is at least this visible", null);
-        getDouble(data, "NearFill", nearFill, 0, DoubleSingleValidator.greaterEqual0(), x, "Extra fill close up: Fill x (1 + NearFill) at the eye, falling to Fill x 1 at NearRange", null);
-        getDouble(data, "NearRange", nearRange, 0, DoubleSingleValidator.greaterEqual0(), x, "Distance (blocks) where the NearFill boost reaches 0, usually the zone range", null);
+        requireString(data, "Meter", meter, StringNotEmptyValidator.get(), x,
+                "Meter name (Focused, Main, Peripheral...)", null);
+        getDouble(data, "Fill", fill, 1, DoubleSingleValidator.greaterEqual0(), x,
+                "Meter per second at full visibility", null);
+        getDouble(data, "Drain", drain, 0.3, DoubleSingleValidator.greaterEqual0(), x,
+                "Meter lost per second once not fed", null);
+        getDouble(data, "CrouchVisibility", crouch, 1, DoubleRangeValidator.between01(), x,
+                "Visibility multiplier for a crouching target", null);
+        getDouble(data, "DarkVisibility", dark, 1, DoubleRangeValidator.between01(), x,
+                "Visibility in full darkness (1 = light does not matter)", null);
+        getDouble(data, "TorchVisibility", torch, 1, DoubleRangeValidator.between01(), x,
+                "A player holding a lit torch is at least this visible", null);
+        getDouble(data, "NearFill", nearFill, 0, DoubleSingleValidator.greaterEqual0(), x,
+                "Extra fill close up: Fill x (1 + NearFill) at the eye, falling to Fill x 1 at NearRange", null);
+        getDouble(data, "NearRange", nearRange, 0, DoubleSingleValidator.greaterEqual0(), x,
+                "Distance (blocks) where the NearFill boost reaches 0, usually the zone range", null);
         return this;
     }
 

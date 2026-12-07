@@ -25,11 +25,13 @@ final class IntroCinematic {
         for (int i = 0; i < shots.size(); i++) {
             MapLayout.Shot s = shots.get(i);
             float seconds = i == 0 ? CUT : (float) Math.max(0.1, s.seconds);
-            seq.keyframeLookingAt(new Vector3d(s.x, s.y, s.z), new Vector3d(s.lookX, s.lookY, s.lookZ), seconds, EasingType.SineInOut);
+            seq.keyframeLookingAt(new Vector3d(s.x, s.y, s.z), new Vector3d(s.lookX, s.lookY, s.lookZ), seconds,
+                    EasingType.SineInOut);
             total += seconds;
         }
         MapLayout.Shot last = shots.get(shots.size() - 1);
-        seq.keyframeLookingAt(new Vector3d(last.x, last.y, last.z), new Vector3d(last.lookX, last.lookY, last.lookZ), HOLD + AFTER_CUT, EasingType.Linear);
+        seq.keyframeLookingAt(new Vector3d(last.x, last.y, last.z), new Vector3d(last.lookX, last.lookY, last.lookZ),
+                HOLD + AFTER_CUT, EasingType.Linear);
         seq.sendTo(playerRef);
         return total + HOLD + AFTER_CUT;
     }

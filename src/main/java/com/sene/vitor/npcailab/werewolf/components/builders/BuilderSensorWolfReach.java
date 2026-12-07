@@ -35,9 +35,12 @@ public class BuilderSensorWolfReach extends BuilderSensorBase {
     @Override
     public Builder<Sensor> readConfig(@Nonnull JsonElement data) {
         BuilderDescriptorState x = BuilderDescriptorState.Experimental;
-        getDouble(data, "Reach", reach, 2.5, DoubleSingleValidator.greater0(), x, "Kill reach: a walkable cell must be this close to the player", null);
-        getString(data, "TargetSlot", targetSlot, "LockedTarget", null, x, "Whose reach: the entity in this target slot (the match player when the slot is empty)", null);
-        getDouble(data, "Within", within, 0, DoubleSingleValidator.greaterEqual0(), x, "0, or how close the wolf must already be", null);
+        getDouble(data, "Reach", reach, 2.5, DoubleSingleValidator.greater0(), x,
+                "Kill reach: a walkable cell must be this close to the player", null);
+        getString(data, "TargetSlot", targetSlot, "LockedTarget", null, x,
+                "Whose reach: the entity in this target slot (the match player when the slot is empty)", null);
+        getDouble(data, "Within", within, 0, DoubleSingleValidator.greaterEqual0(), x,
+                "0, or how close the wolf must already be", null);
         provideFeature(Feature.LiveEntity);
         return this;
     }

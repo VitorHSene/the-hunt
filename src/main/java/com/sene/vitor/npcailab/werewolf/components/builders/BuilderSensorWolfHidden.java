@@ -37,12 +37,18 @@ public class BuilderSensorWolfHidden extends BuilderSensorBase {
     @Override
     public Builder<Sensor> readConfig(@Nonnull JsonElement data) {
         BuilderDescriptorState x = BuilderDescriptorState.Experimental;
-        getDouble(data, "Range", range, 5, DoubleSingleValidator.greater0(), x, "How close the hiding spot must be", null);
-        getDouble(data, "Angle", angle, 50, DoubleRangeValidator.between(0, 360), x, "Cone in front of the head the spot must be in, degrees", null);
-        getDouble(data, "FillExposed", fillExposed, 0.7, DoubleSingleValidator.greaterEqual0(), x, "Meter per second for an exposed kind", null);
-        getDouble(data, "FillCovered", fillCovered, 0.08, DoubleSingleValidator.greaterEqual0(), x, "Meter per second for the other kinds; also the drain", null);
-        getDouble(data, "MinMeter", minMeter, 1, DoubleRangeValidator.between01(), x, "Meter at which the player is found", null);
-        getStringArray(data, "ExposedKinds", v -> exposedKinds = v, null, exposedKinds, null, x, "Hiding spot kinds that hide badly (wardrobe, bed, table, crawl, chest)", null);
+        getDouble(data, "Range", range, 5, DoubleSingleValidator.greater0(), x, "How close the hiding spot must be",
+                null);
+        getDouble(data, "Angle", angle, 50, DoubleRangeValidator.between(0, 360), x,
+                "Cone in front of the head the spot must be in, degrees", null);
+        getDouble(data, "FillExposed", fillExposed, 0.7, DoubleSingleValidator.greaterEqual0(), x,
+                "Meter per second for an exposed kind", null);
+        getDouble(data, "FillCovered", fillCovered, 0.08, DoubleSingleValidator.greaterEqual0(), x,
+                "Meter per second for the other kinds; also the drain", null);
+        getDouble(data, "MinMeter", minMeter, 1, DoubleRangeValidator.between01(), x,
+                "Meter at which the player is found", null);
+        getStringArray(data, "ExposedKinds", v -> exposedKinds = v, null, exposedKinds, null, x,
+                "Hiding spot kinds that hide badly (wardrobe, bed, table, crawl, chest)", null);
         provideFeature(Feature.LiveEntity);
         return this;
     }

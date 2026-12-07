@@ -35,7 +35,8 @@ public class SensorWolfHidden extends SensorBase {
     }
 
     @Override
-    public boolean matches(@Nonnull Ref<EntityStore> ref, @Nonnull ExecutionSupport support, double dt, @Nonnull Store<EntityStore> store) {
+    public boolean matches(@Nonnull Ref<EntityStore> ref, @Nonnull ExecutionSupport support, double dt,
+            @Nonnull Store<EntityStore> store) {
         target.clear();
         if (!super.matches(ref, support, dt, store)) return false;
         WolfMind mind = WolfMind.of(ref);
@@ -55,7 +56,8 @@ public class SensorWolfHidden extends SensorBase {
             mind.hiddenMeter = Math.max(0, Math.min(1, mind.hiddenMeter + (inFront ? fill : -fillCovered) * dt));
             if (mind.hiddenMeter >= minMeter) {
                 mind.foundHidden = true;
-                mind.note(String.format("saw the player hidden in the %s at %.0f %.0f %.0f", spot.kind, spot.x, spot.y, spot.z));
+                mind.note(String.format("saw the player hidden in the %s at %.0f %.0f %.0f", spot.kind, spot.x,
+                        spot.y, spot.z));
             }
         }
         if (!mind.foundHidden) return false;

@@ -37,12 +37,15 @@ final class SurvivalFx {
         return p == null ? Double.MAX_VALUE : s.distanceTo(p.x, p.y, p.z);
     }
 
-    static void teleport(Store<EntityStore> store, Ref<EntityStore> ref, World w, double x, double y, double z, float yaw, float pitch) {
-        store.putComponent(ref, Teleport.getComponentType(), Teleport.createForPlayer(w, new Vector3d(x, y, z), new Rotation3f(pitch, yaw, 0f)));
+    static void teleport(Store<EntityStore> store, Ref<EntityStore> ref, World w, double x, double y, double z,
+            float yaw, float pitch) {
+        store.putComponent(ref, Teleport.getComponentType(),
+                Teleport.createForPlayer(w, new Vector3d(x, y, z), new Rotation3f(pitch, yaw, 0f)));
     }
 
     static void title(PlayerRef playerRef, Message primary, Message secondary, boolean major) {
-        EventTitleUtil.showEventTitleToPlayer(playerRef, primary, secondary, major ? EventTitleStyle.Major : EventTitleStyle.Default,
+        EventTitleUtil.showEventTitleToPlayer(playerRef, primary, secondary,
+                major ? EventTitleStyle.Major : EventTitleStyle.Default,
                 null, EventTitleUtil.DEFAULT_DURATION, EventTitleUtil.DEFAULT_FADE_DURATION, EventTitleUtil.DEFAULT_FADE_DURATION);
     }
 
@@ -56,7 +59,8 @@ final class SurvivalFx {
     static void particle(Store<EntityStore> store, String system, Vector3d at, Color color, double range) {
         if (system == null || system.isBlank()) return;
         List<Ref<EntityStore>> viewers = new ArrayList<>();
-        store.getResource(EntityModule.get().getPlayerSpatialResourceType()).getSpatialStructure().collect(at, range, viewers);
+        store.getResource(EntityModule.get().getPlayerSpatialResourceType()).getSpatialStructure().collect(at, range,
+                viewers);
         if (!viewers.isEmpty()) ParticleUtil.spawnParticleEffect(system, at, 0f, 0f, 0f, 1f, color, viewers, store);
     }
 

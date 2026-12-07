@@ -47,7 +47,8 @@ final class WolfCommand extends AbstractCommandCollection {
         addSubCommand(new Debug());
         addSubCommand(new Jumpscare());
         addSubCommand(new Noise());
-        addSubCommand(new PlaceCmd("goto", "The director orders the wolf to search at a place (as a front-stage hint)", at -> {
+        addSubCommand(new PlaceCmd("goto",
+                "The director orders the wolf to search at a place (as a front-stage hint)", at -> {
             Director.Hint h = wolf.director().order(at);
             wolf.log("director: order %d, search at %.0f %.0f %.0f", h.id(), at.x, at.y, at.z);
         }));
@@ -87,7 +88,8 @@ final class WolfCommand extends AbstractCommandCollection {
         Ref<EntityStore> ref = wolf.wolf();
         Director d = wolf.director();
         String director = String.format("director: menace %.0f, %s stage, hint %s", d.menace(), d.stage(),
-                d.hint() == null ? "-" : String.format("%d at %.0f %.0f %.0f", d.hint().id(), d.hint().at().x, d.hint().at().y, d.hint().at().z));
+                d.hint() == null ? "-" : String.format("%d at %.0f %.0f %.0f", d.hint().id(), d.hint().at().x,
+                        d.hint().at().y, d.hint().at().z));
         if (ref == null) return "wolf: none; " + director;
         WolfMind m = WolfMind.of(ref);
         Vector3d at = Werewolf.position(store, ref);
@@ -95,7 +97,8 @@ final class WolfCommand extends AbstractCommandCollection {
         for (WolfEyes.Eye e : WolfEyes.of(store, ref)) {
             var c = e.cone() == null ? null : e.cone().cone();
             eyes.append(c == null ? String.format(" %s %.0fb/%.0fdeg", e.tag(), e.range(), e.sectorDegrees())
-                    : String.format(" %s %.1fb/%.0fx%.0f+%.0f narrow %.1f", e.tag(), e.range(), c.horizontal(), c.up(), c.down(), c.narrow()));
+                    : String.format(" %s %.1fb/%.0fx%.0f+%.0f narrow %.1f", e.tag(), e.range(), c.horizontal(),
+                    c.up(), c.down(), c.narrow()));
         }
         return String.format("wolf: %s at %.1f %.1f %.1f, %s; target %s; eyes%s; meters%s; hidden %.2f%s; "
                         + "route %s (%s); searched %d rooms %d spots, next %s; %s; last: %s",
@@ -114,7 +117,8 @@ final class WolfCommand extends AbstractCommandCollection {
         Debug() { super("debug", "Toggle live debug shapes of the wolf's sight cones, sight ray, route, search spot, heard noise, scent and director area"); setPermissionGroups("OP"); }
 
         @Override
-        protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player, World world) {
+        protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player,
+                World world) {
             boolean on = wolf.debugDraw.toggle(player);
             Ref<EntityStore> w = wolf.wolf();
             var debug = w == null ? null : store.getComponent(w, DebugSupport.getComponentType());
@@ -130,10 +134,12 @@ final class WolfCommand extends AbstractCommandCollection {
     }
 
     private final class Jumpscare extends AbstractPlayerCommand {
-        Jumpscare() { super("jumpscare", "Play the catch jumpscare on yourself with the current wolf (no catch)"); setPermissionGroups("OP"); }
+        Jumpscare() { super("jumpscare",
+                "Play the catch jumpscare on yourself with the current wolf (no catch)"); setPermissionGroups("OP"); }
 
         @Override
-        protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player, World world) {
+        protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player,
+                World world) {
             Ref<EntityStore> w = wolf.wolf();
             if (w == null || w.getStore() != store) {
                 ctx.sendMessage(Message.raw("No wolf in your world: /sv wolf spawn first."));
@@ -159,9 +165,12 @@ final class WolfCommand extends AbstractCommandCollection {
     }
 
     private final class Spawn extends CommandBase {
-        private final OptionalArg<String> where = withOptionalArg("place", "den (default), start, hide:3 ... or x/y/z", ArgTypes.STRING);
-        private final OptionalArg<String> role = withOptionalArg("role", "Role to spawn instead of werewolf.properties role (e.g. Werewolf_Zero_Test)", ArgTypes.STRING);
-        private final OptionalArg<Double> yaw = withOptionalArg("yaw", "Facing, degrees (0 looks toward -z)", ArgTypes.DOUBLE);
+        private final OptionalArg<String> where = withOptionalArg("place",
+                "den (default), start, hide:3 ... or x/y/z", ArgTypes.STRING);
+        private final OptionalArg<String> role = withOptionalArg("role",
+                "Role to spawn instead of werewolf.properties role (e.g. Werewolf_Zero_Test)", ArgTypes.STRING);
+        private final OptionalArg<Double> yaw = withOptionalArg("yaw", "Facing, degrees (0 looks toward -z)",
+                ArgTypes.DOUBLE);
 
         Spawn() { super("spawn", "Spawn the werewolf role (default at the den)"); setPermissionGroups("OP"); }
 
@@ -179,11 +188,15 @@ final class WolfCommand extends AbstractCommandCollection {
     }
 
     private final class Prey extends CommandBase {
-        private final RequiredArg<String> where = withRequiredArg("place", "ahead, behind, clear, or a place (den, hide:3, x/y/z)", ArgTypes.STRING);
-        private final OptionalArg<Double> distance = withOptionalArg("distance", "Blocks, for ahead/behind (default 8)", ArgTypes.DOUBLE);
-        private final OptionalArg<Double> angle = withOptionalArg("angle", "Degrees off where the wolf looks, for ahead (+ = to its left)", ArgTypes.DOUBLE);
+        private final RequiredArg<String> where = withRequiredArg("place",
+                "ahead, behind, clear, or a place (den, hide:3, x/y/z)", ArgTypes.STRING);
+        private final OptionalArg<Double> distance = withOptionalArg("distance",
+                "Blocks, for ahead/behind (default 8)", ArgTypes.DOUBLE);
+        private final OptionalArg<Double> angle = withOptionalArg("angle",
+                "Degrees off where the wolf looks, for ahead (+ = to its left)", ArgTypes.DOUBLE);
         private final OptionalArg<Double> up = withOptionalArg("up", "Blocks above the wolf's feet", ArgTypes.DOUBLE);
-        private final OptionalArg<String> role = withOptionalArg("role", "Prey role (default werewolf.properties preyRole; Werewolf_Test_Prey_Runner flees)", ArgTypes.STRING);
+        private final OptionalArg<String> role = withOptionalArg("role",
+                "Prey role (default werewolf.properties preyRole; Werewolf_Test_Prey_Runner flees)", ArgTypes.STRING);
 
         Prey() { super("prey", "Spawn a test prey NPC (Werewolf_Zero_Test sees it as a player)"); setPermissionGroups("OP"); }
 
@@ -212,7 +225,8 @@ final class WolfCommand extends AbstractCommandCollection {
                         return;
                     }
                     double yaw = head.getRotation().yaw() + Math.toRadians(ctx.provided(angle) ? angle.get(ctx) : 0), k = behind ? -d : d;
-                    at = new Vector3d(w.x - Math.sin(yaw) * k, w.y + (ctx.provided(up) ? up.get(ctx) : 0), w.z - Math.cos(yaw) * k);
+                    at = new Vector3d(w.x - Math.sin(yaw) * k, w.y + (ctx.provided(up) ? up.get(ctx) : 0),
+                            w.z - Math.cos(yaw) * k);
                 }
                 wolf.spawnPrey(store, at, ctx.provided(role) ? role.get(ctx) : wolf.config().preyRole);
             });
@@ -220,7 +234,8 @@ final class WolfCommand extends AbstractCommandCollection {
     }
 
     private final class Trace extends CommandBase {
-        private final RequiredArg<String> flags = withRequiredArg("flags", "Comma-separated RoleDebugFlags or presets, or off", ArgTypes.STRING);
+        private final RequiredArg<String> flags = withRequiredArg("flags",
+                "Comma-separated RoleDebugFlags or presets, or off", ArgTypes.STRING);
 
         Trace() { super("trace", "Set the engine debug flags on the wolf (log goes to the server log)"); setPermissionGroups("OP"); }
 
@@ -267,7 +282,8 @@ final class WolfCommand extends AbstractCommandCollection {
     }
 
     private final class PlaceCmd extends CommandBase {
-        private final RequiredArg<String> where = withRequiredArg("place", "den, start, hide:3 ... x/y/z, or wolf (where the wolf stands)", ArgTypes.STRING);
+        private final RequiredArg<String> where = withRequiredArg("place",
+                "den, start, hide:3 ... x/y/z, or wolf (where the wolf stands)", ArgTypes.STRING);
         private final Consumer<Vector3d> action;
 
         PlaceCmd(String name, String description, Consumer<Vector3d> action) {
@@ -309,8 +325,10 @@ final class WolfCommand extends AbstractCommandCollection {
     }
 
     private final class Noise extends CommandBase {
-        private final RequiredArg<String> where = withRequiredArg("place", "den, start, hide:3 ... or x/y/z", ArgTypes.STRING);
-        private final RequiredArg<Double> loudness = withRequiredArg("loudness", "How far it carries, in blocks", ArgTypes.DOUBLE);
+        private final RequiredArg<String> where = withRequiredArg("place", "den, start, hide:3 ... or x/y/z",
+                ArgTypes.STRING);
+        private final RequiredArg<Double> loudness = withRequiredArg("loudness", "How far it carries, in blocks",
+                ArgTypes.DOUBLE);
 
         Noise() { super("noise", "A thrown-rubble noise at a place, as if the player made it"); setPermissionGroups("OP"); }
 

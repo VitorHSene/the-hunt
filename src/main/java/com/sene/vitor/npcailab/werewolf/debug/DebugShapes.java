@@ -24,8 +24,10 @@ final class DebugShapes {
         this.viewers = viewers;
     }
 
-    void add(DebugShape shape, Matrix4dc matrix, Vector3fc color, float opacity, float time, int flags, float[] shapeParams) {
-        DisplayDebug packet = new DisplayDebug(shape, Matrix4dUtil.asFloatData(matrix), color, time, (byte) flags, shapeParams, opacity, null);
+    void add(DebugShape shape, Matrix4dc matrix, Vector3fc color, float opacity, float time, int flags,
+            float[] shapeParams) {
+        DisplayDebug packet = new DisplayDebug(shape, Matrix4dUtil.asFloatData(matrix), color, time, (byte) flags,
+                shapeParams, opacity, null);
         for (PlayerRef p : viewers) p.getPacketHandler().write(packet);
         sent++;
     }
@@ -42,22 +44,31 @@ final class DebugShapes {
     void addLine(Vector3dc a, Vector3dc b, Vector3fc color, float opacity, double thickness, float time, int flags) {
         double dx = b.x() - a.x(), dy = b.y() - a.y(), dz = b.z() - a.z(), length = Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (length < 0.001) return;
-        add(DebugShape.Cylinder, along(a, dx, dy, dz).translate(0, length / 2, 0).scale(thickness, length, thickness), color, opacity, time, flags, null);
+        add(DebugShape.Cylinder, along(a, dx, dy, dz).translate(0, length / 2, 0).scale(thickness, length, thickness),
+                color, opacity, time, flags, null);
     }
 
-    void addArrow(Vector3dc from, double dx, double dy, double dz, Vector3fc color, float opacity, float time, int flags) {
+    void addArrow(Vector3dc from, double dx, double dy, double dz, Vector3fc color, float opacity, float time,
+            int flags) {
         double length = Math.sqrt(dx * dx + dy * dy + dz * dz), shaft = length - 0.3;
         Matrix4d base = along(from, dx, dy, dz);
-        if (shaft > 0) add(DebugShape.Cylinder, new Matrix4d(base).translate(0, shaft / 2, 0).scale(0.1, shaft, 0.1), color, opacity, time, flags, null);
-        add(DebugShape.Cone, new Matrix4d(base).translate(0, shaft + 0.15, 0).scale(0.3), color, opacity, time, flags, null);
+        if (shaft > 0) add(DebugShape.Cylinder, new Matrix4d(base).translate(0, shaft / 2, 0).scale(0.1, shaft, 0.1),
+                color, opacity, time, flags, null);
+        add(DebugShape.Cone, new Matrix4d(base).translate(0, shaft + 0.15, 0).scale(0.3), color, opacity, time, flags,
+                null);
     }
 
-    void addDisc(Matrix4dc matrix, double outerRadius, double innerRadius, Vector3fc color, float opacity, int segments, float time, int flags) {
-        add(DebugShape.Disc, matrix, color, opacity, time, flags, new float[]{(float) outerRadius, segments, (float) innerRadius, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0});
+    void addDisc(Matrix4dc matrix, double outerRadius, double innerRadius, Vector3fc color, float opacity,
+            int segments, float time, int flags) {
+        add(DebugShape.Disc, matrix, color, opacity, time, flags,
+                new float[]{(float) outerRadius, segments, (float) innerRadius, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0});
     }
 
-    void addSector(Matrix4dc matrix, double outerRadius, double angle, double innerRadius, Vector3fc color, float opacity, int segments, float time, int flags) {
-        add(DebugShape.Sector, matrix, color, opacity, time, flags, new float[]{(float) outerRadius, (float) angle, (float) innerRadius, segments, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0});
+    void addSector(Matrix4dc matrix, double outerRadius, double angle, double innerRadius, Vector3fc color,
+            float opacity, int segments, float time, int flags) {
+        add(DebugShape.Sector, matrix, color, opacity, time, flags,
+                new float[]{(float) outerRadius, (float) angle, (float) innerRadius, segments, 0, 0, 0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0});
     }
 
     static Matrix4d along(Vector3dc from, double dx, double dy, double dz) {

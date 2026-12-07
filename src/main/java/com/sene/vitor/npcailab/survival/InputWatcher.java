@@ -29,7 +29,8 @@ final class InputWatcher implements PlayerPacketFilter {
                 if (chain.interactionType == InteractionType.Use) mode.interact(uuid, "F");
             }
         } else if (packet instanceof ClientMovement move && move.movementStates != null
-                && (move.movementStates.jumping || move.movementStates.crouching) && mode.hideSpot(player.getUuid()) != null) {
+                && (move.movementStates.jumping
+                        || move.movementStates.crouching) && mode.hideSpot(player.getUuid()) != null) {
             mode.leaveHiding(player.getUuid(), move.movementStates.jumping ? "jump" : "crouch");
         } else if (packet instanceof ClientReady ready && ready.readyForGameplay) {
             mode.onWorld(() -> mode.onPlayerReady(player));

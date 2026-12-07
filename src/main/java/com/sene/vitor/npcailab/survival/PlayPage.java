@@ -49,7 +49,8 @@ final class PlayPage extends InteractiveCustomUIPage<PlayPage.Data> {
                 + " keys and open the old door. Hide, keep quiet, and mind your torch.");
         ui.set("#SvInfo.Text", info);
         ui.set("#SvCredit.Text", credit(mode.config().mapName));
-        events.addEventBinding(CustomUIEventBindingType.Activating, "#SvPlayBtn", new EventData().put("Action", "PLAY"), false);
+        events.addEventBinding(CustomUIEventBindingType.Activating, "#SvPlayBtn",
+                new EventData().put("Action", "PLAY"), false);
     }
 
     @Override

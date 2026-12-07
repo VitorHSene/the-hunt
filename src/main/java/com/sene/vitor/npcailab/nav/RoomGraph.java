@@ -48,7 +48,8 @@ public final class RoomGraph {
             int x = grid.x(cell);
             int y = grid.y(cell);
             int z = grid.z(cell);
-            doorway[cell] = grid.crouchOnly(cell) || grid.hasDoor(x, y, z) || grid.hasBreakable(x, y, z) || gap(grid, cell);
+            doorway[cell] = grid.crouchOnly(cell) || grid.hasDoor(x, y, z) || grid.hasBreakable(x, y, z) || gap(grid,
+                    cell);
         }
         return doorway;
     }
@@ -70,7 +71,8 @@ public final class RoomGraph {
         double centerY = cy / size;
         double centerZ = cz / size;
         int middle = cells.stream()
-                .min(Comparator.comparingDouble(m -> distanceSq(grid.x(m), grid.y(m), grid.z(m), centerX, centerY, centerZ)))
+                .min(Comparator.comparingDouble(m -> distanceSq(grid.x(m), grid.y(m), grid.z(m), centerX, centerY,
+                centerZ)))
                 .orElse(seed);
         boolean isDoorway = doorway[seed] || size < MIN_ROOM_CELLS;
         regions.add(new Region(id, isDoorway, seedBand, centerX, centerY, centerZ, size, middle));

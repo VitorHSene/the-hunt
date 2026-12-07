@@ -107,7 +107,8 @@ public final class Hearing {
         NoiseMemory.remember(listener, heard, config.forgetSeconds, config.louderHoldsSeconds);
     }
 
-    private void tellPack(Store<EntityStore> store, Ref<EntityStore> listener, NPCComponent npc, Vector3d at, Noise noise,
+    private void tellPack(Store<EntityStore> store, Ref<EntityStore> listener, NPCComponent npc, Vector3d at,
+            Noise noise,
                           double volume, Set<Ref<EntityStore>> told) {
         if (config.packShareRange <= 0) return;
         double shared = volume * config.packShareFactor;

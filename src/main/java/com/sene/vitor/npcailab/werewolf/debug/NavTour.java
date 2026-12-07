@@ -82,7 +82,8 @@ final class NavTour {
             if (w != null) w.execute(this::tick);
         }, TICK_MS, TICK_MS, TimeUnit.MILLISECONDS);
         next(store);
-        return String.format("tour: %d rooms, starting at %d (unstuckSkipCells=%d)", goals.size(), index, wolf.config().unstuckSkipCells);
+        return String.format("tour: %d rooms, starting at %d (unstuckSkipCells=%d)", goals.size(), index,
+                wolf.config().unstuckSkipCells);
     }
 
     void stop() {
@@ -97,7 +98,8 @@ final class NavTour {
     private void next(Store<EntityStore> store) {
         if (index >= goals.size()) {
             stop();
-            wolf.log("tour: done, %d goals, %d arrived, %d stuck or failed%s", goals.size(), arrived, stuck.size(), stuck.isEmpty() ? "" : ":");
+            wolf.log("tour: done, %d goals, %d arrived, %d stuck or failed%s", goals.size(), arrived, stuck.size(),
+                    stuck.isEmpty() ? "" : ":");
             stuck.forEach(s -> wolf.log("tour:   %s", s));
             return;
         }
@@ -168,7 +170,8 @@ final class NavTour {
         else if (now - goalStart > GOAL_MS) fail = "timed out (state " + state + ")";
         else return;
         if (fail != null) {
-            String line = String.format("%s: %s; wolf at %.1f %.1f %.1f; %s", label, fail, at.x, at.y, at.z, where(w, grid, at));
+            String line = String.format("%s: %s; wolf at %.1f %.1f %.1f; %s", label, fail, at.x, at.y, at.z,
+                    where(w, grid, at));
             stuck.add(line);
             wolf.log("tour: STUCK %s", line);
             moveTo(store, ref, g);
@@ -192,7 +195,8 @@ final class NavTour {
 
     private static String cell(World w, WalkGrid g, int c) {
         int x = g.x(c), y = g.y(c), z = g.z(c);
-        return String.format("%d %d %d [%s / %s / %s / %s]", x, y, z, name(w, x, y - 1, z), name(w, x, y, z), name(w, x, y + 1, z), name(w, x, y + 2, z));
+        return String.format("%d %d %d [%s / %s / %s / %s]", x, y, z, name(w, x, y - 1, z), name(w, x, y, z),
+                name(w, x, y + 1, z), name(w, x, y + 2, z));
     }
 
     private static String name(World w, int x, int y, int z) {

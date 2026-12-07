@@ -42,7 +42,8 @@ public class EntityFilterViewCone extends EntityFilterBase {
     public boolean usesHeadPitch() { return useHeadPitch; }
 
     @Override
-    public boolean matchesEntity(@Nonnull Ref<EntityStore> ref, @Nonnull Ref<EntityStore> target, @Nonnull ExecutionSupport support, @Nonnull Store<EntityStore> store) {
+    public boolean matchesEntity(@Nonnull Ref<EntityStore> ref, @Nonnull Ref<EntityStore> target,
+            @Nonnull ExecutionSupport support, @Nonnull Store<EntityStore> store) {
         TransformComponent self = store.getComponent(ref, TransformComponent.getComponentType());
         HeadRotation head = store.getComponent(ref, HeadRotation.getComponentType());
         TransformComponent other = store.getComponent(target, TransformComponent.getComponentType());
@@ -55,7 +56,8 @@ public class EntityFilterViewCone extends EntityFilterBase {
         boolean inside = cone.contains(headAt);
         ViewCone.Angles chestAt = headAt;
         if (!inside) inside = cone.contains(chestAt = ViewCone.angles(dx, dy + targetEye * CHEST, dz, yaw, pitch));
-        if ((target.getIndex() != lastTarget || inside != lastInside) && support.getDebugSupport().isDebugFlagSet(RoleDebugFlags.VisSensorRanges)) {
+        if ((target.getIndex() != lastTarget || inside != lastInside)
+                && support.getDebugSupport().isDebugFlagSet(RoleDebugFlags.VisSensorRanges)) {
             ViewCone.Angles a = inside ? (cone.contains(headAt) ? headAt : chestAt) : headAt;
             double s = cone.scale(a.distance());
             LOGGER.at(Level.INFO).log("[NpcAiLab] viewcone %s: %s %s, az %.0f el %.0f at %.1f b (ellipse %.0f wide, %.0f up, %.0f down), head yaw %.0f pitch %.0f",

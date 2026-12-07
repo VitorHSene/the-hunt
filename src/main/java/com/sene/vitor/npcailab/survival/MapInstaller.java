@@ -121,7 +121,8 @@ final class MapInstaller {
                 } catch (IOException e) {
                     mode.warn("pasted but could not write %s: %s", marker, e);
                 }
-                mode.log("map %s pasted into world %s: %d blocks in %.1fs", c.mapName, c.worldName, n, (System.nanoTime() - t0) / 1e9);
+                mode.log("map %s pasted into world %s: %d blocks in %.1fs", c.mapName, c.worldName, n,
+                        (System.nanoTime() - t0) / 1e9);
             });
         }).whenComplete((v, e) -> {
             if (e != null) {
@@ -169,7 +170,8 @@ final class MapInstaller {
     int[] box() throws IOException {
         if (box != null) return box;
         BlockSelection sel = PrefabStore.get().getPrefab(prefabFile());
-        int[] b = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
+        int[] b = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE,
+                Integer.MIN_VALUE};
         int[] d = offset(sel);
         sel.forEachBlock((x, y, z, blk) -> {
             b[0] = Math.min(b[0], x + d[0]); b[1] = Math.min(b[1], y + d[1]); b[2] = Math.min(b[2], z + d[2]);
@@ -180,7 +182,8 @@ final class MapInstaller {
 
     private int[] offset(BlockSelection sel) {
         SurvivalConfig c = mode.config();
-        return new int[]{sel.getX() + c.mapOriginX - sel.getAnchorX(), sel.getY() + c.mapOriginY - sel.getAnchorY(), sel.getZ() + c.mapOriginZ - sel.getAnchorZ()};
+        return new int[]{sel.getX() + c.mapOriginX - sel.getAnchorX(), sel.getY() + c.mapOriginY - sel.getAnchorY(),
+                sel.getZ() + c.mapOriginZ - sel.getAnchorZ()};
     }
 
     private CompletableFuture<Integer> paste(World world) {
@@ -198,18 +201,24 @@ final class MapInstaller {
         Map<Long, BlockSelection> pieces = new LinkedHashMap<>();
         sel.forEachBlock((x, y, z, b) -> piece(pieces, ChunkUtil.indexChunkFromBlock(x + d[0], z + d[2]), sel)
                 .addBlockAtLocalPos(x, y, z, b.blockId(), b.rotation(), b.filler(), b.supportValue(), b.holder()));
-        sel.forEachFluid((x, y, z, fluid, level) -> piece(pieces, ChunkUtil.indexChunkFromBlock(x + d[0], z + d[2]), sel).addFluidAtLocalPos(x, y, z, fluid, level));
-        mode.log("pasting %s (%d blocks) into %s, box %d,%d,%d .. %d,%d,%d", c.mapName, sel.getBlockCount(), world.getName(),
+        sel.forEachFluid((x, y, z, fluid, level) -> piece(pieces, ChunkUtil.indexChunkFromBlock(x + d[0], z + d[2]),
+                sel).addFluidAtLocalPos(x, y, z, fluid, level));
+        mode.log("pasting %s (%d blocks) into %s, box %d,%d,%d .. %d,%d,%d", c.mapName, sel.getBlockCount(),
+                world.getName(),
                 box[0], box[1], box[2], box[3], box[4], box[5]);
         CompletableFuture<Integer> chain = CompletableFuture.completedFuture(0);
         for (int cx = box[0] >> ChunkUtil.BITS; cx <= box[3] >> ChunkUtil.BITS; cx++) {
             for (int cz = box[2] >> ChunkUtil.BITS; cz <= box[5] >> ChunkUtil.BITS; cz++) {
                 long column = ChunkUtil.indexChunk(cx, cz);
-                int x0 = Math.max(box[0], cx << ChunkUtil.BITS), x1 = Math.min(box[3], ((cx + 1) << ChunkUtil.BITS) - 1);
-                int z0 = Math.max(box[2], cz << ChunkUtil.BITS), z1 = Math.min(box[5], ((cz + 1) << ChunkUtil.BITS) - 1);
+                int x0 = Math.max(box[0], cx << ChunkUtil.BITS), x1 = Math.min(box[3],
+                        ((cx + 1) << ChunkUtil.BITS) - 1);
+                int z0 = Math.max(box[2], cz << ChunkUtil.BITS), z1 = Math.min(box[5],
+                        ((cz + 1) << ChunkUtil.BITS) - 1);
                 int cxf = cx, czf = cz;
-                chain = chain.thenComposeAsync(n -> world.getChunkStore().getChunkReferenceAsync(column, GetChunkFlags.SET_TICKING)
-                                .thenComposeAsync(r -> BoxReader.loadSections(world, cxf, czf, box[1], box[4]), world).thenApply(v -> n), world)
+                chain = chain.thenComposeAsync(n -> world.getChunkStore().getChunkReferenceAsync(column,
+                        GetChunkFlags.SET_TICKING)
+                                .thenComposeAsync(r -> BoxReader.loadSections(world, cxf, czf, box[1], box[4]),
+                                world).thenApply(v -> n), world)
                         .thenApplyAsync(n -> {
                             BlockSelection empty = new BlockSelection();
                             for (int y = box[1]; y <= box[4]; y++) for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) empty.addEmptyAtWorldPos(x, y, z);
@@ -250,7 +259,8 @@ final class MapInstaller {
         Map<Long, String> placed = new HashMap<>();
         for (MapLayout.Spot s : mode.layout().spots) {
             if (s.block.isEmpty()) continue;
-            for (int x = 0; x < Math.max(1, s.sx); x++) for (int y = 0; y < Math.max(1, s.sy); y++) for (int z = 0; z < Math.max(1, s.sz); z++)
+            for (int x = 0; x < Math.max(1, s.sx); x++) for (int y = 0; y < Math.max(1,
+                    s.sy); y++) for (int z = 0; z < Math.max(1, s.sz); z++)
                 placed.put(cellKey(s.bx() + x, s.by() + y, s.bz() + z), s.block);
         }
         int barrier = BlockType.getAssetMap().getIndex("Barrier");
@@ -274,7 +284,8 @@ final class MapInstaller {
             if (type == null || id == barrier) return;
             if (filler != 0) {
                 if (!furniture.contains(type.getId())) return;
-                BlockSelection.BlockHolder under = sel.getBlockHolderAtWorldPos(x - d[0] + sel.getX(), y - d[1] + sel.getY(), z - d[2] + sel.getZ());
+                BlockSelection.BlockHolder under = sel.getBlockHolderAtWorldPos(x - d[0] + sel.getX(),
+                        y - d[1] + sel.getY(), z - d[2] + sel.getZ());
                 counts[2]++;
                 if (under != null && under.blockId() > 0 && under.blockId() != barrier && under.filler() == 0)
                     write.block(x, y, z, under.blockId(), under.rotation(), 0);
@@ -319,19 +330,23 @@ final class MapInstaller {
             checked++;
             if (!id.isBlank() && SoundEvent.getAssetMap().getIndex(id) < 0) missing.add("sound " + id);
         }
-        for (String id : List.of(c.keyParticle, c.throwBreakParticle, c.overlayParticle, c.guideParticle, c.hintParticle)) {
+        for (String id : List.of(c.keyParticle, c.throwBreakParticle, c.overlayParticle, c.guideParticle,
+                c.hintParticle)) {
             checked++;
             if (!id.isBlank() && ParticleSystem.getAssetMap().getAsset(id) == null) missing.add("particle " + id);
         }
-        for (String id : List.of(c.hunterRole, c.batsRole)) { checked++; if (!NPCPlugin.get().hasRoleName(id)) missing.add("NPC role " + id); }
+        for (String id : List.of(c.hunterRole,
+                c.batsRole)) { checked++; if (!NPCPlugin.get().hasRoleName(id)) missing.add("NPC role " + id); }
         MapLayout l = mode.layout();
-        for (MapLayout.Type t : List.of(MapLayout.Type.start, MapLayout.Type.lobby, MapLayout.Type.door, MapLayout.Type.den)) {
+        for (MapLayout.Type t : List.of(MapLayout.Type.start, MapLayout.Type.lobby, MapLayout.Type.door,
+                MapLayout.Type.den)) {
             checked++;
             if (l.first(t) == null) missing.add("layout spot " + t);
         }
         checked++;
         if (l.spots(MapLayout.Type.key).size() < c.keysNeeded) missing.add("layout key spots (have " + l.spots(MapLayout.Type.key).size() + ", need " + c.keysNeeded + ")");
         for (String m : missing) mode.warn("validation: missing %s", m);
-        mode.log("validation: %d checks, %d missing%s", checked, missing.size(), missing.isEmpty() ? " - all good" : "");
+        mode.log("validation: %d checks, %d missing%s", checked, missing.size(),
+                missing.isEmpty() ? " - all good" : "");
     }
 }

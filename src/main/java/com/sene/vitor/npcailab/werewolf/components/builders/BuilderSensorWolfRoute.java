@@ -42,13 +42,20 @@ public class BuilderSensorWolfRoute extends BuilderSensorBase {
     @Override
     public Builder<Sensor> readConfig(@Nonnull JsonElement data) {
         BuilderDescriptorState x = BuilderDescriptorState.Experimental;
-        requireString(data, "Slot", slot, StringNotEmptyValidator.get(), x, "Position slot holding the goal (set it with StorePosition)", null);
-        getInt(data, "Lookahead", lookahead, 6, IntSingleValidator.greater0(), x, "How many route cells ahead the waypoint may be", null);
-        getDouble(data, "ArriveDistance", arrive, 1.5, DoubleSingleValidator.greater0(), x, "Horizontal distance to the goal that counts as arrived", null);
-        getDouble(data, "WaypointRadius", waypointRadius, 0.9, DoubleSingleValidator.greater0(), x, "Distance at which a route cell counts as passed", null);
-        getDouble(data, "ReplanDistance", replan, 2, DoubleSingleValidator.greater0(), x, "Plan again when the goal moves more than this", null);
-        getDouble(data, "StuckSeconds", stuck, 6, DoubleSingleValidator.greater0(), x, "No progress along the route for this long: give the goal up (stop matching)", null);
-        getBoolean(data, "AutoCrouch", autoCrouch, true, x, "Crouch through cells too low to stand in, stand up after", null);
+        requireString(data, "Slot", slot, StringNotEmptyValidator.get(), x,
+                "Position slot holding the goal (set it with StorePosition)", null);
+        getInt(data, "Lookahead", lookahead, 6, IntSingleValidator.greater0(), x,
+                "How many route cells ahead the waypoint may be", null);
+        getDouble(data, "ArriveDistance", arrive, 1.5, DoubleSingleValidator.greater0(), x,
+                "Horizontal distance to the goal that counts as arrived", null);
+        getDouble(data, "WaypointRadius", waypointRadius, 0.9, DoubleSingleValidator.greater0(), x,
+                "Distance at which a route cell counts as passed", null);
+        getDouble(data, "ReplanDistance", replan, 2, DoubleSingleValidator.greater0(), x,
+                "Plan again when the goal moves more than this", null);
+        getDouble(data, "StuckSeconds", stuck, 6, DoubleSingleValidator.greater0(), x,
+                "No progress along the route for this long: give the goal up (stop matching)", null);
+        getBoolean(data, "AutoCrouch", autoCrouch, true, x,
+                "Crouch through cells too low to stand in, stand up after", null);
         getBoolean(data, "OpenDoors", openDoors, true, x, "Open closed doors on the route a few cells ahead", null);
         provideFeature(Feature.Position);
         return this;

@@ -29,7 +29,8 @@ public class BuilderActionWolfKill extends BuilderActionBase {
     @Nonnull
     @Override
     public Builder<Action> readConfig(@Nonnull JsonElement data) {
-        requireString(data, "Zone", zone, StringNotEmptyValidator.get(), BuilderDescriptorState.Experimental, "The zone that saw the target (for the log)", null);
+        requireString(data, "Zone", zone, StringNotEmptyValidator.get(), BuilderDescriptorState.Experimental,
+                "The zone that saw the target (for the log)", null);
         return this;
     }
 

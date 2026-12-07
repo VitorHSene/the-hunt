@@ -31,7 +31,8 @@ public class BuilderActionWolfMarkSearched extends BuilderActionBase {
     @Nonnull
     @Override
     public Builder<Action> readConfig(@Nonnull JsonElement data) {
-        getDouble(data, "FindChance", findChance, 0.85, DoubleRangeValidator.between01(), BuilderDescriptorState.Experimental,
+        getDouble(data, "FindChance", findChance, 0.85, DoubleRangeValidator.between01(),
+                BuilderDescriptorState.Experimental,
                 "Chance to find a player hiding in the opened spot", null);
         return this;
     }

@@ -51,8 +51,10 @@ public class BuilderSensorScentTrail extends BuilderSensorBase {
     public Builder<Sensor> readConfig(@Nonnull JsonElement data) {
         BuilderDescriptorState s = BuilderDescriptorState.Experimental;
         getDouble(data, "Range", range, 20, DoubleSingleValidator.greater0(), s, "Smelling range", null);
-        getDouble(data, "ArriveDistance", arriveDistance, 1.5, DoubleSingleValidator.greater0(), s, "A point counts as reached this close", null);
-        getDouble(data, "LifetimeSeconds", lifetimeSeconds, 90, DoubleSingleValidator.greater0(), s, "Points older than this have faded", null);
+        getDouble(data, "ArriveDistance", arriveDistance, 1.5, DoubleSingleValidator.greater0(), s,
+                "A point counts as reached this close", null);
+        getDouble(data, "LifetimeSeconds", lifetimeSeconds, 90, DoubleSingleValidator.greater0(), s,
+                "Points older than this have faded", null);
         provideFeature(Feature.Position);
         return this;
     }

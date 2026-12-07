@@ -53,12 +53,17 @@ public class BuilderSensorRestSpot extends BuilderSensorBase {
     @Override
     public Builder<Sensor> readConfig(@Nonnull JsonElement data) {
         BuilderDescriptorState s = BuilderDescriptorState.Experimental;
-        getDouble(data, "SearchRadius", searchRadius, 10, DoubleSingleValidator.greater0(), s, "How far to look for a place", null);
+        getDouble(data, "SearchRadius", searchRadius, 10, DoubleSingleValidator.greater0(), s,
+                "How far to look for a place", null);
         getDouble(data, "Samples", samples, 24, DoubleSingleValidator.greater0(), s, "Spots tried", null);
-        getDouble(data, "CoverHeight", coverHeight, 6, DoubleSingleValidator.greater0(), s, "Blocks above the head checked for cover", null);
-        getDouble(data, "PackWeight", packWeight, 0.5, DoubleSingleValidator.greaterEqual0(), s, "How much lying near packmates counts against cover (1)", null);
-        getDouble(data, "PackRange", packRange, 16, DoubleSingleValidator.greater0(), s, "Packmates (same role) considered within this range", null);
-        getDouble(data, "ArriveDistance", arriveDistance, 1.2, DoubleSingleValidator.greater0(), s, "The place counts as reached this close", null);
+        getDouble(data, "CoverHeight", coverHeight, 6, DoubleSingleValidator.greater0(), s,
+                "Blocks above the head checked for cover", null);
+        getDouble(data, "PackWeight", packWeight, 0.5, DoubleSingleValidator.greaterEqual0(), s,
+                "How much lying near packmates counts against cover (1)", null);
+        getDouble(data, "PackRange", packRange, 16, DoubleSingleValidator.greater0(), s,
+                "Packmates (same role) considered within this range", null);
+        getDouble(data, "ArriveDistance", arriveDistance, 1.2, DoubleSingleValidator.greater0(), s,
+                "The place counts as reached this close", null);
         provideFeature(Feature.Position);
         return this;
     }

@@ -75,7 +75,8 @@ public final class WolfProbe {
             ProbeMoveData pm = new ProbeMoveData();
             pm.setRelaxedConstraints(EnumSet.copyOf(mc.getRelaxedConstraints()));
             pm.setSaveSegments(true);
-            Vector3d start = new Vector3d(x + from[0], y, z + from[1]), end = new Vector3d(start.x + d[0], y, start.z + d[1]);
+            Vector3d start = new Vector3d(x + from[0], y, z + from[1]), end = new Vector3d(start.x + d[0], y,
+                    start.z + d[1]);
             pm.setPosition(start).setDirection(new Vector3d(d[0], 0, d[1]));
             double dist = mc.probeMove(ref, pm, store);
             ProbeMoveData.Segment last = pm.segments[pm.segmentCount - 1];
@@ -91,7 +92,9 @@ public final class WolfProbe {
         long packed = WorldUtil.getPackedMaterialAndFluidAtPosition(w.getChunkStore(), feet.x, y, feet.z);
         BlockMaterial material = BlockMaterial.VALUES[MathUtil.unpackLeft(packed)];
         boolean ok = npc != null && npc.getRole().couldBreathe(material, MathUtil.unpackRight(packed));
-        return String.format("y %.2f %s %s -> %s", y, name(w, (int) Math.floor(feet.x), (int) Math.floor(y), (int) Math.floor(feet.z)), material, ok ? "valid" : "INVALID");
+        return String.format("y %.2f %s %s -> %s", y,
+                name(w, (int) Math.floor(feet.x), (int) Math.floor(y),
+                (int) Math.floor(feet.z)), material, ok ? "valid" : "INVALID");
     }
 
     public void stop() {
@@ -136,12 +139,14 @@ public final class WolfProbe {
     }
 
     private static String fmt(Box b) {
-        return b == null ? "-" : String.format("(%.2f %.2f %.2f)..(%.2f %.2f %.2f)", b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z);
+        return b == null ? "-" : String.format("(%.2f %.2f %.2f)..(%.2f %.2f %.2f)", b.min.x, b.min.y, b.min.z,
+                b.max.x, b.max.y, b.max.z);
     }
 
     private static BlockSection section(World w, int x, int y, int z) {
         Ref<ChunkStore> s = w.getChunkStore().getChunkSectionReferenceAtBlock(x, y, z);
-        return s == null || !s.isValid() ? null : w.getChunkStore().getStore().getComponent(s, BlockSection.getComponentType());
+        return s == null || !s.isValid() ? null : w.getChunkStore().getStore().getComponent(s,
+                BlockSection.getComponentType());
     }
 
     private static String name(World w, int x, int y, int z) {
@@ -158,7 +163,8 @@ public final class WolfProbe {
         int filler = s.getFiller(x, y, z);
         BlockBoundingBoxes hb = BlockBoundingBoxes.getAssetMap().getAsset(t.getHitboxTypeIndex());
         Box b = hb == null ? null : hb.get(s.getRotationIndex(x, y, z)).getBoundingBox();
-        return String.format("%s%s %s hitbox %s y %.2f..%.2f", t.getId(), filler != 0 ? "(filler)" : "", t.getMaterial(), t.getHitboxType(),
+        return String.format("%s%s %s hitbox %s y %.2f..%.2f", t.getId(), filler != 0 ? "(filler)" : "",
+                t.getMaterial(), t.getHitboxType(),
                 b == null ? 0 : y + b.min.y, b == null ? 0 : y + b.max.y);
     }
 }

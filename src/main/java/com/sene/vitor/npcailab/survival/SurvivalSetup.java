@@ -31,7 +31,8 @@ public final class SurvivalSetup {
         for (AbstractCommand c : extraCommands) command.addSubCommand(c);
         plugin.getCommandRegistry().registerCommand(command);
         plugin.getEventRegistry().registerGlobal(AllWorldsLoadedEvent.class, e -> installer.install());
-        plugin.getEventRegistry().registerGlobal(PlayerDisconnectEvent.class, e -> mode.onPlayerLeft(e.getPlayerRef().getUuid()));
+        plugin.getEventRegistry().registerGlobal(PlayerDisconnectEvent.class,
+                e -> mode.onPlayerLeft(e.getPlayerRef().getUuid()));
         return mode;
     }
 }

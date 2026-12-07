@@ -25,7 +25,8 @@ public class SensorWolfMeter extends SensorBase {
     }
 
     @Override
-    public boolean matches(@Nonnull Ref<EntityStore> ref, @Nonnull ExecutionSupport support, double dt, @Nonnull Store<EntityStore> store) {
+    public boolean matches(@Nonnull Ref<EntityStore> ref, @Nonnull ExecutionSupport support, double dt,
+            @Nonnull Store<EntityStore> store) {
         if (!super.matches(ref, support, dt, store)) return false;
         double v = WolfMind.of(ref).meter(meter);
         return v >= min && v < max;

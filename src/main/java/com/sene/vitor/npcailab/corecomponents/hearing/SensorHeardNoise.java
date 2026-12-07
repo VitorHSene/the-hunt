@@ -47,7 +47,8 @@ public class SensorHeardNoise extends SensorBase {
         }
         Vector3d at = heard.estimatedPosition();
         positionProvider.setTarget(at);
-        if (lookSlot >= 0) executionSupport.getMarkedEntitySupport().getStoredPosition(lookSlot).set(at.x, at.y + lookHeight, at.z);
+        if (lookSlot >= 0) executionSupport.getMarkedEntitySupport().getStoredPosition(lookSlot).set(at.x,
+                at.y + lookHeight, at.z);
         return true;
     }
 

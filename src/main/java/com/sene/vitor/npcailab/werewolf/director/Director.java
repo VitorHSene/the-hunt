@@ -115,7 +115,8 @@ public final class Director {
     private String tickHint(double dt, WerewolfConfig c, Vector3d player, Vector3d wolf, WalkGrid grid) {
         sinceHint += dt;
         if (player == null || sinceHint < c.hintEverySeconds) return null;
-        if (hint != null && hint.radius() > 0 && sinceHint < c.hintMaxSeconds && !hintDone(c, player, wolf)) return null;
+        if (hint != null && hint.radius() > 0 && sinceHint < c.hintMaxSeconds
+                && !hintDone(c, player, wolf)) return null;
 
         sinceHint = 0;
         double tension = menace / MAX_MENACE;

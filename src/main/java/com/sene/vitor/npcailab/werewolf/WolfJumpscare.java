@@ -40,9 +40,12 @@ final class WolfJumpscare {
         return player != null && ACTIVE.contains(player);
     }
 
-    static boolean play(Werewolf w, Store<EntityStore> store, Ref<EntityStore> wolf, Ref<EntityStore> player, Runnable then) {
-        PlayerRef pr = player == null || !player.isValid() ? null : store.getComponent(player, PlayerRef.getComponentType());
-        Vector3d wolfAt = wolf == null || !wolf.isValid() ? null : Werewolf.position(store, wolf), playerAt = pr == null ? null : Werewolf.position(store, player);
+    static boolean play(Werewolf w, Store<EntityStore> store, Ref<EntityStore> wolf, Ref<EntityStore> player,
+            Runnable then) {
+        PlayerRef pr = player == null || !player.isValid() ? null : store.getComponent(player,
+                PlayerRef.getComponentType());
+        Vector3d wolfAt = wolf == null || !wolf.isValid() ? null : Werewolf.position(store,
+                wolf), playerAt = pr == null ? null : Werewolf.position(store, player);
         if (pr == null || wolfAt == null || playerAt == null) {
             then.run();
             return false;
@@ -70,10 +73,12 @@ final class WolfJumpscare {
         s.displayCursor = false;
         pr.getPacketHandler().writeNoCache(new SetServerCamera(ClientCameraView.Custom, true, s));
 
-        if (!c.jumpscareAnimation.isBlank()) AnimationUtils.playAnimation(wolf, AnimationSlot.Action, c.jumpscareAnimation, true, store);
+        if (!c.jumpscareAnimation.isBlank()) AnimationUtils.playAnimation(wolf, AnimationSlot.Action,
+                c.jumpscareAnimation, true, store);
         for (String id : c.jumpscareSound.split(",")) {
             int index = id.isBlank() ? -1 : SoundEvent.getAssetMap().getIndex(id.trim());
-            if (index >= 0) SoundUtil.playSoundEvent2dToPlayer(pr, index, SoundCategory.SFX, (float) c.jumpscareVolume, 1f);
+            if (index >= 0) SoundUtil.playSoundEvent2dToPlayer(pr, index, SoundCategory.SFX,
+                    (float) c.jumpscareVolume, 1f);
             else if (!id.isBlank()) w.warn("jumpscare: no sound event %s", id.trim());
         }
         CameraEffect shake = c.jumpscareShake.isBlank() ? null : CameraEffect.getAssetMap().getAsset(c.jumpscareShake);
@@ -84,7 +89,8 @@ final class WolfJumpscare {
 
         World world = store.getExternalData().getWorld();
         long fadeAt = (long) (Math.max(0, c.jumpscareSeconds - c.jumpscareFadeSeconds) * 1000);
-        HytaleServer.get().getTaskScheduler().schedule(() -> world.execute(() -> Survival.fadeOut(uuid, c.jumpscareFadeSeconds)), fadeAt, TimeUnit.MILLISECONDS);
+        HytaleServer.get().getTaskScheduler().schedule(() -> world.execute(() -> Survival.fadeOut(uuid,
+                c.jumpscareFadeSeconds)), fadeAt, TimeUnit.MILLISECONDS);
         HytaleServer.get().getTaskScheduler().schedule(() -> world.execute(() -> {
             ACTIVE.remove(uuid);
             Ref<EntityStore> ref = pr.getReference();

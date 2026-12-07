@@ -35,7 +35,8 @@ public class SensorWolfSuspicion extends SensorBase {
     }
 
     @Override
-    public boolean matches(@Nonnull Ref<EntityStore> ref, @Nonnull ExecutionSupport support, double dt, @Nonnull Store<EntityStore> store) {
+    public boolean matches(@Nonnull Ref<EntityStore> ref, @Nonnull ExecutionSupport support, double dt,
+            @Nonnull Store<EntityStore> store) {
         target.clear();
         Werewolf wolf = Werewolf.get();
         Vector3d pos = WolfSenses.position(store, ref);
@@ -47,7 +48,8 @@ public class SensorWolfSuspicion extends SensorBase {
         if (lookBack) {
             p = mind.suspicion.lookBack(pos, now, s);
             if (p == null) return false;
-            wolf.log("leaving %s, suspicion %.2f (%s): look back %d/%d", wolf.placeName(p.at), p.level(now, s.halfLife()), p.why,
+            wolf.log("leaving %s, suspicion %.2f (%s): look back %d/%d", wolf.placeName(p.at),
+                    p.level(now, s.halfLife()), p.why,
                     p.looks(), mind.suspicion.allowedLooks(p, now, s));
         } else {
             p = mind.suspicion.strongest(pos, range, min, now, s);
@@ -58,7 +60,8 @@ public class SensorWolfSuspicion extends SensorBase {
             }
         }
         if (providePosition) target.setTarget(p.at);
-        if (lookSlot >= 0) support.getMarkedEntitySupport().getStoredPosition(lookSlot).set(p.at.x, p.at.y + lookHeight, p.at.z);
+        if (lookSlot >= 0) support.getMarkedEntitySupport().getStoredPosition(lookSlot).set(p.at.x,
+                p.at.y + lookHeight, p.at.z);
         return true;
     }
 

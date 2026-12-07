@@ -29,7 +29,8 @@ public class SensorWolfDirector extends SensorBase {
     }
 
     @Override
-    public boolean matches(@Nonnull Ref<EntityStore> ref, @Nonnull ExecutionSupport support, double dt, @Nonnull Store<EntityStore> store) {
+    public boolean matches(@Nonnull Ref<EntityStore> ref, @Nonnull ExecutionSupport support, double dt,
+            @Nonnull Store<EntityStore> store) {
         target.clear();
         Werewolf wolf = Werewolf.get();
         if (!super.matches(ref, support, dt, store) || wolf == null) return false;
@@ -45,7 +46,8 @@ public class SensorWolfDirector extends SensorBase {
         if (d.stage() != Director.Stage.FRONT || hint == null || (onlyNew && hint.id() <= mind.hintTaken)) return false;
         if (onlyNew) {
             mind.hintTaken = hint.id();
-            mind.note(String.format("director hint %d: search near %.0f %.0f %.0f (%s)", hint.id(), hint.at().x, hint.at().y, hint.at().z, hint.why()));
+            mind.note(String.format("director hint %d: search near %.0f %.0f %.0f (%s)", hint.id(), hint.at().x,
+                    hint.at().y, hint.at().z, hint.why()));
         }
         target.setTarget(hint.at());
         return true;

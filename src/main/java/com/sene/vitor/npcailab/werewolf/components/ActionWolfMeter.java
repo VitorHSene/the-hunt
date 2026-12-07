@@ -34,7 +34,8 @@ public class ActionWolfMeter extends ActionBase {
     }
 
     @Override
-    public boolean execute(@Nonnull Ref<EntityStore> ref, @Nonnull ExecutionSupport support, @Nullable InfoProvider info, double dt, @Nonnull Store<EntityStore> store) {
+    public boolean execute(@Nonnull Ref<EntityStore> ref, @Nonnull ExecutionSupport support,
+            @Nullable InfoProvider info, double dt, @Nonnull Store<EntityStore> store) {
         super.execute(ref, support, info, dt, store);
         Ref<EntityStore> target = info != null && info.getPositionProvider() != null ? info.getPositionProvider().getTarget() : null;
         double seen = 1, near = 1;

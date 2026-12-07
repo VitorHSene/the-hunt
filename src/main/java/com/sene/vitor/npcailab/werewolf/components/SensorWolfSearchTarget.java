@@ -45,7 +45,8 @@ public class SensorWolfSearchTarget extends SensorBase {
     }
 
     @Override
-    public boolean matches(@Nonnull Ref<EntityStore> ref, @Nonnull ExecutionSupport support, double dt, @Nonnull Store<EntityStore> store) {
+    public boolean matches(@Nonnull Ref<EntityStore> ref, @Nonnull ExecutionSupport support, double dt,
+            @Nonnull Store<EntityStore> store) {
         target.clear();
         Werewolf wolf = Werewolf.get();
         WalkGrid grid = wolf == null ? null : wolf.nav().grid();
@@ -57,7 +58,8 @@ public class SensorWolfSearchTarget extends SensorBase {
             int from = grid.nearest(me.x, me.y, me.z, 3);
             Vector3d center = centerSlot < 0 ? null : support.getMarkedEntitySupport().getStoredPosition(centerSlot);
             if (center == null || center.equals(Vector3dUtil.MIN) || center.lengthSquared() == 0) center = me;
-            if (from < 0 || !(rooms ? pickRoom(grid, mind, me, from) : pickSpot(grid, mind, center, from))) return false;
+            if (from < 0 || !(rooms ? pickRoom(grid, mind, me, from) : pickSpot(grid, mind, center,
+                    from))) return false;
         }
         target.setTarget(mind.searchAt);
         return true;
@@ -80,7 +82,8 @@ public class SensorWolfSearchTarget extends SensorBase {
         open.sort(Comparator.comparingDouble(r -> Math.hypot(r.x() - me.x, r.z() - me.z) + 3 * Math.abs(r.y() - me.y)));
         RoomGraph.Region pick = open.get(ThreadLocalRandom.current().nextInt(Math.min(choices, open.size())));
         double[] p = grid.center(pick.cell());
-        set(mind, "Room", pick.id(), new Vector3d(p[0], p[1], p[2]), String.format("room %d (%d cells)", pick.id(), pick.cells()));
+        set(mind, "Room", pick.id(), new Vector3d(p[0], p[1], p[2]),
+                String.format("room %d (%d cells)", pick.id(), pick.cells()));
         return true;
     }
 
@@ -101,7 +104,8 @@ public class SensorWolfSearchTarget extends SensorBase {
         if (best < 0) return false;
         MapLayout.Spot s = spots.get(best);
         double[] p = grid.center(bestCell);
-        set(mind, "HideSpot", best, new Vector3d(p[0], p[1], p[2]), String.format("the %s at %.0f %.0f %.0f", s.kind, s.x, s.y, s.z));
+        set(mind, "HideSpot", best, new Vector3d(p[0], p[1], p[2]),
+                String.format("the %s at %.0f %.0f %.0f", s.kind, s.x, s.y, s.z));
         return true;
     }
 

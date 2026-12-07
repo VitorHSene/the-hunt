@@ -56,8 +56,10 @@ final class SpotOverlay {
             mode.onWorld(() -> {
                 PlayerRef p = Universe.get().getPlayer(uuid);
                 SurvivalMode.PlayerState s = mode.existingState(uuid);
-                if (p != null && s != null && s.hud != null && mode.match().player() != uuid && p.getReference() != null) {
-                    Player player = p.getReference().getStore().getComponent(p.getReference(), Player.getComponentType());
+                if (p != null && s != null && s.hud != null && mode.match().player() != uuid
+                        && p.getReference() != null) {
+                    Player player = p.getReference().getStore().getComponent(p.getReference(),
+                            Player.getComponentType());
                     if (player != null) player.getHudManager().removeCustomHud(p, SurvivalHud.KEY);
                     s.hud = null;
                 }
@@ -75,22 +77,27 @@ final class SpotOverlay {
             if (ref == null || !ref.isValid() || !w.getWorldConfig().getUuid().equals(p.getWorldUuid())) continue;
             Vector3d pos = SurvivalFx.position(store, ref);
             if (pos == null) continue;
-            List<Spot> near = mode.layout().spots.stream().filter(s -> s.distanceTo(pos.x, pos.y, pos.z) <= mode.config().overlayRange)
+            List<Spot> near = mode.layout().spots.stream().filter(s -> s.distanceTo(pos.x, pos.y,
+                    pos.z) <= mode.config().overlayRange)
                     .sorted(Comparator.comparingDouble(s -> s.distanceTo(pos.x, pos.y, pos.z))).toList();
             List<Ref<EntityStore>> viewer = List.of(ref);
             for (Spot s : near) {
-                ParticleUtil.spawnParticleEffect(mode.config().overlayParticle, new Vector3d(s.x, s.y + 0.8, s.z), 0f, 0f, 0f, 1f,
+                ParticleUtil.spawnParticleEffect(mode.config().overlayParticle, new Vector3d(s.x, s.y + 0.8, s.z), 0f,
+                        0f, 0f, 1f,
                         TYPE_COLOR.get(s.type), viewer, store);
             }
             StringBuilder sb = new StringBuilder();
             Ref<EntityStore> h = mode.hunterBrain().hunter();
             Vector3d hp = h != null && h.isValid() ? SurvivalFx.position(store, h) : null;
-            sb.append(hp == null ? "Hunter: not spawned\n" : String.format("Hunter: %.0f %.0f %.0f, %.0fm away%n", hp.x, hp.y, hp.z, hp.distance(pos)));
-            if (hp != null) ParticleUtil.spawnParticleEffect(mode.config().overlayParticle, new Vector3d(hp.x, hp.y + 2.5, hp.z), 0f, 0f, 0f, 1f,
+            sb.append(hp == null ? "Hunter: not spawned\n" : String.format("Hunter: %.0f %.0f %.0f, %.0fm away%n",
+                    hp.x, hp.y, hp.z, hp.distance(pos)));
+            if (hp != null) ParticleUtil.spawnParticleEffect(mode.config().overlayParticle,
+                    new Vector3d(hp.x, hp.y + 2.5, hp.z), 0f, 0f, 0f, 1f,
                     TYPE_COLOR.get(Type.den), viewer, store);
             sb.append("Survival layout, ").append(near.size()).append(" spots within ").append((int) mode.config().overlayRange).append(" (nearest first):\n");
             for (Spot s : near.subList(0, Math.min(14, near.size()))) {
-                sb.append(String.format("%-9s %-9s %4.1fm  %.0f %.0f %.0f%n", s.type, s.kind, s.distanceTo(pos.x, pos.y, pos.z), s.x, s.y, s.z));
+                sb.append(String.format("%-9s %-9s %4.1fm  %.0f %.0f %.0f%n", s.type, s.kind,
+                        s.distanceTo(pos.x, pos.y, pos.z), s.x, s.y, s.z));
             }
             SurvivalMode.PlayerState ps = mode.state(uuid);
             if (ps.hud == null) {

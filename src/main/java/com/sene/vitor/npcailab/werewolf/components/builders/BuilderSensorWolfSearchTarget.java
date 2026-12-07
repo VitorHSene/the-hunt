@@ -50,12 +50,18 @@ public class BuilderSensorWolfSearchTarget extends BuilderSensorBase {
     public Builder<Sensor> readConfig(@Nonnull JsonElement data) {
         BuilderDescriptorState x = BuilderDescriptorState.Experimental;
         getString(data, "Kind", kind, "Room", StringNotEmptyValidator.get(), x, "Room or HideSpot", null);
-        getDouble(data, "RevisitSeconds", revisit, 90, DoubleSingleValidator.greaterEqual0(), x, "Seconds before a searched place is worth searching again", null);
-        getDouble(data, "Radius", radius, 10, DoubleSingleValidator.greater0(), x, "HideSpot: how far from the wolf a spot may be", null);
-        getDouble(data, "Recheck", recheck, 0.1, DoubleRangeValidator.between01(), x, "Chance a recently searched place counts as new", null);
-        getInt(data, "Choices", choices, 4, IntSingleValidator.greater0(), x, "Room: pick at random among this many nearest", null);
-        getString(data, "CenterSlot", centerSlot, null, null, x, "HideSpot: measure Radius from the position in this slot (where it lost the player) instead of from the wolf", null);
-        getInt(data, "MinRoomCells", minRoomCells, 12, IntSingleValidator.greater0(), x, "Room: skip rooms smaller than this", null);
+        getDouble(data, "RevisitSeconds", revisit, 90, DoubleSingleValidator.greaterEqual0(), x,
+                "Seconds before a searched place is worth searching again", null);
+        getDouble(data, "Radius", radius, 10, DoubleSingleValidator.greater0(), x,
+                "HideSpot: how far from the wolf a spot may be", null);
+        getDouble(data, "Recheck", recheck, 0.1, DoubleRangeValidator.between01(), x,
+                "Chance a recently searched place counts as new", null);
+        getInt(data, "Choices", choices, 4, IntSingleValidator.greater0(), x,
+                "Room: pick at random among this many nearest", null);
+        getString(data, "CenterSlot", centerSlot, null, null, x,
+                "HideSpot: measure Radius from the position in this slot (where it lost the player) instead of from the wolf", null);
+        getInt(data, "MinRoomCells", minRoomCells, 12, IntSingleValidator.greater0(), x,
+                "Room: skip rooms smaller than this", null);
         provideFeature(Feature.Position);
         return this;
     }

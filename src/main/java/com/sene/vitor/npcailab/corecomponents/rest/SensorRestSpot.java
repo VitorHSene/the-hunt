@@ -81,7 +81,8 @@ public class SensorRestSpot extends SensorBase {
         NPCComponent selfNpc = store.getComponent(self, NPCComponent.getComponentType());
         if (selfNpc == null) return out;
         List<Ref<EntityStore>> near = new ArrayList<>();
-        store.getResource(EntityModule.get().getEntitySpatialResourceType()).getSpatialStructure().collect(me, packRange, near);
+        store.getResource(EntityModule.get().getEntitySpatialResourceType()).getSpatialStructure().collect(me,
+                packRange, near);
         for (Ref<EntityStore> other : near) {
             if (other.equals(self) || !other.isValid()) continue;
             NPCComponent npc = store.getComponent(other, NPCComponent.getComponentType());

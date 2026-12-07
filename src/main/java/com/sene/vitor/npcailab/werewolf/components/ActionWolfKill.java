@@ -24,10 +24,12 @@ public class ActionWolfKill extends ActionBase {
     }
 
     @Override
-    public boolean execute(@Nonnull Ref<EntityStore> ref, @Nonnull ExecutionSupport support, @Nullable InfoProvider info, double dt, @Nonnull Store<EntityStore> store) {
+    public boolean execute(@Nonnull Ref<EntityStore> ref, @Nonnull ExecutionSupport support,
+            @Nullable InfoProvider info, double dt, @Nonnull Store<EntityStore> store) {
         super.execute(ref, support, info, dt, store);
         Ref<EntityStore> target = info != null && info.getPositionProvider() != null ? info.getPositionProvider().getTarget() : null;
-        Vector3d me = WolfSenses.position(store, ref), them = target == null || !target.isValid() ? null : WolfSenses.position(store, target);
+        Vector3d me = WolfSenses.position(store,
+                ref), them = target == null || !target.isValid() ? null : WolfSenses.position(store, target);
         WolfMind mind = WolfMind.of(ref);
         mind.killNanos = System.nanoTime();
         mind.killZone = zone;
