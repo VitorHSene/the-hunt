@@ -4,6 +4,10 @@ A Hytale server mod where you are locked in a dark facility at night with a were
 
 The werewolf runs on Hytale's own NPC system (role JSON, states, sensors, actions). Some things the wolf needed were not in the engine, so I wrote them as new sensors and actions that plug into the same system.
 
+[![The Hunt: building a werewolf AI for Hytale](https://img.youtube.com/vi/0Lo4lybFH1g/maxresdefault.jpg)](https://youtu.be/0Lo4lybFH1g)
+
+A walkthrough of how the wolf works, on [YouTube](https://youtu.be/0Lo4lybFH1g).
+
 ![Debug view](media/debug-chase.gif)
 
 ## Features
