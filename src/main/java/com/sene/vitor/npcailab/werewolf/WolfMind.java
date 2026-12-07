@@ -6,7 +6,9 @@ import com.sene.vitor.npcailab.nav.PathRequest;
 import com.sene.vitor.npcailab.werewolf.components.builders.BuilderSensorWolfSight;
 import org.joml.Vector3d;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
@@ -90,6 +92,11 @@ public final class WolfMind {
         return Math.max(focused, Math.max(main, peripheral));
     }
 
+
+    public Vector3d sweepCenter;
+    public int spotsOpened;
+    public Vector3d sweepAt;
+    public final List<Vector3d> sweepVisited = new ArrayList<>();
 
     public boolean foundHidden;
     public double hiddenMeter;

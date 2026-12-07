@@ -56,6 +56,7 @@ public class ActionWolfMarkSearched extends ActionBase {
             mind.note("searched room " + mind.searchId);
         } else if (mind.searchKind.equals("HideSpot")) {
             mind.searchedSpots.put(mind.searchId, now);
+            mind.spotsOpened++;
             List<MapLayout.Spot> spots = Survival.layout().spots(MapLayout.Type.hide);
             UUID player = Survival.matchPlayer();
             MapLayout.Spot hidden = player == null ? null : Survival.hideSpot(player);

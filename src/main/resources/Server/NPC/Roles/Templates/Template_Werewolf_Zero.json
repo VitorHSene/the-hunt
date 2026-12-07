@@ -59,7 +59,7 @@
     "PeripheralNearFill": { "Value": 1.5, "Description": "Peripheral meter fills up to this much faster close up (x2.5 at the eye, x1 at PeripheralRange)." },
     "HearMinVolume": { "Value": 0.1, "Description": "Quietest noise (0..1, as it arrived at the wolf) it goes to check, walking." },
     "HearSureVolume": { "Value": 0.6, "Description": "At this volume it is sure where the noise was and sprints there." },
-    "LookAroundTime": { "Value": [ 2, 3 ], "Description": "Seconds it looks around where a noise was before patrolling again." },
+    "LookAroundTime": { "Value": [ 1, 1.5 ], "Description": "Seconds it looks around where a noise was before patrolling again." },
     "LookBackTime": { "Value": [ 1, 2 ], "Description": "Seconds it stops and looks back: at a noise while on its break, or at a suspicious place it is leaving." },
     "WarySuspicion": { "Value": 0.3, "Description": "Suspicion (0..1) at which a place within WaryRange makes it slow down and keep its head on it." },
     "WaryRange": { "Value": 10, "Description": "Blocks: how close a suspicious place must be to make it wary." },
@@ -68,6 +68,8 @@
     "CheckRange": { "Value": 20, "Description": "Blocks: how close a place must be for it to go check it." },
     "CheckedKeep": { "Value": 0.3, "Description": "Going to check a place keeps this fraction of its suspicion." },
     "CrouchSpeed": { "Value": 0.25, "Description": "Thorough search speed, crouched and silent (fraction of MaxSpeed)." },
+    "SweepPoints": { "Value": 3, "Description": "Search: points along the walls of the area it walks before opening hiding spots." },
+    "SweepSpeed": { "Value": 0.3, "Description": "Search: walking speed while it sweeps the area, looking around (fraction of MaxSpeed)." },
     "RoomRevisitSeconds": { "Value": 120, "Description": "Patrol: seconds before a room it walked through is worth a visit again." },
     "RoomLookTime": { "Value": [ 1, 2 ], "Description": "Patrol: seconds it looks around in each room." },
     "SearchRadius": { "Value": 10, "Description": "Search: hiding spots this close to where it lost you get opened." },
@@ -569,6 +571,25 @@
           "Continue": true,
           "Sensor": { "Type": "Self", "Filters": [], "Once": true },
           "Actions": [ { "Type": "StorePosition", "Slot": "Search" } ]
+        },
+        {
+          "Tag": "Search.SweepPick",
+          "Continue": true,
+          "Sensor": { "Type": "WolfSearchTarget", "Kind": "Sweep", "CenterSlot": "Search", "Choices": { "Compute": "SweepPoints" } },
+          "Actions": [ { "Type": "StorePosition", "Slot": "Sweep" } ]
+        },
+        {
+          "Tag": "Search.Sweep",
+          "$Comment": "First walk the walls of the area slowly, looking around, then open the hiding spots.",
+          "Sensor": {
+            "Type": "And",
+            "Sensors": [
+              { "Type": "WolfRoute", "Slot": "Sweep", "AutoCrouch": false },
+              { "Type": "WolfSearchTarget", "Kind": "Sweep", "CenterSlot": "Search", "Choices": { "Compute": "SweepPoints" } }
+            ]
+          },
+          "BodyMotion": { "Type": "Seek", "RelativeSpeed": { "Compute": "SweepSpeed" }, "StopDistance": 0.4, "SlowDownDistance": 1.2, "UseBestPath": true },
+          "HeadMotion": { "Type": "Observe", "AngleRange": [ -80, 80 ], "PauseTimeRange": [ 0.6, 1.2 ] }
         },
         {
           "Tag": "Search.Pick",

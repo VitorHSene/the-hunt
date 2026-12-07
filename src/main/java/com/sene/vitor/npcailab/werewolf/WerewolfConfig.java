@@ -60,6 +60,17 @@ public final class WerewolfConfig {
     public double hintRadiusCalm = 30;
     public double hintRadiusTense = 8;
     public double hintTenseMenace = 60;
+    public String searchSpotsByKeys = "0,2,3,4";
+    public String sightScaleByKeys = "1,1,1.3,1.5";
+    public int guardFromKeys = 3;
+    public double guardRadius = 24;
+    public double guardMinDistance = 6;
+
+    public static double byKeys(String list, int keys) {
+        String[] values = list.split(",");
+        String value = values[Math.max(0, Math.min(keys, values.length - 1))].trim();
+        return value.isEmpty() ? 0 : Double.parseDouble(value);
+    }
     public double menaceBreak = 85;
     public double backStageSeconds = 30;
     public double menaceAfterBreak = 30;

@@ -2,6 +2,8 @@ package com.sene.vitor.npcailab.werewolf.director;
 
 import com.sene.vitor.npcailab.nav.RoomGraph;
 import com.sene.vitor.npcailab.nav.WalkGrid;
+import com.sene.vitor.npcailab.survival.MapLayout;
+import com.sene.vitor.npcailab.survival.Survival;
 import com.sene.vitor.npcailab.werewolf.WerewolfConfig;
 import org.joml.Vector3d;
 
@@ -10,6 +12,8 @@ import java.util.List;
 import java.util.Random;
 
 public final class Director {
+
+    private static final double GUARD_FLOOR_HEIGHT = 3;
 
     public enum Stage { FRONT, BACK }
 
@@ -122,14 +126,42 @@ public final class Director {
         double tension = menace / MAX_MENACE;
         double radius = c.hintRadiusCalm + (c.hintRadiusTense - c.hintRadiusCalm) * tension;
         boolean tense = tension >= c.hintTenseMenace / MAX_MENACE;
-        int room = grid == null ? -1 : roomNear(player, radius, tense, grid);
+        boolean guarding = guarding(c);
+        int room = grid == null ? -1 : guarding ? guardRoom(c, grid) : roomNear(player, radius, tense, grid);
         Vector3d at = room >= 0 ? edgeOf(room, wolf, grid) : pointNear(player, radius, grid);
         if (at == null) return null;
 
         hint = new Hint(nextId++, at, radius, String.format("menace %.0f", menace), room);
         String where = room >= 0 ? "room " + room + " along its walls" : "a point";
+        if (guarding) where += ", guarding the exit floor (" + Survival.keysFound() + " keys)";
         return String.format("director: hint %d, search %s near %.0f %.0f %.0f (within %.0f of the player, menace %.0f)",
                 hint.id(), where, at.x, at.y, at.z, radius, menace);
+    }
+
+    public static boolean guarding(WerewolfConfig c) {
+        return c.guardFromKeys > 0 && Survival.keysFound() >= c.guardFromKeys && exitDoor() != null;
+    }
+
+    public static boolean inGuardZone(RoomGraph.Region r, WerewolfConfig c) {
+        MapLayout.Spot door = exitDoor();
+        if (door == null) return true;
+        double flat = Math.hypot(r.x() - door.x, r.z() - door.z);
+        return Math.abs(r.y() - door.y) < GUARD_FLOOR_HEIGHT && flat >= c.guardMinDistance && flat <= c.guardRadius;
+    }
+
+    private static MapLayout.Spot exitDoor() {
+        List<MapLayout.Spot> doors = Survival.layout().spots(MapLayout.Type.door);
+        return doors.isEmpty() ? null : doors.get(0);
+    }
+
+    private int guardRoom(WerewolfConfig c, WalkGrid grid) {
+        RoomGraph rooms = grid.rooms();
+        List<Integer> candidates = new ArrayList<>();
+        for (int i = 0; i < rooms.size(); i++) {
+            if (isIndoorRoom(i, rooms, grid) && inGuardZone(rooms.region(i), c)) candidates.add(i);
+        }
+        if (hint != null && candidates.size() > 1) candidates.remove((Integer) hint.room());
+        return candidates.isEmpty() ? -1 : candidates.get(random.nextInt(candidates.size()));
     }
 
     private boolean hintDone(WerewolfConfig c, Vector3d player, Vector3d wolf) {
@@ -196,7 +228,7 @@ public final class Director {
         return new Vector3d(p[0], p[1], p[2]);
     }
 
-    private static List<Integer> wallCells(int room, WalkGrid grid) {
+    public static List<Integer> wallCells(int room, WalkGrid grid) {
         RoomGraph rooms = grid.rooms();
         List<Integer> edge = new ArrayList<>();
         for (int cell : rooms.cells(room)) {

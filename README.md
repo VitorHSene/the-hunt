@@ -18,8 +18,14 @@ The werewolf runs on Hytale's own NPC system (role JSON, states, sensors, action
   * It turns to a noise, walks over to check it, or runs straight there if it is sure
 - Searching
   * Patrols room by room and remembers where it already looked
-  * Opens the hiding spots near where it lost you, crouched and quiet
+  * Runs to a noise, then walks slowly along the walls of that room looking around
+  * Opens hiding spots near where it lost you, crouched and quiet, but only a few
   * Gets suspicious of places where it heard something and looks back when it leaves
+- The more keys you have, the harder it hunts
+  * No keys: it checks noises but does not open hiding spots
+  * 1 key: it starts opening them, a couple per search, more with every key
+  * 2 keys: it notices you faster
+  * 3 keys: it stays on the floor with the exit, near the door but not camping it
 - Navigation
   * Plans a route across floors and doorways, with leaps, drops and doors it can break
 - Director

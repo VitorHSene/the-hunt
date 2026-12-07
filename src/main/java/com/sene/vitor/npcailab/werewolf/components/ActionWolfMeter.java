@@ -8,6 +8,8 @@ import com.hypixel.hytale.server.npc.corecomponents.ActionBase;
 import com.hypixel.hytale.server.npc.instructions.ExecutionSupport;
 import com.hypixel.hytale.server.npc.sensorinfo.InfoProvider;
 import com.sene.vitor.npcailab.survival.Survival;
+import com.sene.vitor.npcailab.werewolf.Werewolf;
+import com.sene.vitor.npcailab.werewolf.WerewolfConfig;
 import com.sene.vitor.npcailab.werewolf.WolfMind;
 import com.sene.vitor.npcailab.werewolf.components.builders.BuilderActionWolfMeter;
 import org.joml.Vector3d;
@@ -47,12 +49,18 @@ public class ActionWolfMeter extends ActionBase {
             if (WolfSenses.crouching(store, target)) seen *= crouch;
             if (at != null && me != null) near = nearFactor(at.distance(me), nearFill, nearRange);
         }
-        WolfMind.of(ref).feed(meter, fill * seen * near, drain, dt);
+        double alert = alertScale();
+        WolfMind.of(ref).feed(meter, fill * seen * near * alert, drain, dt);
         return true;
     }
 
     public static double nearFactor(double distance, double nearFill, double range) {
         if (nearFill <= 0 || range <= 0) return 1;
         return 1 + nearFill * Math.max(0, Math.min(1, 1 - distance / range));
+    }
+
+    private static double alertScale() {
+        Werewolf w = Werewolf.get();
+        return w == null ? 1 : WerewolfConfig.byKeys(w.config().sightScaleByKeys, Survival.keysFound());
     }
 }

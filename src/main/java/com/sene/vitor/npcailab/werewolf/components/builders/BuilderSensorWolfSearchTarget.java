@@ -38,6 +38,7 @@ public class BuilderSensorWolfSearchTarget extends BuilderSensorBase {
     @Nonnull @Override public String getLongDescription() {
         return "Kind Room: a reachable room not searched for RevisitSeconds, one of the Choices nearest. Kind HideSpot: the nearest reachable "
                 + "hiding spot within Radius not opened for RevisitSeconds. Recheck: chance a recently searched place counts as new. "
+                + "Kind Sweep: Choices points along the walls of the area around CenterSlot, walked one by one. "
                 + "Keeps its pick until WolfMarkSearched. Provides where to stand.";
     }
 
@@ -49,7 +50,7 @@ public class BuilderSensorWolfSearchTarget extends BuilderSensorBase {
     @Override
     public Builder<Sensor> readConfig(@Nonnull JsonElement data) {
         BuilderDescriptorState x = BuilderDescriptorState.Experimental;
-        getString(data, "Kind", kind, "Room", StringNotEmptyValidator.get(), x, "Room or HideSpot", null);
+        getString(data, "Kind", kind, "Room", StringNotEmptyValidator.get(), x, "Room, HideSpot or Sweep", null);
         getDouble(data, "RevisitSeconds", revisit, 90, DoubleSingleValidator.greaterEqual0(), x,
                 "Seconds before a searched place is worth searching again", null);
         getDouble(data, "Radius", radius, 10, DoubleSingleValidator.greater0(), x,

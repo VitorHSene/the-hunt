@@ -88,6 +88,11 @@ public final class Survival {
         return m == null ? Match.State.LOBBY : m.match().state();
     }
 
+    public static int keysFound() {
+        SurvivalMode m = mode;
+        return m == null ? 0 : m.match().keysFound();
+    }
+
     public static UUID matchPlayer() {
         SurvivalMode m = mode;
         return m == null ? null : m.match().player();

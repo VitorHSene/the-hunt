@@ -14,7 +14,9 @@ import com.sene.vitor.npcailab.nav.WalkGrid;
 import com.sene.vitor.npcailab.survival.MapLayout;
 import com.sene.vitor.npcailab.survival.Survival;
 import com.sene.vitor.npcailab.werewolf.Werewolf;
+import com.sene.vitor.npcailab.werewolf.WerewolfConfig;
 import com.sene.vitor.npcailab.werewolf.WolfMind;
+import com.sene.vitor.npcailab.werewolf.director.Director;
 import com.sene.vitor.npcailab.werewolf.components.builders.BuilderSensorWolfSearchTarget;
 import org.joml.Vector3d;
 
@@ -28,7 +30,11 @@ import javax.annotation.Nonnull;
 
 public class SensorWolfSearchTarget extends SensorBase {
 
+    private static final double SWEEP_REACHED = 1.5;
+    private static final double SWEEP_SAME_FLOOR = 2;
+
     private final boolean rooms;
+    private final boolean sweep;
     private final double revisit, radius, recheck;
     private final int choices, minRoomCells, centerSlot;
     private final PositionProvider target = new PositionProvider();
@@ -36,6 +42,7 @@ public class SensorWolfSearchTarget extends SensorBase {
     public SensorWolfSearchTarget(@Nonnull BuilderSensorWolfSearchTarget b, @Nonnull BuilderSupport s) {
         super(b);
         rooms = b.getKind(s).equalsIgnoreCase("Room");
+        sweep = b.getKind(s).equalsIgnoreCase("Sweep");
         revisit = b.getRevisitSeconds(s);
         radius = b.getRadius(s);
         recheck = b.getRecheck(s);
@@ -53,6 +60,8 @@ public class SensorWolfSearchTarget extends SensorBase {
         Vector3d me = WolfSenses.position(store, ref);
         if (!super.matches(ref, support, dt, store) || grid == null || me == null) return false;
         WolfMind mind = WolfMind.of(ref);
+        if (sweep) return sweep(grid, mind, me, storedCenter(support, me));
+        if (!rooms && mind.spotsOpened >= spotLimit()) return false;
         String kind = rooms ? "Room" : "HideSpot";
         if (!kind.equals(mind.searchKind) || mind.searchAt == null) {
             int from = grid.nearest(me.x, me.y, me.z, 3);
@@ -62,6 +71,69 @@ public class SensorWolfSearchTarget extends SensorBase {
                     from))) return false;
         }
         target.setTarget(mind.searchAt);
+        return true;
+    }
+
+    private static boolean guardOk(RoomGraph.Region r) {
+        Werewolf w = Werewolf.get();
+        return w == null || !Director.guarding(w.config()) || Director.inGuardZone(r, w.config());
+    }
+
+    private static int spotLimit() {
+        Werewolf w = Werewolf.get();
+        return w == null ? Integer.MAX_VALUE : (int) WerewolfConfig.byKeys(w.config().searchSpotsByKeys, Survival.keysFound());
+    }
+
+    private Vector3d storedCenter(ExecutionSupport support, Vector3d me) {
+        Vector3d center = centerSlot < 0 ? null : support.getMarkedEntitySupport().getStoredPosition(centerSlot);
+        boolean unset = center == null || center.equals(Vector3dUtil.MIN) || center.lengthSquared() == 0;
+        return unset ? me : center;
+    }
+
+    private boolean sweep(WalkGrid grid, WolfMind mind, Vector3d me, Vector3d center) {
+        if (mind.sweepCenter == null || mind.sweepCenter.distance(center) > 0.5) {
+            mind.sweepCenter = new Vector3d(center);
+            mind.sweepVisited.clear();
+            mind.sweepAt = null;
+            mind.spotsOpened = 0;
+        }
+        if (mind.sweepAt != null && reached(me, mind.sweepAt)) {
+            mind.sweepVisited.add(mind.sweepAt);
+            mind.sweepAt = null;
+        }
+        if (mind.sweepVisited.size() >= choices) return false;
+        if (mind.sweepAt == null && !pickSweepPoint(grid, mind, me, center)) return false;
+        target.setTarget(mind.sweepAt);
+        return true;
+    }
+
+    private static boolean reached(Vector3d me, Vector3d at) {
+        return Math.hypot(at.x - me.x, at.z - me.z) <= SWEEP_REACHED && Math.abs(at.y - me.y) < SWEEP_SAME_FLOOR;
+    }
+
+    private boolean pickSweepPoint(WalkGrid grid, WolfMind mind, Vector3d me, Vector3d center) {
+        int centerCell = grid.nearest(center.x, center.y, center.z, 4);
+        int room = centerCell < 0 ? -1 : grid.rooms().regionOf(centerCell);
+        if (room < 0) return false;
+        List<Vector3d> avoid = new ArrayList<>(mind.sweepVisited);
+        avoid.add(me);
+        Vector3d best = null;
+        double bestGap = 0;
+        for (int cell : Director.wallCells(room, grid)) {
+            double[] p = grid.center(cell);
+            Vector3d at = new Vector3d(p[0], p[1], p[2]);
+            double gap = Double.MAX_VALUE;
+            for (Vector3d a : avoid) gap = Math.min(gap, Math.hypot(at.x - a.x, at.z - a.z));
+            if (gap > bestGap) {
+                bestGap = gap;
+                best = at;
+            }
+        }
+        if (best == null || bestGap < SWEEP_REACHED) return false;
+        mind.sweepAt = best;
+        Werewolf w = Werewolf.get();
+        if (w != null) w.log("sweep: room %d, point %d of %d at %.0f %.0f %.0f", room, mind.sweepVisited.size() + 1, choices,
+                best.x, best.y, best.z);
         return true;
     }
 
@@ -76,7 +148,7 @@ public class SensorWolfSearchTarget extends SensorBase {
         for (int i = 0; i < g.size(); i++) {
             RoomGraph.Region r = g.region(i);
             if (!r.doorway() && r.cells() >= minRoomCells && grid.component(r.cell()) == grid.component(from)
-                    && g.regionOf(from) != r.id() && fresh(mind.searchedRooms, r.id())) open.add(r);
+                    && g.regionOf(from) != r.id() && fresh(mind.searchedRooms, r.id()) && guardOk(r)) open.add(r);
         }
         if (open.isEmpty()) return false;
         open.sort(Comparator.comparingDouble(r -> Math.hypot(r.x() - me.x, r.z() - me.z) + 3 * Math.abs(r.y() - me.y)));
