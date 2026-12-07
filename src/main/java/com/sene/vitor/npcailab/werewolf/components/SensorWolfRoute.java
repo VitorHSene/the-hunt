@@ -171,8 +171,8 @@ public class SensorWolfRoute extends SensorBase {
         if (i <= 0 || i >= cells.length || mind.breakCell >= 0) return false;
         int target = cells[i];
         boolean door = grid.hasDoor(grid.x(target), grid.y(target), grid.z(target)), brk = grid.hasBreakable(grid.x(target), grid.y(target), grid.z(target));
-        if (!door && !brk) return false;
-        mind.breakCell = target;
+        if ((!door && !brk) || target == mind.breakTried) return false;
+        mind.breakCell = mind.breakTried = target;
         mind.breakAt = now + (long) (wolf.config().breakSeconds * 1000);
         wolf.log("break: wind-up at %d %d %d (%s)", grid.x(target), grid.y(target), grid.z(target), why);
         return true;
@@ -208,6 +208,7 @@ public class SensorWolfRoute extends SensorBase {
         mind.routeGoal = new Vector3d(goal);
         mind.progressIndex = -1;
         mind.routeCells = null;
+        mind.breakTried = -1;
         int s = grid.nearest(pos.x, pos.y, pos.z, 3), t = grid.nearest(goal.x, goal.y, goal.z, 4);
         mind.routeRequest = s < 0 || t < 0 ? null : new PathRequest(grid, s, t, wolf.config().pathMaxExpansions);
         if (mind.routeRequest == null) mind.routeEnds.put(slotName, mind.routeNote = "no wolf cell near " + (s < 0 ? "the wolf" : slotName + " " + fmt(goal)));

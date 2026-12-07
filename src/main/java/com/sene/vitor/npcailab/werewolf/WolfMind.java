@@ -113,6 +113,7 @@ public final class WolfMind {
     public long leapStart;
     public double leapSeconds;
     public int breakCell = -1;
+    public int breakTried = -1;
     public long breakAt;
     public Vector3d waypoint;
     public int progressIndex = -1;

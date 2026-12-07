@@ -57,11 +57,22 @@ public final class WolfNav {
         SurvivalEvents.onBlockChanged(e -> {
             WalkGrid g = grid;
             if (g == null) return;
-            BlockType t = BlockType.getAssetMap().getAsset(BlockType.getAssetMap().getIndex(e.blockId()));
-            boolean door = t != null && t.isDoor() && !t.getId().contains("Trapdoor"), brk = !door && breakable(t);
-            int changed = g.setBlock(e.x(), e.y(), e.z(), !door && !brk && solid(t), door, brk);
+            int changed = mark(g, e.x(), e.y(), e.z(), BlockType.getAssetMap().getAsset(BlockType.getAssetMap().getIndex(e.blockId())));
             if (changed > 0 && wolf.config().debug) wolf.log("nav: %s at %d %d %d changed %d wolf cells", e.blockId(), e.x(), e.y(), e.z(), changed);
         });
+    }
+
+    private int mark(WalkGrid g, int x, int y, int z, BlockType t) {
+        boolean door = t != null && t.isDoor() && !t.getId().contains("Trapdoor"), brk = !door && breakable(t);
+        return g.setBlock(x, y, z, !door && !brk && solid(t), door, brk);
+    }
+
+    private void remark(World w, WalkGrid g, int cx, int cy, int cz, int r) {
+        for (int x = cx - r; x <= cx + r; x++) for (int y = cy - r; y <= cy + r; y++) for (int z = cz - r; z <= cz + r; z++) {
+            Ref<ChunkStore> section = w.getChunkStore().getChunkSectionReferenceAtBlock(x, y, z);
+            BlockSection s = section == null || !section.isValid() ? null : w.getChunkStore().getStore().getComponent(section, BlockSection.getComponentType());
+            if (s != null) mark(g, x, y, z, BlockType.getAssetMap().getAsset(s.get(x, y, z)));
+        }
     }
 
     private boolean breakable(BlockType t) {
@@ -100,13 +111,19 @@ public final class WolfNav {
             if (!c.breakParticle.isBlank()) com.hypixel.hytale.server.core.universe.world.ParticleUtil.spawnParticleEffect(c.breakParticle, new org.joml.Vector3d(bx + 0.5, by + 0.8, bz + 0.5), store);
             wolf.log("break: %s at %d %d %d (%s)", t.getId(), bx, by, bz, why);
         }
+        remark(w, g, g.x(cell), g.y(cell), g.z(cell), 2 + f);
+        if (n == 0) wolf.log("break: nothing left at %d %d %d, nav map refreshed (%s)", g.x(cell), g.y(cell), g.z(cell), why);
         return n;
     }
 
     public void restoreBroken(World w) {
         if (broken.isEmpty()) return;
         int n = 0;
-        for (Object[] b : broken) if (com.sene.vitor.npcailab.survival.Survival.setBlock(w, (int) b[0], (int) b[1], (int) b[2], (String) b[3], (int) b[4])) n++;
+        WalkGrid g = grid;
+        for (Object[] b : broken) {
+            if (com.sene.vitor.npcailab.survival.Survival.setBlock(w, (int) b[0], (int) b[1], (int) b[2], (String) b[3], (int) b[4])) n++;
+            if (g != null) remark(w, g, (int) b[0], (int) b[1], (int) b[2], 2);
+        }
         wolf.log("break: restored %d of %d broken blocks", n, broken.size());
         broken.clear();
     }
