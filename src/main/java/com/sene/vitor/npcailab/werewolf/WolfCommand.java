@@ -101,16 +101,16 @@ final class WolfCommand extends AbstractCommandCollection {
             com.hypixel.hytale.server.npc.role.RoleDebugFlags.VisPath);
 
     private final class Debug extends AbstractPlayerCommand {
-        Debug() { super("debug", "Toggle live particles of the wolf's sight cones, sight ray, route, search spot, heard noise, scent and director area"); setPermissionGroups("OP"); }
+        Debug() { super("debug", "Toggle live debug shapes of the wolf's sight cones, sight ray, route, search spot, heard noise, scent and director area"); setPermissionGroups("OP"); }
 
         @Override
         protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player, World world) {
-            boolean on = wolf.debugDraw.toggle(player.getUuid());
+            boolean on = wolf.debugDraw.toggle(player);
             Ref<EntityStore> w = wolf.wolf();
             var debug = w == null ? null : store.getComponent(w, com.hypixel.hytale.server.npc.role.support.DebugSupport.getComponentType());
             if (debug != null) {
                 var flags = java.util.EnumSet.copyOf(debug.getDebugFlags());
-                if (on) flags.addAll(VIS); else flags.removeAll(VIS);
+                if (on && wolf.config().debugEngineFlags) flags.addAll(VIS); else flags.removeAll(VIS);
                 debug.setDebugFlags(flags);
             }
             ctx.sendMessage(Message.raw(on ? "Wolf debug on: red/orange/yellow 3D cones and pink close sphere (brighter = meter filling), white gaze, green/grey sight ray, cyan route, magenta search spot, blue heard noise, green scent, purple director area."
