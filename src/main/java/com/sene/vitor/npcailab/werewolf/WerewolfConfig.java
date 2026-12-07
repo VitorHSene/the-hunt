@@ -125,7 +125,7 @@ public final class WerewolfConfig {
     public String soundOnKill = "SFX_Bear_Voidtaken_Charge_Roar";
     public double jumpscareSeconds = 1.2;
     public double jumpscareCameraDistance = 1.1;
-    public double jumpscareLookDrop = 0.15;
+    public double jumpscareLookDrop = -0.25;
     public String jumpscareSound = "SFX_Bear_Voidtaken_Roar,SFX_Hedera_Scream";
     public double jumpscareVolume = 1.5;
     public String jumpscareAnimation = "Alerted";

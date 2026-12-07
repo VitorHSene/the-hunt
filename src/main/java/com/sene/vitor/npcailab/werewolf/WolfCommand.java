@@ -23,10 +23,12 @@ import java.util.function.Consumer;
 final class WolfCommand extends AbstractCommandCollection {
 
     private final Werewolf wolf;
+    private final WolfProbe probe;
 
     WolfCommand(Werewolf wolf) {
         super("wolf", "The werewolf: spawn, despawn, noise, goto, target, state, reload");
         this.wolf = wolf;
+        this.probe = new WolfProbe(wolf);
         setPermissionGroups("OP");
         addSubCommand(new Spawn());
         addSubCommand(new Simple("despawn", "Remove the werewolf and any test prey", store -> {
@@ -35,6 +37,7 @@ final class WolfCommand extends AbstractCommandCollection {
         }));
         addSubCommand(new Prey());
         addSubCommand(new Trace());
+        addSubCommand(new Probe());
         addSubCommand(new Debug());
         addSubCommand(new Jumpscare());
         addSubCommand(new Noise());
@@ -230,6 +233,30 @@ final class WolfCommand extends AbstractCommandCollection {
                 debug.setDebugFlags(set);
                 wolf.log("trace: engine debug flags %s", set);
             });
+        }
+    }
+
+    private final class Probe extends CommandBase {
+        private final RequiredArg<String> where = withRequiredArg("place", "x/y/z, a spot, or off", ArgTypes.STRING);
+        private final OptionalArg<Double> radius = withOptionalArg("radius", "Blocks (default 3)", ArgTypes.DOUBLE);
+
+        Probe() { super("probe", "Log the wolf's collision box, the block hitboxes at a place and its moves near it"); setPermissionGroups("OP"); }
+
+        @Override
+        protected void executeSync(CommandContext ctx) {
+            String text = where.get(ctx);
+            if (text.equalsIgnoreCase("off")) {
+                probe.stop();
+                reply(ctx, "probe: off");
+                return;
+            }
+            Vector3d at = NavCommand.place(text);
+            if (at == null) {
+                reply(ctx, "Unknown place.");
+                return;
+            }
+            double r = ctx.provided(radius) ? radius.get(ctx) : 3;
+            onWorld(ctx, store -> wolf.log("%s", probe.start(store, at, r)));
         }
     }
 
