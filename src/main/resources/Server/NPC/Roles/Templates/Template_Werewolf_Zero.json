@@ -10,6 +10,7 @@
     "WalkSpeed": { "Value": 0.4, "Description": "Patrol speed (fraction of MaxSpeed)." },
     "RunSpeed": { "Value": 0.8, "Description": "Chase speed (fraction of MaxSpeed)." },
     "SprintSpeed": { "Value": 1, "Description": "Rush speed: a noise it is sure of (fraction of MaxSpeed)." },
+    "HuntSpeed": { "Value": 0.8, "Description": "Going where the director sent it (fraction of MaxSpeed)." },
     "Acceleration": { "Value": 30, "Description": "Blocks/s gained per second. 30 = full lunge speed (16) in half a second; at 10 the kill rush took 1.9 s from 10 b." },
     "FocusedRange": { "Value": 10, "Description": "Focused cone reach, blocks: it reacts almost at once to what is here." },
     "FocusedHorizontal": { "Value": 30, "Description": "Focused cone total width, degrees." },
@@ -622,7 +623,7 @@
         {
           "Tag": "Hunt.Go",
           "Sensor": { "Type": "WolfRoute", "Slot": "Hunt" },
-          "BodyMotion": { "Type": "Seek", "RelativeSpeed": { "Compute": "WalkSpeed" }, "StopDistance": 0.4, "SlowDownDistance": 1.2, "UseBestPath": true }
+          "BodyMotion": { "Type": "Seek", "RelativeSpeed": { "Compute": "HuntSpeed" }, "StopDistance": 0.4, "SlowDownDistance": 1.2, "UseBestPath": true }
         },
         { "Tag": "Hunt.Arrived", "Actions": [ { "Type": "State", "State": "Search" } ] }
       ]

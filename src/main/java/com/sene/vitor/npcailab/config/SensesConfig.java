@@ -24,8 +24,8 @@ public final class SensesConfig {
     public double stepEveryBlocks = 2;
     public double stepStartDistance = 2;
     public double walkStepDistance = 8;
-    public double runStepDistance = 16;
-    public double sprintStepDistance = 24;
+    public double runStepDistance = 22;
+    public double sprintStepDistance = 32;
     public double jumpDistance = 14;
     public double landDistance = 14;
     public double hardLandDistance = 22;
