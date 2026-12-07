@@ -124,9 +124,9 @@ public final class WerewolfConfig {
     public String soundOnInvestigate = "SFX_Wolf_Alerted";
     public String soundOnKill = "SFX_Bear_Voidtaken_Charge_Roar";
     public double jumpscareSeconds = 1.2;
-    public double jumpscareCameraDistance = 1.1;
+    public double jumpscareCameraDistance = 2.8;
     public double jumpscareLookDrop = -0.25;
-    public String jumpscareSound = "SFX_Bear_Voidtaken_Roar,SFX_Hedera_Scream";
+    public String jumpscareSound = "SFX_Bear_Voidtaken_Roar";
     public double jumpscareVolume = 1.5;
     public String jumpscareAnimation = "Alerted";
     public String jumpscareShake = "Lab_Werewolf_Jumpscare";
@@ -137,8 +137,8 @@ public final class WerewolfConfig {
     public double sniffMinSeconds = 3;
     public double sniffMaxSeconds = 6;
 
-    public boolean fxVignette = true;
-    public boolean fxHeartbeat = true;
+    public boolean fxVignette = false;
+    public boolean fxHeartbeat = false;
     public double fxDreadNear = 4;
     public double fxDreadFar = 28;
     public String fxDreadStates = "Kill=1,Chase=1,Rush=1,Hunt=0.9,Search=0.8,Investigate=0.75,Patrol=0.55,BackStage=0";
@@ -147,7 +147,7 @@ public final class WerewolfConfig {
     public String fxHeartSound = "SFX_Lab_Heartbeat";
     public double fxHeartMinDread = 0.25;
     public double fxHeartSlowSeconds = 1.25;
-    public double fxHeartFastSeconds = 0.42;
+    public double fxHeartFastSeconds = 0.5;
     public double fxHeartVolumeMin = 0.35;
     public double fxHeartVolumeMax = 1.3;
     public boolean fxSpotted = true;
@@ -159,7 +159,7 @@ public final class WerewolfConfig {
     public double fxHitFlashSeconds = 0.4;
     public String fxHitShake = "Lab_Werewolf_Chase";
     public double fxHitShakeIntensity = 0;
-    public boolean fxStepShake = true;
+    public boolean fxStepShake = false;
     public String fxStepShakes = "Lab_Werewolf_Step_Heavy@5,Lab_Werewolf_Step@9,Lab_Werewolf_Step_Light@14";
     public double fxStepShakeIntensity = 0;
     public boolean fxHidden = true;
@@ -169,6 +169,8 @@ public final class WerewolfConfig {
     public double fxHiddenNearDistance = 7;
     public double fxHiddenNearDread = 0.95;
     public int fxHiddenVignetteMax = 1;
+    public double fxHiddenHeartScale = 0.4;
+    public boolean fxHiddenStepShake = false;
     public boolean fxLog = true;
     public int fxLogBeats = 10;
 

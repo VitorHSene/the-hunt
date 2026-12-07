@@ -1,7 +1,7 @@
 {
   "Layers": [
     {
-      "Files": ["Sounds/SeneLab/Heartbeat.ogg"],
+      "Files": ["Sounds/PlayerActions/Hurt/Heartbeat_90bpm.ogg"],
       "RandomSettings": { "MinPitch": -1, "MaxPitch": 0 }
     }
   ],

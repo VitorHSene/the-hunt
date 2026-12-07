@@ -113,7 +113,7 @@ final class WolfDread {
             }
             wasSeen = seenNow;
 
-            if (c.fxStepShake && in.step() > 0) {
+            if (c.fxStepShake && in.step() > 0 && (!in.hidden() || c.fxHiddenStepShake)) {
                 String effect = stepShake(c.fxStepShakes, in.distance(), in.step() == 2);
                 if (effect != null) log("step shake %s at %s (%s)", shake(effect, c.fxStepShakeIntensity), dist(in.distance()), in.step() == 2 ? "run" : "walk");
             }
@@ -122,7 +122,7 @@ final class WolfDread {
                 if (now >= heartDue) {
                     double interval = heartInterval(c, dread);
                     heartDue = now + interval;
-                    float volume = (float) (c.fxHeartVolumeMin + (c.fxHeartVolumeMax - c.fxHeartVolumeMin) * dread);
+                    float volume = (float) ((c.fxHeartVolumeMin + (c.fxHeartVolumeMax - c.fxHeartVolumeMin) * dread) * (in.hidden() ? c.fxHiddenHeartScale : 1));
                     sound(c.fxHeartSound, volume);
                     if (++beats == 1 || (c.fxLogBeats > 0 && beats % c.fxLogBeats == 0))
                         log("heartbeat #%d, next in %.2f s, volume %.2f (dread %.2f, wolf %s, %s)", beats, interval, volume, dread, dist(in.distance()), in.top());
