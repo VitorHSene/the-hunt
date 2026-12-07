@@ -1,49 +1,91 @@
-// Survival Play screen: dark, centred, one button.
-@SvPlayBtnStyle = TextButtonStyle(
-  Default:  (Background: #3a1414, LabelStyle: LabelStyle(FontSize: 24, TextColor: #ead9bf, RenderBold: true, RenderUppercase: true, LetterSpacing: 4, HorizontalAlignment: Center, VerticalAlignment: Center)),
-  Hovered:  (Background: #5a1c1c, LabelStyle: LabelStyle(FontSize: 24, TextColor: #ffffff, RenderBold: true, RenderUppercase: true, LetterSpacing: 4, HorizontalAlignment: Center, VerticalAlignment: Center)),
-  Pressed:  (Background: #240c0c, LabelStyle: LabelStyle(FontSize: 24, TextColor: #ead9bf, RenderBold: true, RenderUppercase: true, LetterSpacing: 4, HorizontalAlignment: Center, VerticalAlignment: Center)),
-  Disabled: (Background: #1c1616, LabelStyle: LabelStyle(FontSize: 24, TextColor: #6a6060, RenderBold: true, RenderUppercase: true, LetterSpacing: 4, HorizontalAlignment: Center, VerticalAlignment: Center))
-);
+$C = "../../Common.ui";
 
-Group #SvPlayRoot {
-  Anchor: (Full: 0);
-  Background: (Color: #050404(0.9));
-  LayoutMode: Top;
+@FrameWidth = 640;
 
-  Group #SvTopGap { Anchor: (Width: 700, Height: 220); }
+Group {
+  SceneBlur {}
 
-  Label #SvTitle {
-    Anchor: (Width: 900, Height: 70);
-    Text: "SURVIVE THE NIGHT";
-    Style: (FontSize: 48, TextColor: #d8c8a8, RenderBold: true, LetterSpacing: 6, HorizontalAlignment: Center, VerticalAlignment: Center);
+  Group {
+    Background: #000000(0.70);
   }
 
-  Label #SvSub {
-    Anchor: (Width: 900, Height: 60);
-    Text: "";
-    Style: (FontSize: 18, TextColor: #9a9088, HorizontalAlignment: Center, VerticalAlignment: Center, Wrap: true);
-  }
+  Group {
+    LayoutMode: Middle;
 
-  Group #SvMidGap { Anchor: (Width: 700, Height: 40); }
+    Group #SvFrame {
+      Anchor: (Width: @FrameWidth);
+      LayoutMode: Top;
+      Background: (TexturePath: "../../Common/ModalBackground.png", VerticalBorder: 4);
+      Padding: (Vertical: 2);
 
-  TextButton #SvPlayBtn {
-    Anchor: (Width: 280, Height: 58);
-    Text: "Play";
-    Style: @SvPlayBtnStyle;
-  }
+      Group {
+        Background: #1f2734;
+        LayoutMode: Top;
+        Padding: (Vertical: 35, Horizontal: 40);
 
-  Label #SvInfo {
-    Anchor: (Width: 900, Height: 44);
-    Text: "";
-    Style: (FontSize: 16, TextColor: #c08a6a, HorizontalAlignment: Center, VerticalAlignment: Center, Wrap: true);
-  }
+        Group {
+          Anchor: (Height: 0);
+          Background: (
+            TexturePath: "../../Common/ContainerDecorationTop.png",
+            Anchor: (Width: 236, Height: 11, Top: -42)
+          );
+        }
 
-  Group #SvBottomGap { Anchor: (Width: 700, Height: 120); }
+        Label #SvTitle {
+          Text: "Survive the night";
+          Style: (HorizontalAlignment: Center, FontName: "Secondary", TextColor: #d3dee3, FontSize: 32, LetterSpacing: 2, RenderBold: true, RenderUppercase: true);
+        }
 
-  Label #SvCredit {
-    Anchor: (Width: 900, Height: 40);
-    Text: "";
-    Style: (FontSize: 13, TextColor: #5e5850, HorizontalAlignment: Center, VerticalAlignment: Center, Wrap: true);
+        Label #SvTag {
+          Anchor: (Top: 6);
+          Text: "Something hunts these halls";
+          Style: (...$C.@SubtitleStyle, HorizontalAlignment: Center);
+        }
+
+        Group {
+          Anchor: (Top: 20, Height: 1);
+          Background: #2b3542;
+        }
+
+        Label #SvSub {
+          Anchor: (Top: 20);
+          Style: (HorizontalAlignment: Center, FontSize: 17, TextColor: #96a9be, Wrap: true);
+        }
+
+        Label #SvInfo {
+          Anchor: (Top: 12);
+          Style: (HorizontalAlignment: Center, FontSize: 16, TextColor: #E8A93B, Wrap: true);
+        }
+      }
+
+      Group {
+        Background: #353432;
+        Anchor: (Height: 1);
+      }
+
+      Group {
+        LayoutMode: Center;
+        Anchor: (Height: 83);
+        Background: (TexturePath: "../../Common/ModalDecoration.png", Anchor: (Width: 448));
+
+        $C.@TextButton #SvPlayBtn {
+          @Text = "Play";
+          @Anchor = Anchor(MinWidth: 244);
+        }
+      }
+
+      Group {
+        Anchor: (Height: 0);
+        Background: (
+          TexturePath: "../../Common/ContainerDecorationBottom.png",
+          Anchor: (Width: 236, Height: 11, Bottom: -6)
+        );
+      }
+    }
+
+    Label #SvCredit {
+      Anchor: (Top: 24, Width: @FrameWidth);
+      Style: (HorizontalAlignment: Center, FontSize: 13, TextColor: #5a6a7a);
+    }
   }
 }
