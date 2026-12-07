@@ -77,7 +77,7 @@
     "Recheck": { "Value": 0.1, "Description": "Chance a recently searched room or spot is checked anyway." },
     "OpenSpotTime": { "Value": [ 1.2, 2 ], "Description": "Search: seconds spent at each hiding spot." },
     "FindChance": { "Value": 0.85, "Description": "Search: chance to find a player hiding in a spot it opens." },
-    "HiddenRange": { "Value": 5, "Description": "A hidden player this close..." },
+    "HiddenRange": { "Value": 4, "Description": "A player hiding under a table, bed or in a crawl space this close..." },
     "HiddenSector": { "Value": 50, "Description": "...and this straight ahead (degrees) is too exposed: found at once." },
     "TestPrey": { "Value": false, "Description": "true: it sees Werewolf_Test_Prey NPCs instead of players." },
     "EnableExtensions": {
@@ -224,7 +224,7 @@
             "Type": "Player",
             "Range": { "Compute": "HiddenRange" },
             "LockOnTarget": true,
-            "Filters": [ { "Type": "WolfHidden" }, { "Type": "ViewSector", "ViewSector": { "Compute": "HiddenSector" } } ]
+            "Filters": [ { "Type": "WolfHidden", "Kinds": [ "table", "bed", "crawl" ] }, { "Type": "ViewSector", "ViewSector": { "Compute": "HiddenSector" } } ]
           },
           {
             "Enabled": { "Compute": "TestPrey" },
@@ -232,7 +232,7 @@
             "Range": { "Compute": "HiddenRange" },
             "LockOnTarget": true,
             "GetNPCs": true,
-            "Filters": [ { "Type": "WolfHidden" }, { "Type": "ViewSector", "ViewSector": { "Compute": "HiddenSector" } } ]
+            "Filters": [ { "Type": "WolfHidden", "Kinds": [ "table", "bed", "crawl" ] }, { "Type": "ViewSector", "ViewSector": { "Compute": "HiddenSector" } } ]
           }
         ]
       },
