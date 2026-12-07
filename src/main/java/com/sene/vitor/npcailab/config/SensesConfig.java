@@ -15,7 +15,10 @@ public final class SensesConfig {
 
     public double wallRayLow = 0.4;
     public double wallRayHigh = 1.4;
-    public double wallMuffleScale = 1.6;
+    public double wallMuffleScale = 0.8;
+    public double wallGainFloor = 0.3;
+    public String alwaysHeard = "BATS";
+    public double alwaysHeardRange = 256;
     public double fullBlockFill = 0.9;
     public double partialBlockMuffle = 0.3;
 
@@ -24,9 +27,9 @@ public final class SensesConfig {
 
     public double stepEveryBlocks = 2;
     public double stepStartDistance = 2;
-    public double walkStepDistance = 8;
-    public double runStepDistance = 22;
-    public double sprintStepDistance = 32;
+    public double walkStepDistance = 16;
+    public double runStepDistance = 28;
+    public double sprintStepDistance = 40;
     public double jumpDistance = 14;
     public double landDistance = 14;
     public double hardLandDistance = 22;

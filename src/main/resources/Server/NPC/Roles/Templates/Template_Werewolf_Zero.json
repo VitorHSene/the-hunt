@@ -57,7 +57,7 @@
     "CatchHold": { "Value": [ 2, 2 ], "Description": "Seconds it holds still after a catch (keep above werewolf.properties jumpscareSeconds)." },
     "MainNearFill": { "Value": 1.5, "Description": "Main meter fills up to this much faster close up (x2.5 at the eye, x1 at MainRange)." },
     "PeripheralNearFill": { "Value": 1.5, "Description": "Peripheral meter fills up to this much faster close up (x2.5 at the eye, x1 at PeripheralRange)." },
-    "HearMinVolume": { "Value": 0.15, "Description": "Quietest noise (0..1, as it arrived at the wolf) it goes to check, walking." },
+    "HearMinVolume": { "Value": 0.1, "Description": "Quietest noise (0..1, as it arrived at the wolf) it goes to check, walking." },
     "HearSureVolume": { "Value": 0.6, "Description": "At this volume it is sure where the noise was and sprints there." },
     "LookAroundTime": { "Value": [ 2, 3 ], "Description": "Seconds it looks around where a noise was before patrolling again." },
     "LookBackTime": { "Value": [ 1, 2 ], "Description": "Seconds it stops and looks back: at a noise while on its break, or at a suspicious place it is leaving." },

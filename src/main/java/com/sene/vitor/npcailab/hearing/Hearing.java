@@ -57,9 +57,11 @@ public final class Hearing {
 
     public void emit(World world, Noise noise) {
         Store<EntityStore> store = world.getEntityStore().getStore();
+        boolean everywhere = SensesConfig.matchesAny(noise.kind(), config.alwaysHeard);
         List<Ref<EntityStore>> nearby = new ArrayList<>();
         store.getResource(EntityModule.get().getEntitySpatialResourceType())
-                .getSpatialStructure().collect(noise.position(), noise.maxDistance(), nearby);
+                .getSpatialStructure()
+                .collect(noise.position(), everywhere ? config.alwaysHeardRange : noise.maxDistance(), nearby);
 
         Set<Ref<EntityStore>> told = new HashSet<>();
         for (Ref<EntityStore> listener : nearby) {
@@ -72,9 +74,9 @@ public final class Hearing {
             Vector3d feet = transform.getPosition();
             Vector3d ear = new Vector3d(feet.x, feet.y + config.earHeight, feet.z);
             double distance = noise.position().distance(ear);
-            double distanceGain = distanceGain(distance, noise.startDistance(), noise.maxDistance());
+            double distanceGain = everywhere ? 1 : distanceGain(distance, noise.startDistance(), noise.maxDistance());
             if (distanceGain <= 0) continue;
-            double wallGain = wallGain(world, noise.position(), ear);
+            double wallGain = everywhere ? 1 : wallGain(world, noise.position(), ear);
             double volume = distanceGain * wallGain;
             if (volume < config.minAudible) continue;
 
@@ -98,7 +100,7 @@ public final class Hearing {
         Muffles muffles = (x, y, z) -> muffle(world, x, y, z);
         double low = wallGain(muffles, above(noiseAt, config.wallRayLow), ear);
         double high = wallGain(muffles, above(noiseAt, config.wallRayHigh), ear);
-        return Math.max(low, high);
+        return Math.max(config.wallGainFloor, Math.max(low, high));
     }
 
     private void remember(Ref<EntityStore> listener, Noise noise, double volume) {
