@@ -52,6 +52,7 @@ final class PlayPage extends InteractiveCustomUIPage<PlayPage.Data> {
         super.handleDataEvent(ref, store, data);
         if (!"PLAY".equals(data.action)) return;
         Player player = store.getComponent(ref, Player.getComponentType());
+        mode.coverScreen(playerRef);
         if (player != null) player.getPageManager().setPage(ref, store, Page.None);
         if (retry) mode.retry(playerRef.getUuid());
         else mode.requestPlay(playerRef.getUuid());

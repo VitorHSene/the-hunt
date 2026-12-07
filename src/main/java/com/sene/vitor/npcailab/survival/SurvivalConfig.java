@@ -89,6 +89,8 @@ public final class SurvivalConfig {
     public String introWolfAnimation = "Alerted";
     public double introWolfAnimationDelay = 1.0;
     public int introWolfLight = 6;
+    public String introWolfSound = "SFX_Bear_Voidtaken_Roar";
+    public String introWolfShake = "Lab_Werewolf_Chase";
     public boolean introLetterbox = true;
     public double introFallbackSeconds = 4;
     public double introFadeSeconds = 0.8;

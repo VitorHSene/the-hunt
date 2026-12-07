@@ -43,6 +43,8 @@ import com.sene.vitor.npcailab.survival.MapLayout.Type;
 import com.sene.vitor.npcailab.survival.Match.Outcome;
 import com.sene.vitor.npcailab.survival.Match.State;
 import com.sene.vitor.npcailab.survival.SurvivalEvents.NoiseSource;
+import com.hypixel.hytale.protocol.packets.interface_.HudComponent;
+import com.hypixel.hytale.server.core.asset.type.camera.CameraEffect;
 import com.sene.vitor.npcailab.survival.hunter.HunterBrain;
 import com.sene.vitor.npcailab.survival.hunter.NoHunter;
 import org.joml.Vector3d;
@@ -87,6 +89,35 @@ public final class SurvivalMode {
         SurvivalHud hud;
         long lastPageMillis;
         GameMode modeBefore;
+        Set<HudComponent> hudBeforeCover;
+    }
+
+    void coverScreen(PlayerRef playerRef) {
+        Ref<EntityStore> ref = playerRef.getReference();
+        if (ref == null || !ref.isValid()) return;
+        Player player = ref.getStore().getComponent(ref, Player.getComponentType());
+        if (player == null) return;
+        PlayerState ps = state(playerRef.getUuid());
+        if (ps.hudBeforeCover == null) ps.hudBeforeCover = new HashSet<>(player.getHudManager().getVisibleHudComponents());
+        player.getHudManager().setVisibleHudComponents(playerRef, Set.of());
+        if (ps.hud == null) ps.hud = new SurvivalHud(playerRef);
+        player.getHudManager().addCustomHud(playerRef, ps.hud);
+        ps.hud.fade(SurvivalHud.MAX_FADE);
+    }
+
+    private void uncoverScreen(PlayerRef playerRef) {
+        PlayerState ps = state(playerRef.getUuid());
+        Ref<EntityStore> ref = playerRef.getReference();
+        Player player = ref == null || !ref.isValid() ? null : ref.getStore().getComponent(ref, Player.getComponentType());
+        if (player != null && ps.hudBeforeCover != null) player.getHudManager().setVisibleHudComponents(playerRef, ps.hudBeforeCover);
+        ps.hudBeforeCover = null;
+        if (ps.hud != null) ps.hud.fade(0);
+    }
+
+    private void startOrUncover(UUID uuid, boolean intro) {
+        log("match: retry: %s", begin(uuid, intro));
+        PlayerRef playerRef = Universe.get().getPlayer(uuid);
+        if (playerRef != null && match.state() == State.LOBBY) uncoverScreen(playerRef);
     }
 
     private final Map<UUID, PlayerState> players = new ConcurrentHashMap<>();
@@ -319,6 +350,7 @@ public final class SurvivalMode {
             PlayerRef playerRef = Universe.get().getPlayer(uuid);
             if (playerRef == null) return;
             if (match.state() != State.LOBBY) {
+                uncoverScreen(playerRef);
                 int place = match.enqueue(uuid);
                 playerRef.sendMessage(Message.raw("A match is running. You are number " + place + " in the queue; "
                         + "the Play screen comes back when it is your turn."));
@@ -327,11 +359,12 @@ public final class SurvivalMode {
             }
             UUID next = match.nextInQueue();
             if (next != null && !next.equals(uuid) && Universe.get().getPlayer(next) != null) {
+                uncoverScreen(playerRef);
                 int place = match.enqueue(uuid);
                 playerRef.sendMessage(Message.raw("Someone was waiting before you. You are number " + place + " in the queue."));
                 return;
             }
-            HytaleServer.get().getTaskScheduler().schedule(() -> onWorld(() -> begin(uuid)), 300,
+            HytaleServer.get().getTaskScheduler().schedule(() -> onWorld(() -> startOrUncover(uuid, true)), 300,
                     TimeUnit.MILLISECONDS);
         });
     }
@@ -407,7 +440,7 @@ public final class SurvivalMode {
         fadeTo(ps.hud, SurvivalHud.MAX_FADE, config.introFadeSeconds,
                 Math.max(0, seconds - IntroCinematic.AFTER_CUT - config.introFadeSeconds));
         log("intro: %d shots, %.1fs, for %s", layout.intro.size(), seconds, playerRef.getUsername());
-        stageActor(token);
+        stageActor(token, playerRef);
         if (introFallback != null) introFallback.cancel(false);
         introFallback = HytaleServer.get().getTaskScheduler().schedule(() -> onWorld(() -> introDone(token,
                 "fallback timer")),
@@ -416,7 +449,7 @@ public final class SurvivalMode {
 
     private Ref<EntityStore> actor;
 
-    private void stageActor(long token) {
+    private void stageActor(long token, PlayerRef viewer) {
         Spot at = layout.first(Type.actor);
         World w = world();
         if (!config.introWolf || at == null || w == null || layout.intro.size() < 2) return;
@@ -444,7 +477,12 @@ public final class SurvivalMode {
             standStill(actor.getStore(), actor);
             AnimationUtils.playAnimation(actor, AnimationSlot.Action, config.introWolfAnimation, true,
                     actor.getStore());
-            log("intro: actor plays %s at %.1fs", config.introWolfAnimation, at0);
+            Vector3d head = new Vector3d(at.x, at.y + 2, at.z);
+            SurvivalFx.sound(actor.getStore(), config.introWolfSound, head);
+            CameraEffect shake = config.introWolfShake.isBlank() ? null : CameraEffect.getAssetMap().getAsset(config.introWolfShake);
+            if (shake != null) viewer.getPacketHandler().writeNoCache(shake.createCameraShakePacket());
+            log("intro: actor plays %s, %s and %s at %.1fs", config.introWolfAnimation, config.introWolfSound,
+                    config.introWolfShake, at0);
         }), (long) (cue * 1000), TimeUnit.MILLISECONDS);
         log("intro: actor %s at %s", config.hunterRole, at.describe());
     }
@@ -503,6 +541,7 @@ public final class SurvivalMode {
         removeActor(store);
         fireState(uuid, State.INTRO, State.RUNNING);
         PlayerKit.setVanillaHud(playerRef, config.matchHud);
+        state(uuid).hudBeforeCover = null;
         hunter = newHunter();
         hunter.start(w, store, layout, uuid);
         SurvivalFx.title(playerRef, Message.raw("Find the " + match.keysNeeded() + " keys"),
@@ -569,8 +608,9 @@ public final class SurvivalMode {
                 return;
             }
             reset("caught, try again", false);
-            HytaleServer.get().getTaskScheduler().schedule(() -> onWorld(() -> log("match: retry: %s",
-                    begin(uuid, config.retryPlaysIntro))),
+            PlayerRef playerRef = Universe.get().getPlayer(uuid);
+            if (playerRef != null) coverScreen(playerRef);
+            HytaleServer.get().getTaskScheduler().schedule(() -> onWorld(() -> startOrUncover(uuid, config.retryPlaysIntro)),
                     300, TimeUnit.MILLISECONDS);
         });
     }
