@@ -15,12 +15,24 @@ public final class Director {
 
     public record Hint(int id, Vector3d at, double radius, String why, int room) {}
 
+    private static final double MAX_MENACE = 100;
+    private static final double REFUSE_LOG_SECONDS = 5;
+    private static final double PLAYER_LEFT_FACTOR = 1.5;
+    private static final int NEAREST_CELL_RADIUS = 3;
+    private static final double ROOM_HEIGHT_WEIGHT = 2;
+    private static final int ROOF_MIN = 2;
+    private static final int ROOF_MAX = 10;
+    private static final int OPEN_SIDES = 4;
+    private static final int FAR_EDGE_TRIES = 3;
+    private static final int POINT_TRIES = 24;
+
     private final Random random = new Random();
     private final DirectorHooks hooks;
     private double menace;
     private Stage stage = Stage.FRONT;
-    private static final double REFUSE_LOG_SECONDS = 5;
-    private double backLeft, sinceHint, refuseLogLeft;
+    private double backLeft;
+    private double sinceHint;
+    private double refuseLogLeft;
     private Hint hint;
     private int nextId = 1;
 
@@ -29,7 +41,7 @@ public final class Director {
     }
 
     public double menace() { return menace; }
-    public void setMenace(double value) { menace = Math.max(0, Math.min(100, value)); }
+    public void setMenace(double value) { menace = clampMenace(value); }
     public Stage stage() { return stage; }
     public Hint hint() { return hint; }
 
@@ -42,116 +54,181 @@ public final class Director {
         return tick(dt, c, player, wolf, seen, grid, null, null);
     }
 
-    public String tick(double dt, WerewolfConfig c, Vector3d player, Vector3d wolf, boolean seen, WalkGrid grid, String busy, String broke) {
+    public String tick(double dt, WerewolfConfig c, Vector3d player, Vector3d wolf, boolean seen, WalkGrid grid,
+                       String busy, String broke) {
+        updateMenace(dt, c, player, wolf, seen);
+        hooks.onTick(this, player, wolf);
+        if (stage == Stage.BACK) return tickBackStage(dt, c, broke);
+
+        refuseLogLeft -= dt;
+        if (menace >= c.menaceBreak) {
+            String backStage = tryBackStage(c, busy);
+            if (backStage != null || busy == null) return backStage;
+        }
+        return tickHint(dt, c, player, wolf, grid);
+    }
+
+    private void updateMenace(double dt, WerewolfConfig c, Vector3d player, Vector3d wolf, boolean seen) {
         if (player != null && wolf != null && stage == Stage.FRONT) {
-            double d = player.distance(wolf);
-            if (d <= c.menaceNearDistance) menace += c.menacePerSecondNear * (1 - d / c.menaceNearDistance) * dt;
+            double distance = player.distance(wolf);
+            if (distance <= c.menaceNearDistance) {
+                double closeness = 1 - distance / c.menaceNearDistance;
+                menace += c.menacePerSecondNear * closeness * dt;
+            }
             if (seen) menace += c.menacePerSecondSeen * dt;
         }
-        menace = Math.max(0, Math.min(100, menace - c.menaceDecayPerSecond * dt));
-        hooks.onTick(this, player, wolf);
-        if (stage == Stage.BACK && broke != null) {
+        menace = clampMenace(menace - c.menaceDecayPerSecond * dt);
+    }
+
+    private static double clampMenace(double value) {
+        return Math.max(0, Math.min(MAX_MENACE, value));
+    }
+
+    private String tickBackStage(double dt, WerewolfConfig c, String broke) {
+        if (broke != null) {
             stage = Stage.FRONT;
             sinceHint = 0;
-            return String.format("director: back stage cut short, the wolf's senses took over (%s), menace %.0f", broke, menace);
+            return String.format("director: back stage cut short, the wolf's senses took over (%s), menace %.0f",
+                    broke, menace);
         }
-        if (stage == Stage.BACK) {
-            backLeft -= dt;
-            if (backLeft > 0) return null;
-            stage = Stage.FRONT;
-            menace = c.menaceAfterBreak;
-            sinceHint = c.hintEverySeconds;
-            return String.format("director: front stage again, menace %.0f", menace);
+        backLeft -= dt;
+        if (backLeft > 0) return null;
+        stage = Stage.FRONT;
+        menace = c.menaceAfterBreak;
+        sinceHint = c.hintEverySeconds;
+        return String.format("director: front stage again, menace %.0f", menace);
+    }
+
+    private String tryBackStage(WerewolfConfig c, String busy) {
+        if (busy != null) {
+            if (refuseLogLeft > 0) return null;
+            refuseLogLeft = REFUSE_LOG_SECONDS;
+            return String.format("director: back stage refused, %s (menace %.0f)", busy, menace);
         }
-        refuseLogLeft -= dt;
-        if (menace >= c.menaceBreak && busy != null) {
-            if (refuseLogLeft <= 0) {
-                refuseLogLeft = REFUSE_LOG_SECONDS;
-                return String.format("director: back stage refused, %s (menace %.0f)", busy, menace);
-            }
-        } else if (menace >= c.menaceBreak) {
-            refuseLogLeft = 0;
-            stage = Stage.BACK;
-            backLeft = c.backStageSeconds;
-            hooks.onBackStage(this);
-            return String.format("director: menace %.0f, the wolf goes back stage for %.0fs", menace, c.backStageSeconds);
-        }
+        refuseLogLeft = 0;
+        stage = Stage.BACK;
+        backLeft = c.backStageSeconds;
+        hooks.onBackStage(this);
+        return String.format("director: menace %.0f, the wolf goes back stage for %.0fs", menace, c.backStageSeconds);
+    }
+
+    private String tickHint(double dt, WerewolfConfig c, Vector3d player, Vector3d wolf, WalkGrid grid) {
         sinceHint += dt;
         if (player == null || sinceHint < c.hintEverySeconds) return null;
-        if (hint != null && hint.radius() > 0 && sinceHint < c.hintMaxSeconds) {
-            boolean reached = wolf != null && wolf.distance(hint.at()) <= c.hintReachedDistance;
-            boolean playerLeft = player.distance(hint.at()) > hint.radius() * 1.5;
-            if (!reached && !playerLeft) return null;
-        }
+        if (hint != null && hint.radius() > 0 && sinceHint < c.hintMaxSeconds && !hintDone(c, player, wolf)) return null;
+
         sinceHint = 0;
-        double t = menace / 100, radius = c.hintRadiusCalm + (c.hintRadiusTense - c.hintRadiusCalm) * t;
-        int room = grid == null ? -1 : roomNear(player, radius, t >= c.hintTenseMenace / 100, grid);
+        double tension = menace / MAX_MENACE;
+        double radius = c.hintRadiusCalm + (c.hintRadiusTense - c.hintRadiusCalm) * tension;
+        boolean tense = tension >= c.hintTenseMenace / MAX_MENACE;
+        int room = grid == null ? -1 : roomNear(player, radius, tense, grid);
         Vector3d at = room >= 0 ? edgeOf(room, wolf, grid) : pointNear(player, radius, grid);
         if (at == null) return null;
+
         hint = new Hint(nextId++, at, radius, String.format("menace %.0f", menace), room);
-        return String.format("director: hint %d, search %s near %.0f %.0f %.0f (within %.0f of the player, menace %.0f)", hint.id(),
-                room >= 0 ? "room " + room + " along its walls" : "a point", at.x, at.y, at.z, radius, menace);
+        String where = room >= 0 ? "room " + room + " along its walls" : "a point";
+        return String.format("director: hint %d, search %s near %.0f %.0f %.0f (within %.0f of the player, menace %.0f)",
+                hint.id(), where, at.x, at.y, at.z, radius, menace);
+    }
+
+    private boolean hintDone(WerewolfConfig c, Vector3d player, Vector3d wolf) {
+        boolean reached = wolf != null && wolf.distance(hint.at()) <= c.hintReachedDistance;
+        boolean playerLeft = player.distance(hint.at()) > hint.radius() * PLAYER_LEFT_FACTOR;
+        return reached || playerLeft;
     }
 
     private int roomNear(Vector3d player, double radius, boolean tense, WalkGrid grid) {
         RoomGraph rooms = grid.rooms();
-        int own = rooms.regionOf(grid.nearest(player.x, player.y, player.z, 3));
-        List<Integer> near = new ArrayList<>();
-        if (own >= 0 && !rooms.region(own).doorway() && indoors(grid, rooms.region(own).cell())) near.add(own);
-        if (tense && own >= 0) {
-            for (int door : rooms.links(own).keySet()) {
-                if (!rooms.region(door).doorway()) addRoom(near, door, rooms, grid);
-                else for (int next : rooms.links(door).keySet()) addRoom(near, next, rooms, grid);
-            }
-        } else {
-            for (int i = 0; i < rooms.size(); i++) {
-                RoomGraph.Region r = rooms.region(i);
-                if (!r.doorway() && indoors(grid, r.cell()) && Math.hypot(r.x() - player.x, r.z() - player.z) + Math.abs(r.y() - player.y) * 2 <= radius) addRoom(near, i, rooms, grid);
-            }
-        }
-        if (hint != null && near.size() > 1) near.remove((Integer) hint.room());
-        return near.isEmpty() ? -1 : near.get(random.nextInt(near.size()));
+        int own = rooms.regionOf(grid.nearest(player.x, player.y, player.z, NEAREST_CELL_RADIUS));
+        List<Integer> candidates = new ArrayList<>();
+        if (own >= 0 && isIndoorRoom(own, rooms, grid)) candidates.add(own);
+
+        if (tense && own >= 0) addNeighbourRooms(candidates, own, rooms, grid);
+        else addRoomsWithin(candidates, player, radius, rooms, grid);
+
+        if (hint != null && candidates.size() > 1) candidates.remove((Integer) hint.room());
+        return candidates.isEmpty() ? -1 : candidates.get(random.nextInt(candidates.size()));
     }
 
-    private static void addRoom(List<Integer> list, int room, RoomGraph rooms, WalkGrid grid) {
-        if (room >= 0 && !rooms.region(room).doorway() && indoors(grid, rooms.region(room).cell()) && !list.contains(room)) list.add(room);
+    private static void addNeighbourRooms(List<Integer> candidates, int own, RoomGraph rooms, WalkGrid grid) {
+        for (int neighbour : rooms.links(own).keySet()) {
+            if (!rooms.region(neighbour).doorway()) {
+                addRoom(candidates, neighbour, rooms, grid);
+                continue;
+            }
+            for (int beyondDoor : rooms.links(neighbour).keySet()) addRoom(candidates, beyondDoor, rooms, grid);
+        }
+    }
+
+    private static void addRoomsWithin(List<Integer> candidates, Vector3d player, double radius, RoomGraph rooms,
+                                       WalkGrid grid) {
+        for (int i = 0; i < rooms.size(); i++) {
+            RoomGraph.Region r = rooms.region(i);
+            if (r.doorway() || !indoors(grid, r.cell())) continue;
+            double flat = Math.hypot(r.x() - player.x, r.z() - player.z);
+            double distance = flat + Math.abs(r.y() - player.y) * ROOM_HEIGHT_WEIGHT;
+            if (distance <= radius) addRoom(candidates, i, rooms, grid);
+        }
+    }
+
+    private static boolean isIndoorRoom(int room, RoomGraph rooms, WalkGrid grid) {
+        RoomGraph.Region r = rooms.region(room);
+        return !r.doorway() && indoors(grid, r.cell());
+    }
+
+    private static void addRoom(List<Integer> candidates, int room, RoomGraph rooms, WalkGrid grid) {
+        if (room >= 0 && isIndoorRoom(room, rooms, grid) && !candidates.contains(room)) candidates.add(room);
     }
 
     static boolean indoors(WalkGrid grid, int cell) {
-        for (int h = 2; h <= 10; h++) if (grid.blocks().solid(grid.x(cell), grid.y(cell) + h, grid.z(cell))) return true;
+        for (int h = ROOF_MIN; h <= ROOF_MAX; h++) {
+            if (grid.blocks().solid(grid.x(cell), grid.y(cell) + h, grid.z(cell))) return true;
+        }
         return false;
     }
 
     private Vector3d edgeOf(int room, Vector3d wolf, WalkGrid grid) {
-        RoomGraph rooms = grid.rooms();
-        List<Integer> edge = new ArrayList<>();
-        for (int c : rooms.cells(room)) {
-            long inside = grid.edges(c).stream().filter(e -> rooms.regionOf(e.to()) == room).count();
-            if (inside < 4 && indoors(grid, c)) edge.add(c);
-        }
-        if (edge.isEmpty()) edge.add(rooms.region(room).cell());
+        List<Integer> edge = wallCells(room, grid);
         int pick = edge.get(random.nextInt(edge.size()));
-        if (wolf != null) {
-            int far = pick;
-            for (int k = 0; k < 3; k++) {
-                int c = edge.get(random.nextInt(edge.size()));
-                double[] a = grid.center(c), b = grid.center(far);
-                if (Math.hypot(a[0] - wolf.x, a[2] - wolf.z) > Math.hypot(b[0] - wolf.x, b[2] - wolf.z)) far = c;
-            }
-            pick = far;
-        }
+        if (wolf != null) pick = farFromWolf(pick, edge, wolf, grid);
         double[] p = grid.center(pick);
         return new Vector3d(p[0], p[1], p[2]);
     }
 
+    private static List<Integer> wallCells(int room, WalkGrid grid) {
+        RoomGraph rooms = grid.rooms();
+        List<Integer> edge = new ArrayList<>();
+        for (int cell : rooms.cells(room)) {
+            long sidesInRoom = grid.edges(cell).stream().filter(e -> rooms.regionOf(e.to()) == room).count();
+            if (sidesInRoom < OPEN_SIDES && indoors(grid, cell)) edge.add(cell);
+        }
+        if (edge.isEmpty()) edge.add(rooms.region(room).cell());
+        return edge;
+    }
+
+    private int farFromWolf(int pick, List<Integer> edge, Vector3d wolf, WalkGrid grid) {
+        int far = pick;
+        for (int k = 0; k < FAR_EDGE_TRIES; k++) {
+            int candidate = edge.get(random.nextInt(edge.size()));
+            if (flatDistance(grid.center(candidate), wolf) > flatDistance(grid.center(far), wolf)) far = candidate;
+        }
+        return far;
+    }
+
+    private static double flatDistance(double[] at, Vector3d to) {
+        return Math.hypot(at[0] - to.x, at[2] - to.z);
+    }
+
     private Vector3d pointNear(Vector3d player, double radius, WalkGrid grid) {
-        for (int i = 0; i < 24; i++) {
-            double a = random.nextDouble() * Math.PI * 2, r = radius * (0.5 + 0.5 * random.nextDouble());
-            double x = player.x + Math.sin(a) * r, z = player.z + Math.cos(a) * r;
+        for (int i = 0; i < POINT_TRIES; i++) {
+            double angle = random.nextDouble() * Math.PI * 2;
+            double distance = radius * (0.5 + 0.5 * random.nextDouble());
+            double x = player.x + Math.sin(angle) * distance;
+            double z = player.z + Math.cos(angle) * distance;
             if (grid == null) return new Vector3d(x, player.y, z);
-            int c = grid.nearest(x, player.y, z, 3);
-            if (c >= 0 && indoors(grid, c)) {
-                double[] p = grid.center(c);
+            int cell = grid.nearest(x, player.y, z, NEAREST_CELL_RADIUS);
+            if (cell >= 0 && indoors(grid, cell)) {
+                double[] p = grid.center(cell);
                 return new Vector3d(p[0], p[1], p[2]);
             }
         }
