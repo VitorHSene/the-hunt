@@ -164,7 +164,7 @@ public final class WerewolfConfig {
     public String fxStepShakes = "Lab_Werewolf_Step_Heavy@5,Lab_Werewolf_Step@9,Lab_Werewolf_Step_Light@14";
     public double fxStepShakeIntensity = 0;
     public boolean fxHidden = true;
-    public String fxBreathSound = "SFX_Lab_Breath";
+    public String fxBreathSound = "";
     public double fxBreathSeconds = 3.6;
     public double fxBreathVolume = 0.9;
     public double fxHiddenNearDistance = 7;

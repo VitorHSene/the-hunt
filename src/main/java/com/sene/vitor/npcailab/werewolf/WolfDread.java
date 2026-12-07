@@ -240,7 +240,7 @@ final class WolfDread {
         WerewolfConfig c = w.config();
         StringBuilder b = new StringBuilder();
         for (String id : new String[]{c.fxHeartSound, c.fxBreathSound})
-            b.append(' ').append(id).append(SoundEvent.getAssetMap().getIndex(id) >= 0 ? " ok" : " MISSING");
+            if (!id.isBlank()) b.append(' ').append(id).append(SoundEvent.getAssetMap().getIndex(id) >= 0 ? " ok" : " MISSING");
         for (String band : (c.fxHitShake + "," + c.jumpscareShake + "," + c.fxStepShakes).split(",")) {
             String id = band.split("@")[0].trim();
             if (!id.isEmpty()) b.append(' ').append(id).append(CameraEffect.getAssetMap().getAsset(id) != null ? " ok" : " MISSING");
