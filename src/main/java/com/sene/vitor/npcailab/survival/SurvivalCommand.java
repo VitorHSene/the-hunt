@@ -207,7 +207,7 @@ final class SurvivalCommand extends AbstractCommandCollection {
             }
             String k = ctx.provided(kind) ? kind.get(ctx) : "";
             boolean atLook = ctx.provided(look) && look.get(ctx);
-            Vector3d feet = SurvivalMode.position(store, ref);
+            Vector3d feet = SurvivalFx.position(store, ref);
             HeadRotation head = store.getComponent(ref, HeadRotation.getComponentType());
             float yaw = head == null ? 0f : head.getRotation().yaw();
             int[] cell = {(int) Math.floor(feet.x), (int) Math.floor(feet.y), (int) Math.floor(feet.z)};
@@ -218,7 +218,7 @@ final class SurvivalCommand extends AbstractCommandCollection {
                     reply(ctx, "No block in reach where you look.");
                     return;
                 }
-                hitBlock = SurvivalMode.blockAt(world, hit[0], hit[1], hit[2]);
+                hitBlock = MapBlocks.blockAt(world, hit[0], hit[1], hit[2]);
                 boolean on = t == Type.key || t == Type.throwable || t == Type.food;
                 cell = on ? new int[]{hit[0], hit[1] + 1, hit[2]} : hit;
                 yaw += (float) Math.PI;
@@ -250,7 +250,7 @@ final class SurvivalCommand extends AbstractCommandCollection {
                     s.sy = size[1];
                     s.sz = size[2];
                     s.kind = "";
-                    String inBox = SurvivalMode.blockAt(world, cell[0], cell[1], cell[2]);
+                    String inBox = MapBlocks.blockAt(world, cell[0], cell[1], cell[2]);
                     s.block = inBox != null && inBox.contains("Door") ? "" : mode.config().doorBlock;
                 }
                 default -> {}
@@ -270,7 +270,7 @@ final class SurvivalCommand extends AbstractCommandCollection {
         Vector3d to = new Vector3d(from).add(dir.x * 8, dir.y * 8, dir.z * 8);
         int[][] hit = {null};
         BlockIterator.iterateFromTo(from.x, from.y, from.z, to.x, to.y, to.z, (x, y, z, a, b, c, d, e, f) -> {
-            String id = SurvivalMode.blockAt(world, x, y, z);
+            String id = MapBlocks.blockAt(world, x, y, z);
             if (id != null && !id.equals("Empty") && !id.equals("Barrier")) {
                 hit[0] = new int[]{x, y, z};
                 return false;
@@ -287,7 +287,7 @@ final class SurvivalCommand extends AbstractCommandCollection {
 
         @Override
         protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player, World world) {
-            Vector3d p = SurvivalMode.position(store, ref);
+            Vector3d p = SurvivalFx.position(store, ref);
             String only = ctx.provided(type) ? type.get(ctx).toLowerCase() : null;
             Spot best = mode.layout().spots.stream()
                     .filter(s -> only == null || s.type.name().equals(only))
@@ -358,13 +358,13 @@ final class SurvivalCommand extends AbstractCommandCollection {
 
         @Override
         protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player, World world) {
-            Vector3d feet = SurvivalMode.position(store, ref);
+            Vector3d feet = SurvivalFx.position(store, ref);
             HeadRotation head = store.getComponent(ref, HeadRotation.getComponentType());
             if (feet == null) return;
             int[] hit = lookedAt(store, ref, world, feet, head);
             String line = String.format("%s | at %.1f %.1f %.1f | yaw %.0f pitch %.0f | aiming %s | %s%n", LocalDateTime.now().withNano(0),
                     feet.x, feet.y, feet.z, head == null ? 0 : Math.toDegrees(head.getRotation().yaw()), head == null ? 0 : Math.toDegrees(head.getRotation().pitch()),
-                    hit == null ? "nothing within 8" : hit[0] + " " + hit[1] + " " + hit[2] + " " + SurvivalMode.blockAt(world, hit[0], hit[1], hit[2]), note.get(ctx));
+                    hit == null ? "nothing within 8" : hit[0] + " " + hit[1] + " " + hit[2] + " " + MapBlocks.blockAt(world, hit[0], hit[1], hit[2]), note.get(ctx));
             try {
                 Path file = mode.dataDir().resolve("bugs.txt");
                 Files.createDirectories(file.getParent());
@@ -448,7 +448,7 @@ final class SurvivalCommand extends AbstractCommandCollection {
                     reply(ctx, "No item " + id + ".");
                     continue;
                 }
-                SurvivalMode.give(store, ref, id, 1);
+                PlayerKit.give(store, ref, id, 1);
                 reply(ctx, "Gave " + id + ".");
             }
         }
@@ -465,7 +465,7 @@ final class SurvivalCommand extends AbstractCommandCollection {
             MapLayout l = mode.layout();
             switch (action.get(ctx).toLowerCase()) {
                 case "add" -> {
-                    Vector3d feet = SurvivalMode.position(store, ref);
+                    Vector3d feet = SurvivalFx.position(store, ref);
                     HeadRotation head = store.getComponent(ref, HeadRotation.getComponentType());
                     double eye = ModelComponent.getEyeHeight(ref, store);
                     Vector3d dir = Transform.getDirection(head.getRotation().pitch(), head.getRotation().yaw());

@@ -24,7 +24,7 @@ final class KeyGuide {
 
     static Cells cells(World w, String doorGlobs) {
         return (x, y, z) -> {
-            int id = SurvivalMode.blockIdAt(w, x, y, z);
+            int id = MapBlocks.blockIdAt(w, x, y, z);
             if (id == 0) return true;
             if (id < 0) return false;
             BlockType t = BlockType.getAssetMap().getAsset(id);

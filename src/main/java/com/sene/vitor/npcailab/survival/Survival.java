@@ -104,7 +104,7 @@ public final class Survival {
     }
 
     public static boolean setBlock(World world, int x, int y, int z, String blockId, int rotation) {
-        return SurvivalMode.setBlock(world, x, y, z, blockId, rotation);
+        return MapBlocks.setBlock(world, x, y, z, blockId, rotation);
     }
 
     public static World world() {
