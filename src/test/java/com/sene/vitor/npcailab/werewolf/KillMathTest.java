@@ -5,6 +5,7 @@ import org.joml.Vector3d;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class KillMathTest {
 
@@ -17,13 +18,17 @@ class KillMathTest {
     }
 
     @Test
-    void jumpscareCameraSitsBetweenAndAimsAtTheFace() {
-        Vector3d face = new Vector3d(10, 66, 20), player = new Vector3d(10, 65.6, 23);
-        WolfJumpscare.Shot s = WolfJumpscare.shot(face, player, 1.1);
-        assertEquals(1.1, s.cam().distance(face), 1e-9);
-        double dx = face.x - s.cam().x, dz = face.z - s.cam().z, h = Math.hypot(dx, dz);
+    void jumpscareLooksFromTheEyeAtTheFace() {
+        Vector3d player = new Vector3d(10, 64, 23), wolf = new Vector3d(10, 64, 15);
+        Vector3d stand = WolfJumpscare.inFrontOf(player, wolf, 1.6);
+        assertEquals(10, stand.x, 1e-9);
+        assertEquals(21.4, stand.z, 1e-9);
+        Vector3d eye = new Vector3d(player).add(0, 1.6, 0), face = new Vector3d(stand).add(0, 2.3, 0);
+        WolfJumpscare.Shot s = WolfJumpscare.aim(eye, face);
+        double dx = face.x - eye.x, dz = face.z - eye.z, h = Math.hypot(dx, dz);
         assertEquals(dx / h, -Math.sin(s.yaw()), 1e-6);
         assertEquals(dz / h, -Math.cos(s.yaw()), 1e-6);
-        assertEquals(Math.atan2(face.y - s.cam().y, h), s.pitch(), 1e-6);
+        assertEquals(Math.atan2(face.y - eye.y, h), s.pitch(), 1e-6);
+        assertTrue(s.pitch() > 0);
     }
 }

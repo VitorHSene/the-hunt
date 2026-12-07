@@ -17,11 +17,14 @@ import com.hypixel.hytale.server.core.asset.type.camera.CameraEffect;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.entity.AnimationUtils;
 import com.hypixel.hytale.server.core.entity.entities.player.CameraManager;
+import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.sene.vitor.npcailab.survival.Survival;
 import org.joml.Vector3d;
 
@@ -53,24 +56,27 @@ final class WolfJumpscare {
         UUID uuid = pr.getUuid();
         if (!ACTIVE.add(uuid)) return true;
         WerewolfConfig c = w.config();
-        Vector3d eyes = new Vector3d(wolfAt).add(0, ModelComponent.getEyeHeight(wolf, store), 0);
-        Vector3d look = new Vector3d(eyes).sub(0, c.jumpscareLookDrop, 0);
-        Vector3d toward = new Vector3d(playerAt).add(0, ModelComponent.getEyeHeight(player, store), 0);
-        Shot shot = shot(look, toward, c.jumpscareCameraDistance);
+        double eyeHeight = ModelComponent.getEyeHeight(player, store);
+        Vector3d eye = new Vector3d(playerAt).add(0, eyeHeight, 0);
+        Vector3d wolfStand = inFrontOf(playerAt, wolfAt, c.jumpscareWolfDistance);
+        faceWolf(store, wolf, wolfStand, playerAt);
+        Vector3d face = new Vector3d(wolfStand).add(0, c.jumpscareFaceHeight, 0);
+        Shot shot = aim(eye, face);
 
         w.dread().stop(uuid, "jumpscare");
         if (c.jumpscareFlashSeconds > 0) Survival.flash(uuid, Survival.Flash.WHITE, c.jumpscareFlashSeconds, false);
         Survival.freeze(uuid, true);
         ServerCameraSettings s = new ServerCameraSettings();
-        s.attachedToType = AttachedToType.None;
-        s.isFirstPerson = false;
-        s.positionType = PositionType.Custom;
-        s.position = new Position(shot.cam.x, shot.cam.y, shot.cam.z);
+        s.attachedToType = AttachedToType.LocalPlayer;
+        s.isFirstPerson = true;
+        s.positionType = PositionType.AttachedToPlusOffset;
+        s.positionOffset = new Position(0, eyeHeight, 0);
         s.rotationType = RotationType.Custom;
         s.rotation = new Direction(shot.yaw, shot.pitch, 0f);
         s.allowPitchControls = false;
         s.hideHeldItem = true;
         s.displayCursor = false;
+        s.skipCharacterPhysics = false;
         pr.getPacketHandler().writeNoCache(new SetServerCamera(ClientCameraView.Custom, true, s));
 
         if (!c.jumpscareAnimation.isBlank()) AnimationUtils.playAnimation(wolf, AnimationSlot.Action,
@@ -84,9 +90,11 @@ final class WolfJumpscare {
         CameraEffect shake = c.jumpscareShake.isBlank() ? null : CameraEffect.getAssetMap().getAsset(c.jumpscareShake);
         if (shake != null) pr.getPacketHandler().writeNoCache(c.jumpscareShakeIntensity > 0 ? shake.createCameraShakePacket((float) c.jumpscareShakeIntensity) : shake.createCameraShakePacket());
         else if (!c.jumpscareShake.isBlank()) w.warn("jumpscare: no camera effect %s", c.jumpscareShake);
-        w.log("jumpscare: start for %s, wolf %.1f b away, camera %.1f b from its eyes, %s, %.1f s, flash %.2f s, "
-                + "shake %s", pr.getUsername(), wolfAt.distance(playerAt),
-                c.jumpscareCameraDistance, c.jumpscareAnimation, c.jumpscareSeconds, c.jumpscareFlashSeconds, shake == null ? "none" : c.jumpscareShake);
+        w.log("jumpscare: start for %s, wolf was %.1f b away, pulled to %.1f %.1f %.1f (%.1f b), camera at the eye %.1f %.1f %.1f "
+                + "yaw %.0f pitch %.0f toward the face %.1f %.1f %.1f, %s, %.1f s, shake %s", pr.getUsername(),
+                wolfAt.distance(playerAt), wolfStand.x, wolfStand.y, wolfStand.z, flat(wolfStand, playerAt), eye.x, eye.y,
+                eye.z, Math.toDegrees(shot.yaw), Math.toDegrees(shot.pitch), face.x, face.y, face.z,
+                c.jumpscareAnimation, c.jumpscareSeconds, shake == null ? "none" : c.jumpscareShake);
 
         World world = store.getExternalData().getWorld();
         long fadeAt = (long) (Math.max(0, c.jumpscareSeconds - c.jumpscareFadeSeconds) * 1000);
@@ -108,11 +116,39 @@ final class WolfJumpscare {
 
     record Shot(Vector3d cam, float yaw, float pitch) {}
 
-    static Shot shot(Vector3d look, Vector3d toward, double distance) {
-        Vector3d dir = new Vector3d(toward).sub(look);
-        if (dir.lengthSquared() < 1e-9) dir.set(0, 0, -1);
-        Vector3d cam = new Vector3d(dir).normalize(distance).add(look);
+    static Shot aim(Vector3d cam, Vector3d look) {
         double dx = look.x - cam.x, dy = look.y - cam.y, dz = look.z - cam.z;
-        return new Shot(cam, (float) (Math.atan2(dx, dz) + Math.PI), (float) Math.atan2(dy, Math.hypot(dx, dz)));
+        return new Shot(cam, yawToward(dx, dz), (float) Math.atan2(dy, Math.hypot(dx, dz)));
+    }
+
+    static float yawToward(double dx, double dz) {
+        return (float) (Math.atan2(dx, dz) + Math.PI);
+    }
+
+    static Vector3d inFrontOf(Vector3d player, Vector3d wolf, double distance) {
+        double dx = wolf.x - player.x, dz = wolf.z - player.z, h = Math.hypot(dx, dz);
+        if (h < 1e-6) {
+            dx = 0;
+            dz = 1;
+            h = 1;
+        }
+        return new Vector3d(player.x + dx / h * distance, player.y, player.z + dz / h * distance);
+    }
+
+    private static double flat(Vector3d a, Vector3d b) {
+        return Math.hypot(a.x - b.x, a.z - b.z);
+    }
+
+    private static void faceWolf(Store<EntityStore> store, Ref<EntityStore> wolf, Vector3d at, Vector3d player) {
+        NPCComponent npc = store.getComponent(wolf, NPCComponent.getComponentType());
+        if (npc != null) npc.moveTo(wolf, at.x, at.y, at.z, store);
+        float yaw = yawToward(player.x - at.x, player.z - at.z);
+        TransformComponent body = store.getComponent(wolf, TransformComponent.getComponentType());
+        if (body != null) body.getRotation().setYaw(yaw);
+        HeadRotation head = store.getComponent(wolf, HeadRotation.getComponentType());
+        if (head != null) {
+            head.getRotation().setYaw(yaw);
+            head.getRotation().setPitch(0f);
+        }
     }
 }
