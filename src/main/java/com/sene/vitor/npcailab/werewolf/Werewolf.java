@@ -24,6 +24,7 @@ import com.hypixel.hytale.server.npc.NPCPlugin;
 import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hypixel.hytale.server.npc.role.support.MarkedEntitySupport;
 import com.hypixel.hytale.server.npc.role.support.StateSupport;
+import com.sene.vitor.npcailab.Perf;
 import com.sene.vitor.npcailab.hearing.NoiseMemory;
 import com.sene.vitor.npcailab.survival.Match;
 import com.sene.vitor.npcailab.survival.Survival;
@@ -116,15 +117,19 @@ public final class Werewolf {
                 Store<EntityStore> store = w.getEntityStore().getStore();
                 boolean alive = ref != null && ref.isValid();
                 String state = alive ? stateOf(store, ref) : null;
+                long started = Perf.start();
                 int step = alive ? footsteps.tick(config, store, ref, config.stepsEverySeconds, state) : 0;
                 dread.tick(store, alive ? ref : null, state, step);
+                Perf.stop("WolfFx", started);
             });
         }, 1000, (long) (config.stepsEverySeconds * 1000), TimeUnit.MILLISECONDS);
         HytaleServer.get().getTaskScheduler().scheduleAtFixedRate(() -> {
             World w = Survival.world();
             Ref<EntityStore> ref = wolf();
             if (w != null && ref != null) w.execute(() -> {
+                long started = Perf.start();
                 if (ref.isValid()) debugDraw.draw(this, w.getEntityStore().getStore(), ref, WolfMind.of(ref));
+                Perf.stop("DebugDraw", started);
             });
         }, 1000, (long) (config.debugEverySeconds * 1000), TimeUnit.MILLISECONDS);
     }
@@ -270,6 +275,12 @@ public final class Werewolf {
     }
 
     private void tick() {
+        long started = Perf.start();
+        tickMind();
+        Perf.stop("WolfTick", started);
+    }
+
+    private void tickMind() {
         long now = System.nanoTime();
         double dt = lastTickNanos == 0 ? 0 : Math.min(2, (now - lastTickNanos) / 1e9);
         lastTickNanos = now;
@@ -277,20 +288,28 @@ public final class Werewolf {
         Ref<EntityStore> ref = wolf();
         if (w == null || ref == null) return;
         Store<EntityStore> store = w.getEntityStore().getStore();
+        long t = Perf.start();
         nav.keepTicking();
         logPreyDeaths(store);
+        Perf.stop("WolfTick.nav", t);
         WolfMind mind = WolfMind.of(ref);
         Vector3d at = position(store, ref);
         String state = stateOf(store, ref);
         String top = state.contains(".") ? state.substring(0, state.indexOf('.')) : state;
         Vector3d player = player(store);
+        t = Perf.start();
         feedSuspicion(mind, at, player, top, dt);
+        Perf.stop("WolfTick.suspicion", t);
+        t = Perf.start();
         tickDirector(dt, mind, at, player, top);
+        Perf.stop("WolfTick.director", t);
         logLookBack(store, ref, mind, top);
         mind.top = top;
         if (!config.debug) return;
+        t = Perf.start();
         logStateChange(store, ref, mind, at, state);
         logWhereabouts(store, ref, mind, at, state);
+        Perf.stop("WolfTick.logs", t);
     }
 
     private void tickDirector(double dt, WolfMind mind, Vector3d at, Vector3d player, String top) {

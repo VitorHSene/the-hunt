@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hypixel.hytale.server.npc.corecomponents.EntityFilterBase;
 import com.hypixel.hytale.server.npc.instructions.ExecutionSupport;
+import com.sene.vitor.npcailab.Perf;
 import com.sene.vitor.npcailab.survival.Survival;
 
 import javax.annotation.Nonnull;
@@ -17,6 +18,14 @@ public class EntityFilterWolfHidden extends EntityFilterBase {
 
     @Override
     public boolean matchesEntity(@Nonnull Ref<EntityStore> ref, @Nonnull Ref<EntityStore> target,
+            @Nonnull ExecutionSupport support, @Nonnull Store<EntityStore> store) {
+        long started = Perf.start();
+        boolean result = evaluate(ref, target, support, store);
+        Perf.stop("WolfHiddenFilter", started);
+        return result;
+    }
+
+    private boolean evaluate(@Nonnull Ref<EntityStore> ref, @Nonnull Ref<EntityStore> target,
             @Nonnull ExecutionSupport support, @Nonnull Store<EntityStore> store) {
         return isHidden(store, target);
     }

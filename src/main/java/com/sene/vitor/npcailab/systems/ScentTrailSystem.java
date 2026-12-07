@@ -12,6 +12,7 @@ import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.sene.vitor.npcailab.Perf;
 import com.sene.vitor.npcailab.config.SensesConfig;
 import com.sene.vitor.npcailab.hearing.Hearing;
 import com.sene.vitor.npcailab.scent.ScentTrails;
@@ -46,6 +47,13 @@ public final class ScentTrailSystem extends EntityTickingSystem<EntityStore> {
 
     @Override
     public void tick(float dt, int index, @Nonnull ArchetypeChunk<EntityStore> chunk, @Nonnull Store<EntityStore> store,
+                     @Nonnull CommandBuffer<EntityStore> commandBuffer) {
+        long started = Perf.start();
+        tickEntity(dt, index, chunk, store, commandBuffer);
+        Perf.stop("ScentTrail", started);
+    }
+
+    private void tickEntity(float dt, int index, @Nonnull ArchetypeChunk<EntityStore> chunk, @Nonnull Store<EntityStore> store,
                      @Nonnull CommandBuffer<EntityStore> commandBuffer) {
         SensesConfig config = senses.config();
         if (config.scentEveryBlocks <= 0) return;

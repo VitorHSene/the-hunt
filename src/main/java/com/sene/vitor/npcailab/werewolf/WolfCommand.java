@@ -2,6 +2,7 @@ package com.sene.vitor.npcailab.werewolf;
 
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.server.core.HytaleServer;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.command.system.CommandContext;
 import com.hypixel.hytale.server.core.command.system.arguments.system.OptionalArg;
@@ -16,6 +17,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.role.RoleDebugFlags;
 import com.hypixel.hytale.server.npc.role.support.DebugSupport;
+import com.sene.vitor.npcailab.Perf;
 import com.sene.vitor.npcailab.survival.Survival;
 import com.sene.vitor.npcailab.survival.SurvivalEvents;
 import com.sene.vitor.npcailab.werewolf.debug.NavCommand;
@@ -24,6 +26,7 @@ import com.sene.vitor.npcailab.werewolf.director.Director;
 import org.joml.Vector3d;
 
 import java.util.EnumSet;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 final class WolfCommand extends AbstractCommandCollection {
@@ -47,6 +50,7 @@ final class WolfCommand extends AbstractCommandCollection {
         addSubCommand(new Debug());
         addSubCommand(new Jumpscare());
         addSubCommand(new Noise());
+        addSubCommand(new PerfCmd());
         addSubCommand(new PlaceCmd("goto",
                 "The director orders the wolf to search at a place (as a front-stage hint)", at -> {
             Director.Hint h = wolf.director().order(at);
@@ -108,6 +112,8 @@ final class WolfCommand extends AbstractCommandCollection {
                 m.searchedRooms.size(), m.searchedSpots.size(), m.searchKind.isEmpty() ? "-" : m.searchKind + " " + m.searchId,
                 director, m.note);
     }
+
+    private static final double DEFAULT_PERF_SECONDS = 30;
 
     private static final EnumSet<RoleDebugFlags> VIS = EnumSet.of(
             RoleDebugFlags.VisSensorRanges, RoleDebugFlags.VisMarkedTargets,
@@ -324,6 +330,22 @@ final class WolfCommand extends AbstractCommandCollection {
                 wolf.director().setMenace(v);
                 wolf.log("director: menace set to %.0f", v);
             });
+        }
+    }
+
+    private final class PerfCmd extends CommandBase {
+        private final OptionalArg<Double> seconds = withOptionalArg("seconds", "How long to sample (default 30)",
+                ArgTypes.DOUBLE);
+
+        PerfCmd() { super("perf", "Time what the wolf costs per server tick, then log the result"); setPermissionGroups("OP"); }
+
+        @Override
+        protected void executeSync(CommandContext ctx) {
+            double s = seconds.get(ctx) == null ? DEFAULT_PERF_SECONDS : seconds.get(ctx);
+            Perf.begin();
+            reply(ctx, String.format("Sampling the wolf for %.0f s.", s));
+            HytaleServer.get().getTaskScheduler().schedule(() -> wolf.log("%s", Perf.finish()),
+                    (long) (s * 1000), TimeUnit.MILLISECONDS);
         }
     }
 

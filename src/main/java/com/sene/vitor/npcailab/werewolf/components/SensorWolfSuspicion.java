@@ -8,6 +8,7 @@ import com.hypixel.hytale.server.npc.corecomponents.SensorBase;
 import com.hypixel.hytale.server.npc.instructions.ExecutionSupport;
 import com.hypixel.hytale.server.npc.sensorinfo.InfoProvider;
 import com.hypixel.hytale.server.npc.sensorinfo.PositionProvider;
+import com.sene.vitor.npcailab.Perf;
 import com.sene.vitor.npcailab.werewolf.Suspicion;
 import com.sene.vitor.npcailab.werewolf.Werewolf;
 import com.sene.vitor.npcailab.werewolf.WolfMind;
@@ -36,6 +37,14 @@ public class SensorWolfSuspicion extends SensorBase {
 
     @Override
     public boolean matches(@Nonnull Ref<EntityStore> ref, @Nonnull ExecutionSupport support, double dt,
+            @Nonnull Store<EntityStore> store) {
+        long started = Perf.start();
+        boolean result = evaluate(ref, support, dt, store);
+        Perf.stop("WolfSuspicion", started);
+        return result;
+    }
+
+    private boolean evaluate(@Nonnull Ref<EntityStore> ref, @Nonnull ExecutionSupport support, double dt,
             @Nonnull Store<EntityStore> store) {
         target.clear();
         Werewolf wolf = Werewolf.get();

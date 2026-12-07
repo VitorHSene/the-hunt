@@ -2,6 +2,7 @@ package com.sene.vitor.npcailab.corecomponents.hearing;
 
 import org.joml.Vector3d;
 
+import com.sene.vitor.npcailab.Perf;
 import com.sene.vitor.npcailab.corecomponents.hearing.builders.BuilderSensorHeardNoise;
 import com.sene.vitor.npcailab.hearing.NoiseMemory;
 
@@ -34,6 +35,14 @@ public class SensorHeardNoise extends SensorBase {
 
     @Override
     public boolean matches(@Nonnull Ref<EntityStore> ref, @Nonnull ExecutionSupport executionSupport, double dt,
+                           @Nonnull Store<EntityStore> store) {
+        long started = Perf.start();
+        boolean result = evaluate(ref, executionSupport, dt, store);
+        Perf.stop("HeardNoise", started);
+        return result;
+    }
+
+    private boolean evaluate(@Nonnull Ref<EntityStore> ref, @Nonnull ExecutionSupport executionSupport, double dt,
                            @Nonnull Store<EntityStore> store) {
         NoiseMemory.listen(ref);
         if (!super.matches(ref, executionSupport, dt, store)) {

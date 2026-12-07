@@ -1,5 +1,6 @@
 package com.sene.vitor.npcailab.systems;
 
+import com.sene.vitor.npcailab.Perf;
 import com.sene.vitor.npcailab.config.SensesConfig;
 import com.sene.vitor.npcailab.hearing.Hearing;
 import com.sene.vitor.npcailab.hearing.Noise;
@@ -51,6 +52,13 @@ public final class MovementNoiseSystem extends EntityTickingSystem<EntityStore> 
 
     @Override
     public void tick(float dt, int index, @Nonnull ArchetypeChunk<EntityStore> chunk, @Nonnull Store<EntityStore> store,
+                     @Nonnull CommandBuffer<EntityStore> commandBuffer) {
+        long started = Perf.start();
+        tickEntity(dt, index, chunk, store, commandBuffer);
+        Perf.stop("MovementNoise", started);
+    }
+
+    private void tickEntity(float dt, int index, @Nonnull ArchetypeChunk<EntityStore> chunk, @Nonnull Store<EntityStore> store,
                      @Nonnull CommandBuffer<EntityStore> commandBuffer) {
         Ref<EntityStore> ref = chunk.getReferenceTo(index);
         MovementStatesComponent movement = chunk.getComponent(index, MovementStatesComponent.getComponentType());

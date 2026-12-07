@@ -1,5 +1,7 @@
 package com.sene.vitor.npcailab.nav;
 
+import com.sene.vitor.npcailab.Perf;
+
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.Collections;
@@ -73,6 +75,13 @@ public final class PathRequest {
     }
 
     public Status step(int budget) {
+        long started = Perf.start();
+        Status result = search(budget);
+        Perf.stop("WolfRoute.path", started);
+        return result;
+    }
+
+    private Status search(int budget) {
         for (int i = 0; i < budget && status == Status.RUNNING; i++) {
             Node node = open.poll();
             if (node == null || expanded >= maxExpansions) {

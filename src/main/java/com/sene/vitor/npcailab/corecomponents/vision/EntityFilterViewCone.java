@@ -15,6 +15,7 @@ import com.hypixel.hytale.server.npc.instructions.ExecutionSupport;
 import com.hypixel.hytale.server.npc.instructions.Instruction;
 import com.hypixel.hytale.server.npc.role.RoleDebugFlags;
 import com.hypixel.hytale.server.npc.util.IAnnotatedComponent;
+import com.sene.vitor.npcailab.Perf;
 import com.sene.vitor.npcailab.corecomponents.vision.builders.BuilderEntityFilterViewCone;
 import org.joml.Vector3d;
 
@@ -43,6 +44,14 @@ public class EntityFilterViewCone extends EntityFilterBase {
 
     @Override
     public boolean matchesEntity(@Nonnull Ref<EntityStore> ref, @Nonnull Ref<EntityStore> target,
+            @Nonnull ExecutionSupport support, @Nonnull Store<EntityStore> store) {
+        long started = Perf.start();
+        boolean result = evaluate(ref, target, support, store);
+        Perf.stop("ViewCone", started);
+        return result;
+    }
+
+    private boolean evaluate(@Nonnull Ref<EntityStore> ref, @Nonnull Ref<EntityStore> target,
             @Nonnull ExecutionSupport support, @Nonnull Store<EntityStore> store) {
         TransformComponent self = store.getComponent(ref, TransformComponent.getComponentType());
         HeadRotation head = store.getComponent(ref, HeadRotation.getComponentType());

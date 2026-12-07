@@ -7,6 +7,7 @@ import com.hypixel.hytale.server.npc.asset.builder.BuilderSupport;
 import com.hypixel.hytale.server.npc.corecomponents.ActionBase;
 import com.hypixel.hytale.server.npc.instructions.ExecutionSupport;
 import com.hypixel.hytale.server.npc.sensorinfo.InfoProvider;
+import com.sene.vitor.npcailab.Perf;
 import com.sene.vitor.npcailab.survival.Survival;
 import com.sene.vitor.npcailab.werewolf.Werewolf;
 import com.sene.vitor.npcailab.werewolf.WerewolfConfig;
@@ -37,6 +38,14 @@ public class ActionWolfMeter extends ActionBase {
 
     @Override
     public boolean execute(@Nonnull Ref<EntityStore> ref, @Nonnull ExecutionSupport support,
+            @Nullable InfoProvider info, double dt, @Nonnull Store<EntityStore> store) {
+        long started = Perf.start();
+        boolean result = evaluate(ref, support, info, dt, store);
+        Perf.stop("WolfMeterAction", started);
+        return result;
+    }
+
+    private boolean evaluate(@Nonnull Ref<EntityStore> ref, @Nonnull ExecutionSupport support,
             @Nullable InfoProvider info, double dt, @Nonnull Store<EntityStore> store) {
         super.execute(ref, support, info, dt, store);
         Ref<EntityStore> target = info != null && info.getPositionProvider() != null ? info.getPositionProvider().getTarget() : null;

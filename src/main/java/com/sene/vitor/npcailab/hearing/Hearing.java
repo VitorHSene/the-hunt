@@ -1,5 +1,6 @@
 package com.sene.vitor.npcailab.hearing;
 
+import com.sene.vitor.npcailab.Perf;
 import com.sene.vitor.npcailab.config.SensesConfig;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
@@ -56,12 +57,20 @@ public final class Hearing {
     }
 
     public void emit(World world, Noise noise) {
+        long started = Perf.start();
+        hear(world, noise);
+        Perf.stop("Hearing.emit", started);
+    }
+
+    private void hear(World world, Noise noise) {
         Store<EntityStore> store = world.getEntityStore().getStore();
         boolean everywhere = SensesConfig.matchesAny(noise.kind(), config.alwaysHeard);
         List<Ref<EntityStore>> nearby = new ArrayList<>();
+        long collectStarted = Perf.start();
         store.getResource(EntityModule.get().getEntitySpatialResourceType())
                 .getSpatialStructure()
                 .collect(noise.position(), everywhere ? config.alwaysHeardRange : noise.maxDistance(), nearby);
+        Perf.stop("Hearing.collect", collectStarted);
 
         Set<Ref<EntityStore>> told = new HashSet<>();
         for (Ref<EntityStore> listener : nearby) {
@@ -76,11 +85,16 @@ public final class Hearing {
             double distance = noise.position().distance(ear);
             double distanceGain = everywhere ? 1 : distanceGain(distance, noise.startDistance(), noise.maxDistance());
             if (distanceGain <= 0) continue;
+            long wallsStarted = Perf.start();
             double wallGain = everywhere ? 1 : wallGain(world, noise.position(), ear);
+            Perf.stop("Hearing.walls", wallsStarted);
             double volume = distanceGain * wallGain;
             if (volume < config.minAudible) continue;
 
+            long rememberStarted = Perf.start();
             remember(listener, noise, volume);
+            Perf.stop("Hearing.remember", rememberStarted);
+            long logStarted = Perf.start();
             if (config.debug) {
                 logger.at(Level.INFO).log(
                         "[NpcAiLab] hearing: %s at %.0f %.0f %.0f -> %s heard %.2f (distance %.1f, gain %.2f, walls %.2f)",
@@ -88,6 +102,7 @@ public final class Hearing {
                         npc.getRoleName(), volume, distance, distanceGain, wallGain);
                 showHeard(store, ear, volume);
             }
+            Perf.stop("Hearing.log", logStarted);
             if (volume >= config.packShareMinVolume) tellPack(store, listener, npc, feet, noise, volume, told);
         }
     }

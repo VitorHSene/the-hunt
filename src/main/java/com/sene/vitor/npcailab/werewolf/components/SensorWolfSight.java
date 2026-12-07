@@ -1,5 +1,6 @@
 package com.sene.vitor.npcailab.werewolf.components;
 
+import com.sene.vitor.npcailab.Perf;
 import com.sene.vitor.npcailab.werewolf.Werewolf;
 
 import com.hypixel.hytale.component.Ref;
@@ -39,6 +40,14 @@ public class SensorWolfSight extends SensorBase {
 
     @Override
     public boolean matches(@Nonnull Ref<EntityStore> ref, @Nonnull ExecutionSupport support, double dt,
+            @Nonnull Store<EntityStore> store) {
+        long started = Perf.start();
+        boolean result = evaluate(ref, support, dt, store);
+        Perf.stop("WolfSight", started);
+        return result;
+    }
+
+    private boolean evaluate(@Nonnull Ref<EntityStore> ref, @Nonnull ExecutionSupport support, double dt,
             @Nonnull Store<EntityStore> store) {
         if (!super.matches(ref, support, dt, store)) {
             target.clear();

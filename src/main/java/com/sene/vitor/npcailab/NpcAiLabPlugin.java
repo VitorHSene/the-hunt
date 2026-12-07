@@ -19,6 +19,7 @@ import com.sene.vitor.npcailab.survival.SurvivalMode;
 import com.sene.vitor.npcailab.survival.SurvivalSetup;
 import com.sene.vitor.npcailab.systems.BreakNoiseSystem;
 import com.sene.vitor.npcailab.systems.MovementNoiseSystem;
+import com.sene.vitor.npcailab.systems.PerfTickSystem;
 import com.sene.vitor.npcailab.systems.PlaceNoveltySystem;
 import com.sene.vitor.npcailab.systems.ScentTrailSystem;
 import com.sene.vitor.npcailab.werewolf.Werewolf;
@@ -40,6 +41,7 @@ public class NpcAiLabPlugin extends JavaPlugin {
         getEntityStoreRegistry().registerSystem(new MovementNoiseSystem(hearing));
         getEntityStoreRegistry().registerSystem(new PlaceNoveltySystem(hearing));
         getEntityStoreRegistry().registerSystem(new ScentTrailSystem(hearing));
+        getEntityStoreRegistry().registerSystem(new PerfTickSystem());
 
         NPCPlugin npc = NPCPlugin.get();
         npc.registerCoreComponentType(BuilderSensorHeardNoise.TYPE, BuilderSensorHeardNoise::new);
