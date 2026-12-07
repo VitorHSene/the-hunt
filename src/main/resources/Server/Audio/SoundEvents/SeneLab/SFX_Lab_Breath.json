@@ -1,0 +1,11 @@
+{
+  "Layers": [
+    {
+      "Files": ["Sounds/SeneLab/Breath.ogg"],
+      "RandomSettings": { "MinPitch": -2, "MaxPitch": 1 }
+    }
+  ],
+  "Volume": 0,
+  "MaxInstance": 1,
+  "Parent": "SFX_Attn_Loud"
+}

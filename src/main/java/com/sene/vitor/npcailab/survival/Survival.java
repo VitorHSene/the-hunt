@@ -44,6 +44,30 @@ public final class Survival {
         if (m != null) m.fadeOut(player, seconds);
     }
 
+    public enum Flash { SPOTTED, RED, WHITE }
+
+    public static boolean dread(UUID player, int vignette, boolean hidden, boolean create) {
+        SurvivalMode m = mode;
+        SurvivalHud hud = m == null ? null : m.hud(player, create);
+        if (hud != null) hud.dread(vignette, hidden);
+        return hud != null;
+    }
+
+    public static boolean flash(UUID player, Flash kind, double seconds, boolean create) {
+        SurvivalMode m = mode;
+        SurvivalHud hud = m == null ? null : m.hud(player, create);
+        if (hud != null) hud.flash(kind, seconds);
+        return hud != null;
+    }
+
+    public static void clearScreen(UUID player) {
+        SurvivalMode m = mode;
+        SurvivalHud hud = m == null ? null : m.hud(player, false);
+        if (hud == null) return;
+        hud.dread(0, false);
+        hud.fade(0);
+    }
+
     public static boolean isHidden(UUID player) {
         SurvivalMode m = mode;
         return m != null && m.hideSpot(player) != null;
@@ -77,6 +101,10 @@ public final class Survival {
     public static String worldName() {
         SurvivalMode m = mode;
         return m == null ? null : m.config().worldName;
+    }
+
+    public static boolean setBlock(World world, int x, int y, int z, String blockId, int rotation) {
+        return SurvivalMode.setBlock(world, x, y, z, blockId, rotation);
     }
 
     public static World world() {

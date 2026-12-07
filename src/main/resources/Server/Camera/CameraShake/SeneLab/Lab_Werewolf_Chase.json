@@ -1,0 +1,24 @@
+{
+  "FirstPerson": {
+    "Duration": 0.35,
+    "EaseIn": { "Time": 0.02, "Type": "Linear" },
+    "EaseOut": { "Time": 0.4, "Type": "QuadInOut" },
+    "Offset": { "X": [], "Y": [{ "Frequency": 18.0, "Amplitude": 0.05, "Type": "Sin" }], "Z": [] },
+    "Rotation": {
+      "Pitch": [{ "Frequency": 18.0, "Amplitude": 1.5, "Type": "Sin" }],
+      "Yaw": [{ "Frequency": 23.0, "Amplitude": 1.0, "Type": "Sin", "Seed": 3 }],
+      "Roll": [{ "Frequency": 31.0, "Amplitude": 1.5, "Type": "Sin", "Seed": 5 }]
+    }
+  },
+  "ThirdPerson": {
+    "Duration": 0.35,
+    "EaseIn": { "Time": 0.02, "Type": "Linear" },
+    "EaseOut": { "Time": 0.4, "Type": "QuadInOut" },
+    "Offset": { "X": [], "Y": [{ "Frequency": 18.0, "Amplitude": 0.05, "Type": "Sin" }], "Z": [] },
+    "Rotation": {
+      "Pitch": [{ "Frequency": 18.0, "Amplitude": 1.5, "Type": "Sin" }],
+      "Yaw": [{ "Frequency": 23.0, "Amplitude": 1.0, "Type": "Sin", "Seed": 3 }],
+      "Roll": [{ "Frequency": 31.0, "Amplitude": 1.5, "Type": "Sin", "Seed": 5 }]
+    }
+  }
+}

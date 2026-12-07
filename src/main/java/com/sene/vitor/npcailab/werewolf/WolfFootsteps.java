@@ -19,9 +19,9 @@ final class WolfFootsteps {
     private double walked;
     private long nextGrowlNanos;
 
-    void tick(WerewolfConfig c, Store<EntityStore> store, Ref<EntityStore> wolf, double dt, String state) {
+    int tick(WerewolfConfig c, Store<EntityStore> store, Ref<EntityStore> wolf, double dt, String state) {
         TransformComponent t = store.getComponent(wolf, TransformComponent.getComponentType());
-        if (t == null || dt <= 0) return;
+        if (t == null || dt <= 0) return 0;
         Vector3d at = new Vector3d(t.getPosition());
         voice(c, store, at, state);
         double moved = last == null ? 0 : Math.hypot(at.x - last.x, at.z - last.z);
@@ -32,7 +32,7 @@ final class WolfFootsteps {
         boolean crouched = m != null && (m.getMovementStates().crouching || m.getMovementStates().forcedCrouching);
         if (crouched || moved > 3) {
             walked = 0;
-            return;
+            return 0;
         }
         long now = System.nanoTime();
         if (nextGrowlNanos == 0) nextGrowlNanos = now + growlDelay(c);
@@ -43,11 +43,12 @@ final class WolfFootsteps {
         boolean running = moved / dt >= c.stepRunSpeed;
         double stride = running ? c.stepStrideRun : c.stepStrideWalk;
         walked += moved;
-        if (walked < stride) return;
+        if (walked < stride) return 0;
         walked -= stride;
         steps++;
         if (running) runSteps++;
         play(running ? c.stepRunSound : c.stepSound, at.x, at.y, at.z, store);
+        return running ? 2 : 1;
     }
 
     private String lastMain = "";

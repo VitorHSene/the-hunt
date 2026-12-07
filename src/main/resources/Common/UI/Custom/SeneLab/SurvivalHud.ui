@@ -3,6 +3,17 @@
 Group #SvRoot {
   Anchor: (Full: 0);
 
+  // Horror pass: dread vignette layers stack, the hiding view, the spotted edge pulse, red and white flashes.
+  Group #SvVig1 { Anchor: (Full: 0); Background: (TexturePath: "SvVignette1.png"); Visible: false; }
+  Group #SvVig2 { Anchor: (Full: 0); Background: (TexturePath: "SvVignette2.png"); Visible: false; }
+  Group #SvVig3 { Anchor: (Full: 0); Background: (TexturePath: "SvVignette3.png"); Visible: false; }
+  Group #SvVig4 { Anchor: (Full: 0); Background: (TexturePath: "SvVignette4.png"); Visible: false; }
+  Group #SvVigHide { Anchor: (Full: 0); Background: (TexturePath: "SvVignetteHide.png"); Visible: false; }
+  Group #SvSpotted { Anchor: (Full: 0); Background: (TexturePath: "SvVignetteSpotted.png"); Visible: false; }
+  Group #SvRed1 { Anchor: (Full: 0); Background: (Color: #8a0000(0.3)); Visible: false; }
+  Group #SvRed2 { Anchor: (Full: 0); Background: (Color: #5a0000(0.35)); Visible: false; }
+  Group #SvWhite { Anchor: (Full: 0); Background: (Color: #f4f0ea(0.85)); Visible: false; }
+
   Group #SvFade1 { Anchor: (Full: 0); Background: (Color: #000000(0.6)); Visible: false; }
   Group #SvFade2 { Anchor: (Full: 0); Background: (Color: #000000(0.6)); Visible: false; }
   Group #SvFade3 { Anchor: (Full: 0); Background: (Color: #000000); Visible: false; }

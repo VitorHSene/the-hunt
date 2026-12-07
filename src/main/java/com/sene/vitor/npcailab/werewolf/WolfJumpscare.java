@@ -36,6 +36,10 @@ final class WolfJumpscare {
 
     private WolfJumpscare() {}
 
+    static boolean active(UUID player) {
+        return player != null && ACTIVE.contains(player);
+    }
+
     static boolean play(Werewolf w, Store<EntityStore> store, Ref<EntityStore> wolf, Ref<EntityStore> player, Runnable then) {
         PlayerRef pr = player == null || !player.isValid() ? null : store.getComponent(player, PlayerRef.getComponentType());
         Vector3d wolfAt = wolf == null || !wolf.isValid() ? null : Werewolf.position(store, wolf), playerAt = pr == null ? null : Werewolf.position(store, player);
@@ -51,6 +55,8 @@ final class WolfJumpscare {
         Vector3d toward = new Vector3d(playerAt).add(0, ModelComponent.getEyeHeight(player, store), 0);
         Shot shot = shot(look, toward, c.jumpscareCameraDistance);
 
+        w.dread().stop(uuid, "jumpscare");
+        if (c.jumpscareFlashSeconds > 0) Survival.flash(uuid, Survival.Flash.WHITE, c.jumpscareFlashSeconds, false);
         Survival.freeze(uuid, true);
         ServerCameraSettings s = new ServerCameraSettings();
         s.attachedToType = AttachedToType.None;
@@ -71,10 +77,10 @@ final class WolfJumpscare {
             else if (!id.isBlank()) w.warn("jumpscare: no sound event %s", id.trim());
         }
         CameraEffect shake = c.jumpscareShake.isBlank() ? null : CameraEffect.getAssetMap().getAsset(c.jumpscareShake);
-        if (shake != null) pr.getPacketHandler().writeNoCache(shake.createCameraShakePacket());
+        if (shake != null) pr.getPacketHandler().writeNoCache(c.jumpscareShakeIntensity > 0 ? shake.createCameraShakePacket((float) c.jumpscareShakeIntensity) : shake.createCameraShakePacket());
         else if (!c.jumpscareShake.isBlank()) w.warn("jumpscare: no camera effect %s", c.jumpscareShake);
-        w.log("jumpscare: start for %s, wolf %.1f b away, camera %.1f b from its eyes, %s, %.1f s", pr.getUsername(), wolfAt.distance(playerAt),
-                c.jumpscareCameraDistance, c.jumpscareAnimation, c.jumpscareSeconds);
+        w.log("jumpscare: start for %s, wolf %.1f b away, camera %.1f b from its eyes, %s, %.1f s, flash %.2f s, shake %s", pr.getUsername(), wolfAt.distance(playerAt),
+                c.jumpscareCameraDistance, c.jumpscareAnimation, c.jumpscareSeconds, c.jumpscareFlashSeconds, shake == null ? "none" : c.jumpscareShake);
 
         World world = store.getExternalData().getWorld();
         long fadeAt = (long) (Math.max(0, c.jumpscareSeconds - c.jumpscareFadeSeconds) * 1000);

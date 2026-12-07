@@ -1143,6 +1143,20 @@ public final class SurvivalMode {
         if (ps != null && ps.hud != null) fadeTo(ps.hud, SurvivalHud.MAX_FADE, seconds, 0);
     }
 
+    SurvivalHud hud(UUID uuid, boolean create) {
+        PlayerState ps = create ? state(uuid) : players.get(uuid);
+        if (ps == null) return null;
+        if (ps.hud == null && create) {
+            PlayerRef p = Universe.get().getPlayer(uuid);
+            Ref<EntityStore> ref = p == null ? null : p.getReference();
+            Player player = ref == null || !ref.isValid() ? null : ref.getStore().getComponent(ref, Player.getComponentType());
+            if (player == null) return null;
+            ps.hud = new SurvivalHud(p);
+            player.getHudManager().addCustomHud(p, ps.hud);
+        }
+        return ps.hud;
+    }
+
     private Vector3d hideBody(Spot spot) {
         return new Vector3d(spot.x - Math.sin(spot.yaw) * config.hidePeekForward, spot.y, spot.z - Math.cos(spot.yaw) * config.hidePeekForward);
     }

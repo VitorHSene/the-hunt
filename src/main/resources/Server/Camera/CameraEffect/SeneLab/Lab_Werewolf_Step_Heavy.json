@@ -1,0 +1,7 @@
+{
+  "Type": "CameraShake",
+  "CameraShake": "Lab_Werewolf_Step_Heavy",
+  "Intensity": {
+    "Value": 0.05
+  }
+}

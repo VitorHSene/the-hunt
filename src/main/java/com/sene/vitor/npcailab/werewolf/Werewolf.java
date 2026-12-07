@@ -89,8 +89,12 @@ public final class Werewolf {
         HytaleServer.get().getTaskScheduler().scheduleAtFixedRate(() -> {
             World w = Survival.world();
             Ref<EntityStore> ref = wolf();
-            if (w != null && ref != null) w.execute(() -> {
-                if (ref.isValid()) footsteps.tick(config, w.getEntityStore().getStore(), ref, config.stepsEverySeconds, stateOf(w.getEntityStore().getStore(), ref));
+            if (w != null) w.execute(() -> {
+                Store<EntityStore> store = w.getEntityStore().getStore();
+                boolean alive = ref != null && ref.isValid();
+                String state = alive ? stateOf(store, ref) : null;
+                int step = alive ? footsteps.tick(config, store, ref, config.stepsEverySeconds, state) : 0;
+                dread.tick(store, alive ? ref : null, state, step);
             });
         }, 1000, (long) (config.stepsEverySeconds * 1000), TimeUnit.MILLISECONDS);
         HytaleServer.get().getTaskScheduler().scheduleAtFixedRate(() -> {
@@ -106,6 +110,8 @@ public final class Werewolf {
     public WolfNav nav() { return nav; }
     final WolfDebugDraw debugDraw = new WolfDebugDraw();
     private final WolfFootsteps footsteps = new WolfFootsteps();
+    private final WolfDread dread = new WolfDread(this);
+    WolfDread dread() { return dread; }
     public Director director() { return director; }
     Ref<EntityStore> wolf() { return wolf != null && wolf.isValid() ? wolf : null; }
     boolean isWolf(Ref<EntityStore> ref) { return ref.equals(wolf); }
@@ -116,7 +122,7 @@ public final class Werewolf {
     }
 
     public AbstractCommand[] commands() {
-        return new AbstractCommand[]{new NavCommand(this), new WolfCommand(this)};
+        return new AbstractCommand[]{new NavCommand(this), new WolfCommand(this), new FxCommand(this)};
     }
 
 
@@ -143,6 +149,7 @@ public final class Werewolf {
         lastWhere = null;
         log("spawned %s at %.1f %.1f %.1f", role, at.x, at.y, at.z);
         log("footsteps: %s", footsteps(store, wolf));
+        log("fx assets: %s", dread.assets());
     }
 
     void despawn(Store<EntityStore> store) {
