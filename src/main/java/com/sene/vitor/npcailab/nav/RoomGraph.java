@@ -18,6 +18,7 @@ public final class RoomGraph {
     private final int[] regionOf;
     private final List<Region> regions = new ArrayList<>();
     private final List<Map<Integer, Double>> links = new ArrayList<>();
+    private final List<int[]> members = new ArrayList<>();
 
     private RoomGraph(WalkGrid grid) {
         this.grid = grid;
@@ -30,10 +31,9 @@ public final class RoomGraph {
         int n = g.blocks.size();
         boolean[] doorish = new boolean[n];
         for (int c = 0; c < n; c++) if (g.walkable(c)) doorish[c] = g.crouchOnly(c) || g.hasDoor(g.x(c), g.y(c), g.z(c)) || g.hasBreakable(g.x(c), g.y(c), g.z(c));
-        List<int[]> members = new ArrayList<>();
         for (int c = 0; c < n; c++) {
             if (!g.walkable(c) || r.regionOf[c] >= 0) continue;
-            int id = members.size(), b = band.applyAsInt(g.y(c));
+            int id = r.members.size(), b = band.applyAsInt(g.y(c));
             ArrayDeque<Integer> q = new ArrayDeque<>(List.of(c));
             List<Integer> list = new ArrayList<>();
             r.regionOf[c] = id;
@@ -47,7 +47,7 @@ public final class RoomGraph {
                     q.add(t);
                 }
             }
-            members.add(list.stream().mapToInt(Integer::intValue).toArray());
+            r.members.add(list.stream().mapToInt(Integer::intValue).toArray());
             double sx = 0, sy = 0, sz = 0;
             for (int m : list) { sx += g.x(m); sy += g.y(m); sz += g.z(m); }
             int size = list.size();
@@ -89,6 +89,10 @@ public final class RoomGraph {
 
     public Region region(int id) {
         return regions.get(id);
+    }
+
+    public int[] cells(int region) {
+        return members.get(region);
     }
 
     public int size() {

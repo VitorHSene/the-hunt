@@ -1,16 +1,19 @@
 package com.sene.vitor.npcailab.werewolf.director;
 
+import com.sene.vitor.npcailab.nav.RoomGraph;
 import com.sene.vitor.npcailab.nav.WalkGrid;
 import com.sene.vitor.npcailab.werewolf.WerewolfConfig;
 import org.joml.Vector3d;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 
 public final class Director {
 
     public enum Stage { FRONT, BACK }
 
-    public record Hint(int id, Vector3d at, double radius, String why) {}
+    public record Hint(int id, Vector3d at, double radius, String why, int room) {}
 
     private final Random random = new Random();
     private final DirectorHooks hooks;
@@ -31,7 +34,7 @@ public final class Director {
     public Hint hint() { return hint; }
 
     public Hint order(Vector3d at) {
-        hint = new Hint(nextId++, new Vector3d(at), 0, "admin order");
+        hint = new Hint(nextId++, new Vector3d(at), 0, "admin order", -1);
         return hint;
     }
 
@@ -82,10 +85,63 @@ public final class Director {
         }
         sinceHint = 0;
         double t = menace / 100, radius = c.hintRadiusCalm + (c.hintRadiusTense - c.hintRadiusCalm) * t;
-        Vector3d at = pointNear(player, radius, grid);
+        int room = grid == null ? -1 : roomNear(player, radius, t >= c.hintTenseMenace / 100, grid);
+        Vector3d at = room >= 0 ? edgeOf(room, wolf, grid) : pointNear(player, radius, grid);
         if (at == null) return null;
-        hint = new Hint(nextId++, at, radius, String.format("menace %.0f", menace));
-        return String.format("director: hint %d, search near %.0f %.0f %.0f (within %.0f of the player, menace %.0f)", hint.id(), at.x, at.y, at.z, radius, menace);
+        hint = new Hint(nextId++, at, radius, String.format("menace %.0f", menace), room);
+        return String.format("director: hint %d, search %s near %.0f %.0f %.0f (within %.0f of the player, menace %.0f)", hint.id(),
+                room >= 0 ? "room " + room + " along its walls" : "a point", at.x, at.y, at.z, radius, menace);
+    }
+
+    private int roomNear(Vector3d player, double radius, boolean tense, WalkGrid grid) {
+        RoomGraph rooms = grid.rooms();
+        int own = rooms.regionOf(grid.nearest(player.x, player.y, player.z, 3));
+        List<Integer> near = new ArrayList<>();
+        if (own >= 0 && !rooms.region(own).doorway() && indoors(grid, rooms.region(own).cell())) near.add(own);
+        if (tense && own >= 0) {
+            for (int door : rooms.links(own).keySet()) {
+                if (!rooms.region(door).doorway()) addRoom(near, door, rooms, grid);
+                else for (int next : rooms.links(door).keySet()) addRoom(near, next, rooms, grid);
+            }
+        } else {
+            for (int i = 0; i < rooms.size(); i++) {
+                RoomGraph.Region r = rooms.region(i);
+                if (!r.doorway() && indoors(grid, r.cell()) && Math.hypot(r.x() - player.x, r.z() - player.z) + Math.abs(r.y() - player.y) * 2 <= radius) addRoom(near, i, rooms, grid);
+            }
+        }
+        if (hint != null && near.size() > 1) near.remove((Integer) hint.room());
+        return near.isEmpty() ? -1 : near.get(random.nextInt(near.size()));
+    }
+
+    private static void addRoom(List<Integer> list, int room, RoomGraph rooms, WalkGrid grid) {
+        if (room >= 0 && !rooms.region(room).doorway() && indoors(grid, rooms.region(room).cell()) && !list.contains(room)) list.add(room);
+    }
+
+    static boolean indoors(WalkGrid grid, int cell) {
+        for (int h = 2; h <= 10; h++) if (grid.blocks().solid(grid.x(cell), grid.y(cell) + h, grid.z(cell))) return true;
+        return false;
+    }
+
+    private Vector3d edgeOf(int room, Vector3d wolf, WalkGrid grid) {
+        RoomGraph rooms = grid.rooms();
+        List<Integer> edge = new ArrayList<>();
+        for (int c : rooms.cells(room)) {
+            long inside = grid.edges(c).stream().filter(e -> rooms.regionOf(e.to()) == room).count();
+            if (inside < 4 && indoors(grid, c)) edge.add(c);
+        }
+        if (edge.isEmpty()) edge.add(rooms.region(room).cell());
+        int pick = edge.get(random.nextInt(edge.size()));
+        if (wolf != null) {
+            int far = pick;
+            for (int k = 0; k < 3; k++) {
+                int c = edge.get(random.nextInt(edge.size()));
+                double[] a = grid.center(c), b = grid.center(far);
+                if (Math.hypot(a[0] - wolf.x, a[2] - wolf.z) > Math.hypot(b[0] - wolf.x, b[2] - wolf.z)) far = c;
+            }
+            pick = far;
+        }
+        double[] p = grid.center(pick);
+        return new Vector3d(p[0], p[1], p[2]);
     }
 
     private Vector3d pointNear(Vector3d player, double radius, WalkGrid grid) {
@@ -94,7 +150,7 @@ public final class Director {
             double x = player.x + Math.sin(a) * r, z = player.z + Math.cos(a) * r;
             if (grid == null) return new Vector3d(x, player.y, z);
             int c = grid.nearest(x, player.y, z, 3);
-            if (c >= 0) {
+            if (c >= 0 && indoors(grid, c)) {
                 double[] p = grid.center(c);
                 return new Vector3d(p[0], p[1], p[2]);
             }

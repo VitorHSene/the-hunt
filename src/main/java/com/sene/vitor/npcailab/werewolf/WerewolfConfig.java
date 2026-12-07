@@ -59,6 +59,7 @@ public final class WerewolfConfig {
     public double hintMaxSeconds = 60;
     public double hintRadiusCalm = 30;
     public double hintRadiusTense = 8;
+    public double hintTenseMenace = 60;
     public double menaceBreak = 85;
     public double backStageSeconds = 30;
     public double menaceAfterBreak = 30;

@@ -1,5 +1,8 @@
 package com.sene.vitor.npcailab.werewolf.director;
 
+import com.sene.vitor.npcailab.nav.BlockSnapshot;
+import com.sene.vitor.npcailab.nav.Body;
+import com.sene.vitor.npcailab.nav.WalkGrid;
 import com.sene.vitor.npcailab.werewolf.WerewolfConfig;
 import org.joml.Vector3d;
 import org.junit.jupiter.api.Test;
@@ -81,5 +84,34 @@ class DirectorTest {
         line = d.tick(0.5, c, new Vector3d(), new Vector3d(3, 0, 0), true, null, null, "Rush");
         assertEquals(Director.Stage.FRONT, d.stage());
         assertTrue(line.contains("senses took over (Rush)"), line);
+    }
+
+    private static WalkGrid twoRoomsAndAYard() {
+        BlockSnapshot s = new BlockSnapshot(new int[]{0, 0, 0, 20, 8, 10});
+        for (int x = 0; x <= 20; x++) for (int z = 0; z <= 10; z++) s.set(x, 0, z, true, false);
+        for (int x = 0; x <= 12; x++) for (int z = 0; z <= 10; z++) s.set(x, 5, z, true, false);
+        for (int z = 0; z <= 10; z++) for (int y = 1; y <= 4; y++) if (z < 4 || z > 6 || y > 3) s.set(6, y, z, true, false);
+        for (int z = 4; z <= 6; z++) for (int y = 1; y <= 2; y++) s.set(6, y, z, false, true);
+        return WalkGrid.build(s, new Body(0.6, 1.9, 1.6, 1, 4, 16), WalkGrid.Costs.DEFAULT, y -> 0);
+    }
+
+    @Test
+    void hintsAreAnIndoorAreasEdgeNeverTheOpenYard() {
+        WerewolfConfig c = config();
+        WalkGrid g = twoRoomsAndAYard();
+        Vector3d player = new Vector3d(3.5, 1, 5.5);
+        for (int run = 0; run < 30; run++) {
+            Director d = new Director(DirectorHooks.NONE);
+            String line = null;
+            for (int i = 0; i < 21 && line == null; i++) line = d.tick(0.5, c, player, new Vector3d(9.5, 1, 5.5), false, g);
+            assertNotNull(line);
+            assertTrue(line.contains("search room "), line);
+            Director.Hint h = d.hint();
+            assertTrue(h.at().x < 13, "hint in the yard: " + line);
+            int cell = g.nearest(h.at().x, h.at().y, h.at().z, 1);
+            assertTrue(Director.indoors(g, cell));
+            long inside = g.edges(cell).stream().filter(e -> g.rooms().regionOf(e.to()) == h.room()).count();
+            assertTrue(inside < 4, "on the area's edge: " + line);
+        }
     }
 }
