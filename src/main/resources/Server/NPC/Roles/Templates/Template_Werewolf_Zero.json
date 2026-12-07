@@ -224,7 +224,7 @@
             "Type": "Player",
             "Range": { "Compute": "HiddenRange" },
             "LockOnTarget": true,
-            "Filters": [ { "Type": "WolfHidden", "Kinds": [ "table", "bed", "crawl" ] }, { "Type": "ViewSector", "ViewSector": { "Compute": "HiddenSector" } } ]
+            "Filters": [ { "Type": "WolfHidden", "Kinds": [ "table", "bed", "crawl" ] }, { "Type": "ViewSector", "ViewSector": { "Compute": "HiddenSector" } }, { "Type": "LineOfSight" } ]
           },
           {
             "Enabled": { "Compute": "TestPrey" },
@@ -232,7 +232,7 @@
             "Range": { "Compute": "HiddenRange" },
             "LockOnTarget": true,
             "GetNPCs": true,
-            "Filters": [ { "Type": "WolfHidden", "Kinds": [ "table", "bed", "crawl" ] }, { "Type": "ViewSector", "ViewSector": { "Compute": "HiddenSector" } } ]
+            "Filters": [ { "Type": "WolfHidden", "Kinds": [ "table", "bed", "crawl" ] }, { "Type": "ViewSector", "ViewSector": { "Compute": "HiddenSector" } }, { "Type": "LineOfSight" } ]
           }
         ]
       },
