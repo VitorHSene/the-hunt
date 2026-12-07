@@ -8,7 +8,14 @@ import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.Universe;
+import com.sene.vitor.npcailab.survival.Survival;
 import org.joml.Vector3d;
+
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
 
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -17,13 +24,15 @@ final class WolfFootsteps {
     int steps, runSteps;
     private Vector3d last;
     private double walked;
-    private long nextGrowlNanos;
+    private long nextCallNanos;
 
     int tick(WerewolfConfig c, Store<EntityStore> store, Ref<EntityStore> wolf, double dt, String state) {
         TransformComponent t = store.getComponent(wolf, TransformComponent.getComponentType());
         if (t == null || dt <= 0) return 0;
         Vector3d at = new Vector3d(t.getPosition());
         voice(c, store, at, state);
+        presence(c, store, at, state);
+        call(c, store, at, state);
         double moved = last == null ? 0 : Math.hypot(at.x - last.x, at.z - last.z);
         last = at;
         WolfMind mind = WolfMind.of(wolf);
@@ -33,12 +42,6 @@ final class WolfFootsteps {
         if (crouched || moved > 3) {
             walked = 0;
             return 0;
-        }
-        long now = System.nanoTime();
-        if (nextGrowlNanos == 0) nextGrowlNanos = now + growlDelay(c);
-        if (now >= nextGrowlNanos) {
-            nextGrowlNanos = now + growlDelay(c);
-            play(c.growlSound, at.x, at.y + 1.6, at.z, store);
         }
         boolean running = moved / dt >= c.stepRunSpeed;
         double stride = running ? c.stepStrideRun : c.stepStrideWalk;
@@ -80,15 +83,91 @@ final class WolfFootsteps {
 
     int sniffs;
 
-    private static long growlDelay(WerewolfConfig c) {
-        double s = c.growlMinSeconds + ThreadLocalRandom.current().nextDouble() * Math.max(0,
-                c.growlMaxSeconds - c.growlMinSeconds);
-        return (long) (s * 1e9);
+    private long nextBreathNanos;
+    private long nextCreakNanos;
+    private final Set<String> told = new HashSet<>();
+
+    private void presence(WerewolfConfig c, Store<EntityStore> store, Vector3d wolf, String state) {
+        Vector3d player = matchPlayer(store);
+        if (player == null) return;
+        long now = System.nanoTime();
+        String main = state == null ? "" : state.split("\\.")[0];
+        double distance = wolf.distance(player);
+        if (distance <= c.breathRange && listed(c.breathStates, main) && now >= nextBreathNanos) {
+            nextBreathNanos = now + between(c.breathMinSeconds, c.breathMaxSeconds);
+            play(c.breathSound, wolf.x, wolf.y + 1.6, wolf.z, c.breathVolume, store);
+            tell(c.breathSound, String.format("breathing, the wolf is %.1f b from the player (%s)", distance, main));
+        }
+        if (nextCreakNanos == 0) nextCreakNanos = now + between(c.creakMinSeconds, c.creakMaxSeconds);
+        if (now >= nextCreakNanos) {
+            nextCreakNanos = now + between(c.creakMinSeconds, c.creakMaxSeconds);
+            double angle = ThreadLocalRandom.current().nextDouble() * Math.PI * 2;
+            double r = c.creakMinDistance + ThreadLocalRandom.current().nextDouble()
+                    * Math.max(0, c.creakMaxDistance - c.creakMinDistance);
+            play(c.creakSound, player.x + Math.sin(angle) * r, player.y + 2, player.z + Math.cos(angle) * r,
+                    c.creakVolume, store);
+            tell(c.creakSound, String.format("the building creaks %.0f b from the player", r));
+        }
     }
 
+    private void tell(String id, String why) {
+        Werewolf w = Werewolf.get();
+        if (w != null && !id.isBlank() && told.add(id)) w.log("sound: %s, %s", id, why);
+    }
+
+    private static Vector3d matchPlayer(Store<EntityStore> store) {
+        UUID uuid = Survival.matchPlayer();
+        PlayerRef p = uuid == null ? null : Universe.get().getPlayer(uuid);
+        Ref<EntityStore> ref = p == null ? null : p.getReference();
+        if (ref == null || !ref.isValid() || ref.getStore() != store) return null;
+        TransformComponent t = store.getComponent(ref, TransformComponent.getComponentType());
+        return t == null ? null : new Vector3d(t.getPosition());
+    }
+
+    private static boolean listed(String list, String state) {
+        for (String s : list.split(",")) if (s.trim().equals(state)) return true;
+        return false;
+    }
+
+    private static long between(double min, double max) {
+        return (long) ((min + ThreadLocalRandom.current().nextDouble() * Math.max(0, max - min)) * 1e9);
+    }
+
+    private void call(WerewolfConfig c, Store<EntityStore> store, Vector3d at, String state) {
+        String main = state == null ? "" : state.split("\\.")[0];
+        String sounds = switch (main) {
+            case "Patrol", "Hunt" -> c.callPatrol;
+            case "Search" -> c.callSearch;
+            case "Investigate" -> c.callInvestigate;
+            case "BackStage" -> c.callBackStage;
+            default -> "";
+        };
+        double volume = switch (main) {
+            case "Search" -> c.callSearchVolume;
+            case "Investigate" -> c.callInvestigateVolume;
+            case "BackStage" -> c.callBackStageVolume;
+            default -> c.callPatrolVolume;
+        };
+        long now = System.nanoTime();
+        if (nextCallNanos == 0) nextCallNanos = now + between(c.callMinSeconds, c.callMaxSeconds);
+        if (sounds.isBlank() || now < nextCallNanos) return;
+        nextCallNanos = now + between(c.callMinSeconds, c.callMaxSeconds);
+        String[] ids = sounds.split(",");
+        String id = ids[ThreadLocalRandom.current().nextInt(ids.length)].trim();
+        play(id, at.x, at.y + 1.6, at.z, volume, store);
+        calls++;
+        tell(id + "@" + main, String.format("the wolf calls out while in %s (volume %.1f)", main, volume));
+    }
+
+    int calls;
+
     private static void play(String id, double x, double y, double z, Store<EntityStore> store) {
+        play(id, x, y, z, 1, store);
+    }
+
+    private static void play(String id, double x, double y, double z, double volume, Store<EntityStore> store) {
         if (id == null || id.isBlank()) return;
         int index = SoundEvent.getAssetMap().getIndex(id);
-        if (index >= 0) SoundUtil.playSoundEvent3d(index, SoundCategory.SFX, x, y, z, store);
+        if (index >= 0) SoundUtil.playSoundEvent3d(index, SoundCategory.SFX, x, y, z, (float) volume, 1f, r -> true, store);
     }
 }

@@ -348,10 +348,10 @@ public final class Werewolf {
         boolean moved = lastWhere == null || at.distance(lastWhere) > WHERE_LOG_DISTANCE;
         if (!moved || System.currentTimeMillis() - lastWhereMillis <= WHERE_LOG_MILLIS) return;
         log("at %.1f %.1f %.1f, %s%s, %s, target %s, route %s, meters%s, menace %.0f %s, "
-                        + "steps %d (%d running), sniffs %d",
+                        + "steps %d (%d running), sniffs %d, calls %d",
                 at.x, at.y, at.z, state, crouching(store, ref) ? " crouched" : "", facing(store, ref),
                 target(store, ref, at), routeProgress(mind), mind.meters(), director.menace(), director.stage(),
-                footsteps.steps, footsteps.runSteps, footsteps.sniffs);
+                footsteps.steps, footsteps.runSteps, footsteps.sniffs, footsteps.calls);
         lastWhere = at;
         lastWhereMillis = System.currentTimeMillis();
     }

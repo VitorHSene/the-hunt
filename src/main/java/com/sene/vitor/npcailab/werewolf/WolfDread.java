@@ -301,7 +301,8 @@ public final class WolfDread {
     public String assets() {
         WerewolfConfig c = w.config();
         StringBuilder b = new StringBuilder();
-        for (String id : new String[]{c.fxHeartSound, c.fxBreathSound}) {
+        for (String id : new String[]{c.fxHeartSound, c.fxBreathSound, c.breathSound, c.sniffSound, c.creakSound,
+                "SFX_Lab_Wolf_Growl_Far", "SFX_Lab_Wolf_Growl_Low", "SFX_Lab_Wolf_Call", c.soundOnInvestigate, c.soundOnChase, c.soundOnRush, c.soundOnKill, c.jumpscareSound}) {
             if (id.isBlank()) continue;
             boolean found = SoundEvent.getAssetMap().getIndex(id) >= 0;
             b.append(' ').append(id).append(found ? " ok" : " MISSING");

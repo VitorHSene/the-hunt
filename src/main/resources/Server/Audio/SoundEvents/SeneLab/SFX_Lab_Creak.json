@@ -1,0 +1,20 @@
+{
+  "Layers": [
+    {
+      "Files": [
+        "Sounds/Environments/Emitters/Tree/Tree_Creak_01.ogg",
+        "Sounds/Environments/Emitters/Tree/Tree_Creak_02.ogg",
+        "Sounds/Environments/Emitters/Tree/Tree_Creak_03.ogg",
+        "Sounds/Environments/Emitters/Tree/Tree_Creak_04.ogg"
+      ],
+      "RandomSettings": {
+        "MinPitch": -4,
+        "MaxPitch": 1,
+        "MinVolume": -4
+      }
+    }
+  ],
+  "Volume": -2,
+  "AudioCategory": "AudioCat_SFX",
+  "Parent": "SFX_Attn_Moderate"
+}

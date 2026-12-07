@@ -1,0 +1,23 @@
+{
+  "Layers": [
+    {
+      "Files": [
+        "Sounds/NPC/Beasts/Fen_Stalker/Fen_Stalker_Breath_01.ogg",
+        "Sounds/NPC/Beasts/Fen_Stalker/Fen_Stalker_Breath_02.ogg",
+        "Sounds/NPC/Beasts/Fen_Stalker/Fen_Stalker_Breath_03.ogg",
+        "Sounds/NPC/Beasts/Raptor_Cave/Raptor_Cave_Breathing_01.ogg",
+        "Sounds/NPC/Beasts/Raptor_Cave/Raptor_Cave_Breathing_02.ogg",
+        "Sounds/NPC/Beasts/Raptor_Cave/Raptor_Cave_Breathing_03.ogg",
+        "Sounds/NPC/Beasts/Raptor_Cave/Raptor_Cave_Breathing_04.ogg"
+      ],
+      "RandomSettings": {
+        "MinPitch": -4,
+        "MaxPitch": 0,
+        "MinVolume": -2
+      }
+    }
+  ],
+  "Volume": 2,
+  "AudioCategory": "AudioCat_SFX",
+  "Parent": "SFX_Attn_Moderate"
+}

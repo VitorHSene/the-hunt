@@ -1,0 +1,19 @@
+{
+  "Layers": [
+    {
+      "Files": [
+        "Sounds/NPC/Beasts/Hyena/Hyena_Alerted_Growl_01.ogg",
+        "Sounds/NPC/Beasts/Hyena/Hyena_Alerted_Growl_02.ogg",
+        "Sounds/NPC/Beasts/Hyena/Hyena_Alerted_Growl_03.ogg",
+        "Sounds/NPC/Beasts/Hyena/Hyena_Alerted_Growl_04.ogg"
+      ],
+      "RandomSettings": {
+        "MinPitch": -6,
+        "MaxPitch": 0
+      }
+    }
+  ],
+  "Volume": 2,
+  "AudioCategory": "AudioCat_SFX",
+  "Parent": "SFX_Attn_Loud"
+}

@@ -484,6 +484,18 @@ public final class SurvivalMode {
             log("intro: actor plays %s, %s and %s at %.1fs", config.introWolfAnimation, config.introWolfSound,
                     config.introWolfShake, at0);
         }), (long) (cue * 1000), TimeUnit.MILLISECONDS);
+        Vector3d voice = new Vector3d(at.x, at.y + 2, at.z);
+        for (String cue0 : config.introWolfCues.split(",")) {
+            String[] part = cue0.trim().split("@");
+            if (part.length != 2 || part[0].isBlank() || !part[1].trim().matches("[0-9]+([.][0-9]+)?")) continue;
+            String sound = part[0].trim();
+            double delay = Double.parseDouble(part[1].trim());
+            HytaleServer.get().getTaskScheduler().schedule(() -> onWorld(() -> {
+                if (token != introToken || actor == null || !actor.isValid()) return;
+                SurvivalFx.sound(actor.getStore(), sound, voice);
+                log("intro: actor cue %s at %.1fs", sound, delay);
+            }), (long) (delay * 1000), TimeUnit.MILLISECONDS);
+        }
         log("intro: actor %s at %s", config.hunterRole, at.describe());
     }
 

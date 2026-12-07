@@ -1,0 +1,21 @@
+{
+  "Layers": [
+    {
+      "Files": [
+        "Sounds/NPC/Beasts/Bear_Voidtaken/Bear_Voidtaken_Growl_01.ogg",
+        "Sounds/NPC/Beasts/Bear_Voidtaken/Bear_Voidtaken_Growl_02.ogg",
+        "Sounds/NPC/Beasts/Bear_Voidtaken/Bear_Voidtaken_Growl_03.ogg",
+        "Sounds/NPC/Beasts/Bear_Voidtaken/Bear_Voidtaken_Growl_04.ogg",
+        "Sounds/NPC/Beasts/Bear_Voidtaken/Bear_Voidtaken_Growl_05.ogg"
+      ],
+      "RandomSettings": {
+        "MinPitch": -3,
+        "MaxPitch": 0,
+        "MinVolume": -2
+      }
+    }
+  ],
+  "Volume": 2,
+  "AudioCategory": "AudioCat_SFX",
+  "Parent": "SFX_Attn_VeryLoud"
+}
