@@ -91,7 +91,7 @@ public final class SurvivalConfig {
     public int introWolfLight = 6;
     public String introWolfSound = "SFX_Bear_Voidtaken_Roar";
     public String introWolfShake = "Lab_Werewolf_Chase";
-    public String introWolfCues = "SFX_Lab_Wolf_Breath@1.5,SFX_Lab_Wolf_Sniff@3.5,SFX_Lab_Wolf_Growl_Low@5.5";
+    public String introWolfCues = "SFX_Lab_Wolf_Breath@1.0,SFX_Lab_Wolf_Growl_Far@3.0,SFX_Lab_Wolf_Growl_Low@5.0";
     public boolean introLetterbox = true;
     public double introFallbackSeconds = 4;
     public double introFadeSeconds = 0.8;
