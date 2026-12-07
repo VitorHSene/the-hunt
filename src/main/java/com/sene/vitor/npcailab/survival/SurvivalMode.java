@@ -45,7 +45,6 @@ import com.sene.vitor.npcailab.survival.Match.State;
 import com.sene.vitor.npcailab.survival.SurvivalEvents.NoiseSource;
 import com.sene.vitor.npcailab.survival.hunter.HunterBrain;
 import com.sene.vitor.npcailab.survival.hunter.NoHunter;
-import com.sene.vitor.npcailab.survival.hunter.PlaceholderHunter;
 import org.joml.Vector3d;
 
 import java.io.IOException;
@@ -195,13 +194,8 @@ public final class SurvivalMode {
     }
 
     private HunterBrain newHunter() {
-        String name = config.hunter.toLowerCase();
-        var registered = Survival.hunters().get(name);
-        if (registered != null) return registered.get();
-        return switch (name) {
-            case "none" -> new NoHunter();
-            default -> new PlaceholderHunter(this);
-        };
+        var werewolf = Survival.hunters().get("werewolf");
+        return werewolf == null ? new NoHunter() : werewolf.get();
     }
 
     void startClock() {

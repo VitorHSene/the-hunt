@@ -9,10 +9,10 @@ public final class SurvivalConfig {
     public boolean debug = true;
 
     public String worldName = "survival";
-    public String mapName = "facility";
-    public int mapOriginX = 2000;
-    public int mapOriginY = 63;
-    public int mapOriginZ = 300;
+    final String mapName = "facility";
+    final int mapOriginX = 2000;
+    final int mapOriginY = 63;
+    final int mapOriginZ = 300;
     public boolean joinOpensPlay = true;
     public boolean protectMap = true;
 
@@ -93,7 +93,6 @@ public final class SurvivalConfig {
     public double introFallbackSeconds = 4;
     public double introFadeSeconds = 0.8;
 
-    public String hunter = "placeholder";
     public String hunterRole = "Lab_Werewolf";
     public double hunterSpawnDelaySeconds = 6;
 

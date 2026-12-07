@@ -184,9 +184,9 @@ final class SurvivalCommand extends AbstractCommandCollection {
         protected void executeSync(CommandContext ctx) {
             Match m = mode.match();
             PlayerRef p = m.player() == null ? null : Universe.get().getPlayer(m.player());
-            String text = String.format("survival: map ready %s, state %s, player %s, keys %d/%d, queued %d, layout %d spots, hunter %s",
+            String text = String.format("survival: map ready %s, state %s, player %s, keys %d/%d, queued %d, layout %d spots",
                     mode.mapReady(), m.state(), p == null ? "-" : p.getUsername(), m.keysFound(), m.keysNeeded(), m.queued(),
-                    mode.layout().spots.size(), mode.config().hunter);
+                    mode.layout().spots.size());
             mode.log("%s", text);
             reply(ctx, text);
         }

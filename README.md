@@ -53,6 +53,18 @@ The werewolf runs on Hytale's own NPC system (role JSON, states, sensors, action
 
 Run `/sv wolf debug` in game to see the view cones, what it heard, its route and where the director sent it.
 
+## Performance
+
+The wolf costs a small fraction of a millisecond per tick on average. A few choices keep it there:
+
+- The walk grid is built once per map, off the world thread. A changed block only updates the cells around it
+- Path searches have a budget per tick, so a long route is spread over a few ticks instead of stalling one
+- Footsteps make noise per stride, not per tick, and a noise only reaches the NPCs in its range
+- How much each block muffles sound is worked out once per block type and cached
+- The director thinks twice a second, not every tick, and debug drawing only runs for players who turn it on
+
+`/sv wolf perf` times every part of the wolf for a while and logs the average and worst tick.
+
 ## Building
 
 You need Java 25 and the Hytale launcher on the pre-release channel. It builds against the pre-release `HytaleServer.jar` (0.8.0-pre.8).
@@ -64,8 +76,6 @@ You need Java 25 and the Hytale launcher on the pre-release channel. It builds a
 1. Put the jar from `build/libs` in the server's `mods` folder and start the server.
 2. The first start creates a `survival` world, pastes the map and writes the config to `mods/SeneLab_NpcAiLab/`. The log should end with `survival: validation: N checks, 0 missing - all good`.
 3. Join. The Play screen opens at the exit door.
-
-Set `hunter=werewolf` in `survival.properties` to use the wolf AI (the default is `placeholder`). `mapName` picks the map: `facility` (default) or `a2`, a converted castle (also set `mapOriginX=1000`).
 
 Other commands:
 

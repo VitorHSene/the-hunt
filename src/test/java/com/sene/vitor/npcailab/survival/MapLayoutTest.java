@@ -31,7 +31,7 @@ class MapLayoutTest {
 
     @Test
     void readsAndCleansAFile() {
-        String json = "{\"map\":\"a2\",\"spots\":[{\"type\":\"hide\",\"kind\":\"bed\",\"x\":1,\"y\":2,\"z\":3},{\"type\":\"nonsense\"},null],\"intro\":[]}";
+        String json = "{\"map\":\"facility\",\"spots\":[{\"type\":\"hide\",\"kind\":\"bed\",\"x\":1,\"y\":2,\"z\":3},{\"type\":\"nonsense\"},null],\"intro\":[]}";
         MapLayout l = MapLayout.parse(new StringReader(json));
         assertEquals(1, l.spots.size());
         assertTrue(l.spots.getFirst().low());
@@ -40,7 +40,7 @@ class MapLayoutTest {
 
     @Test
     void bundledLayoutsHaveEverythingAMatchNeeds() throws Exception {
-        for (String map : List.of("a2", "facility")) try (var in = MapLayoutTest.class.getResourceAsStream("/survival/maps/" + map + ".layout.json")) {
+        for (String map : List.of("facility")) try (var in = MapLayoutTest.class.getResourceAsStream("/survival/maps/" + map + ".layout.json")) {
             MapLayout l = MapLayout.parse(new InputStreamReader(in));
             for (Type t : List.of(Type.start, Type.lobby, Type.door, Type.den, Type.secret, Type.actor)) assertNotNull(l.first(t), map + " " + t.name());
             assertTrue(l.spots(Type.key).stream().map(s -> s.kind).distinct().count() >= 2, map + ": keys on several floors");

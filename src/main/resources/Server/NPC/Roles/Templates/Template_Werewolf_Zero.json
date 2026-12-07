@@ -4,7 +4,7 @@
   "Parameters": {
     "Appearance": {
       "Value": "Lab_Werewolf",
-      "Description": "Model. Lab_Werewolf = the vanilla werewolf with a 0.9 wide hitbox, so it fits the castle's 1 block doors."
+      "Description": "Model. Lab_Werewolf = the vanilla werewolf with a 0.9 wide hitbox, so it fits narrow doors."
     },
     "MaxSpeed": { "Value": 8, "Description": "Top speed, blocks/s. Every RelativeSpeed is a fraction of it." },
     "WalkSpeed": { "Value": 0.4, "Description": "Patrol speed (fraction of MaxSpeed)." },
