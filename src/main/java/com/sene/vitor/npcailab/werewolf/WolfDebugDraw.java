@@ -3,6 +3,7 @@ package com.sene.vitor.npcailab.werewolf;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.protocol.Color;
+import com.hypixel.hytale.protocol.DebugShape;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
@@ -197,7 +198,7 @@ final class WolfDebugDraw {
                 double length = range * k / n, s = cone.scale(length);
                 double half = cone.horizontal() / 2 * s, up = cone.up() * s, down = cone.down() * s;
                 if (half < cfg.debugConeMaxHalfDegrees && (up + down) / 2 < cfg.debugConeMaxHalfDegrees) {
-                    out.add(com.hypixel.hytale.protocol.DebugShape.Cone, DebugShapes.viewCone(gaze, half, up, down, length), c, layer, time, flags, null);
+                    out.add(DebugShape.Cone, DebugShapes.viewCone(gaze, half, up, down, length), c, layer, time, flags, null);
                     continue;
                 }
                 out.addSector(DebugShapes.sectorFrame(gaze, false, 0), length, Math.toRadians(2 * half), 0, c, layer, 32, time, flags);

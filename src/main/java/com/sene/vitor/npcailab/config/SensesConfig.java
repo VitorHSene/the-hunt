@@ -1,6 +1,7 @@
 package com.sene.vitor.npcailab.config;
 
 import java.nio.file.Path;
+import java.util.regex.Pattern;
 
 public final class SensesConfig {
 
@@ -42,7 +43,7 @@ public final class SensesConfig {
     public static boolean matchesAny(String id, String globs) {
         if (id == null || globs == null || globs.isBlank()) return false;
         for (String glob : globs.split(",")) {
-            String regex = "(?i)" + java.util.regex.Pattern.quote(glob.trim()).replace("*", "\\E.*\\Q");
+            String regex = "(?i)" + Pattern.quote(glob.trim()).replace("*", "\\E.*\\Q");
             if (id.matches(regex)) return true;
         }
         return false;

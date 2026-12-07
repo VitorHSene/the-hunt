@@ -3,10 +3,12 @@ package com.sene.vitor.npcailab.werewolf;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.sene.vitor.npcailab.nav.PathRequest;
+import com.sene.vitor.npcailab.werewolf.components.builders.BuilderSensorWolfSight;
 import org.joml.Vector3d;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class WolfMind {
@@ -35,7 +37,7 @@ public final class WolfMind {
 
     public double focused, main, peripheral;
     public String inCone = "";
-    public com.sene.vitor.npcailab.werewolf.components.builders.BuilderSensorWolfSight.Cones cones;
+    public BuilderSensorWolfSight.Cones cones;
     public Vector3d rayFrom, rayTo;
     public boolean rayClear;
     public long sightUpdatedNanos;
@@ -74,7 +76,7 @@ public final class WolfMind {
 
     public String meters() {
         StringBuilder b = new StringBuilder();
-        for (String k : new java.util.TreeSet<>(meters.keySet())) b.append(String.format(" %s %.2f", k, meter(k)));
+        for (String k : new TreeSet<>(meters.keySet())) b.append(String.format(" %s %.2f", k, meter(k)));
         return b.length() == 0 ? " -" : b.toString();
     }
 

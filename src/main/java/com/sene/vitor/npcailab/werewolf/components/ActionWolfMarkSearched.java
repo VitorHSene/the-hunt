@@ -2,6 +2,8 @@ package com.sene.vitor.npcailab.werewolf.components;
 
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.server.core.modules.entity.EntityModule;
+import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.asset.builder.BuilderSupport;
 import com.hypixel.hytale.server.npc.corecomponents.ActionBase;
@@ -12,12 +14,14 @@ import com.sene.vitor.npcailab.survival.Survival;
 import com.sene.vitor.npcailab.werewolf.Werewolf;
 import com.sene.vitor.npcailab.werewolf.WolfMind;
 import com.sene.vitor.npcailab.werewolf.components.builders.BuilderActionWolfMarkSearched;
+import org.joml.Vector3d;
 
-import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 
 public class ActionWolfMarkSearched extends ActionBase {
 
@@ -30,12 +34,12 @@ public class ActionWolfMarkSearched extends ActionBase {
 
     private static Ref<EntityStore> hiderIn(Store<EntityStore> store, MapLayout.Spot spot, UUID player, MapLayout.Spot playerSpot) {
         if (player != null && playerSpot == spot) {
-            var p = com.hypixel.hytale.server.core.universe.Universe.get().getPlayer(player);
+            var p = Universe.get().getPlayer(player);
             if (p != null && p.getReference() != null && p.getReference().isValid()) return p.getReference();
         }
-        java.util.List<Ref<EntityStore>> near = new java.util.ArrayList<>();
-        store.getResource(com.hypixel.hytale.server.core.modules.entity.EntityModule.get().getEntitySpatialResourceType())
-                .getSpatialStructure().collect(new org.joml.Vector3d(spot.x, spot.y, spot.z), 1.5, near);
+        List<Ref<EntityStore>> near = new ArrayList<>();
+        store.getResource(EntityModule.get().getEntitySpatialResourceType())
+                .getSpatialStructure().collect(new Vector3d(spot.x, spot.y, spot.z), 1.5, near);
         for (Ref<EntityStore> r : near) if (r.isValid() && EntityFilterWolfHidden.isHidden(store, r)) return r;
         return null;
     }

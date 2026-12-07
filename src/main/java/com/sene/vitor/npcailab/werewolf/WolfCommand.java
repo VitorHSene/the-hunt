@@ -10,14 +10,18 @@ import com.hypixel.hytale.server.core.command.system.arguments.types.ArgTypes;
 import com.hypixel.hytale.server.core.command.system.basecommands.AbstractCommandCollection;
 import com.hypixel.hytale.server.core.command.system.basecommands.AbstractPlayerCommand;
 import com.hypixel.hytale.server.core.command.system.basecommands.CommandBase;
+import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hypixel.hytale.server.npc.role.RoleDebugFlags;
+import com.hypixel.hytale.server.npc.role.support.DebugSupport;
 import com.sene.vitor.npcailab.survival.Survival;
 import com.sene.vitor.npcailab.survival.SurvivalEvents;
 import com.sene.vitor.npcailab.werewolf.director.Director;
 import org.joml.Vector3d;
 
+import java.util.EnumSet;
 import java.util.function.Consumer;
 
 final class WolfCommand extends AbstractCommandCollection {
@@ -100,9 +104,9 @@ final class WolfCommand extends AbstractCommandCollection {
                 director, m.note);
     }
 
-    private static final java.util.EnumSet<com.hypixel.hytale.server.npc.role.RoleDebugFlags> VIS = java.util.EnumSet.of(
-            com.hypixel.hytale.server.npc.role.RoleDebugFlags.VisSensorRanges, com.hypixel.hytale.server.npc.role.RoleDebugFlags.VisMarkedTargets,
-            com.hypixel.hytale.server.npc.role.RoleDebugFlags.VisPath);
+    private static final EnumSet<RoleDebugFlags> VIS = EnumSet.of(
+            RoleDebugFlags.VisSensorRanges, RoleDebugFlags.VisMarkedTargets,
+            RoleDebugFlags.VisPath);
 
     private final class Debug extends AbstractPlayerCommand {
         Debug() { super("debug", "Toggle live debug shapes of the wolf's sight cones, sight ray, route, search spot, heard noise, scent and director area"); setPermissionGroups("OP"); }
@@ -111,9 +115,9 @@ final class WolfCommand extends AbstractCommandCollection {
         protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player, World world) {
             boolean on = wolf.debugDraw.toggle(player);
             Ref<EntityStore> w = wolf.wolf();
-            var debug = w == null ? null : store.getComponent(w, com.hypixel.hytale.server.npc.role.support.DebugSupport.getComponentType());
+            var debug = w == null ? null : store.getComponent(w, DebugSupport.getComponentType());
             if (debug != null) {
-                var flags = java.util.EnumSet.copyOf(debug.getDebugFlags());
+                var flags = EnumSet.copyOf(debug.getDebugFlags());
                 if (on && wolf.config().debugEngineFlags) flags.addAll(VIS); else flags.removeAll(VIS);
                 debug.setDebugFlags(flags);
             }
@@ -200,7 +204,7 @@ final class WolfCommand extends AbstractCommandCollection {
                 if (at == null) {
                     Ref<EntityStore> ref = wolf.wolf();
                     Vector3d w = ref == null ? null : Werewolf.position(store, ref);
-                    var head = ref == null ? null : store.getComponent(ref, com.hypixel.hytale.server.core.modules.entity.component.HeadRotation.getComponentType());
+                    var head = ref == null ? null : store.getComponent(ref, HeadRotation.getComponentType());
                     if (w == null || head == null) {
                         wolf.log("prey: no wolf to place it from");
                         return;
@@ -223,13 +227,13 @@ final class WolfCommand extends AbstractCommandCollection {
             String text = flags.get(ctx);
             onWorld(ctx, store -> {
                 Ref<EntityStore> ref = wolf.wolf();
-                var debug = ref == null ? null : store.getComponent(ref, com.hypixel.hytale.server.npc.role.support.DebugSupport.getComponentType());
+                var debug = ref == null ? null : store.getComponent(ref, DebugSupport.getComponentType());
                 if (debug == null) {
                     wolf.log("trace: no wolf");
                     return;
                 }
-                var set = text.equalsIgnoreCase("off") ? java.util.EnumSet.noneOf(com.hypixel.hytale.server.npc.role.RoleDebugFlags.class)
-                        : com.hypixel.hytale.server.npc.role.RoleDebugFlags.getFlags(text.split("[,+]"));
+                var set = text.equalsIgnoreCase("off") ? EnumSet.noneOf(RoleDebugFlags.class)
+                        : RoleDebugFlags.getFlags(text.split("[,+]"));
                 debug.setDebugFlags(set);
                 wolf.log("trace: engine debug flags %s", set);
             });

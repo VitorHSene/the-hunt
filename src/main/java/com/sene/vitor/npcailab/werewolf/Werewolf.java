@@ -8,35 +8,48 @@ import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.server.core.HytaleServer;
 import com.hypixel.hytale.server.core.command.system.AbstractCommand;
-import com.hypixel.hytale.server.core.plugin.JavaPlugin;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
+import com.hypixel.hytale.server.core.modules.entity.EntityModule;
+import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.Invulnerable;
+import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
+import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.NPCPlugin;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
+import com.hypixel.hytale.server.npc.role.support.MarkedEntitySupport;
 import com.hypixel.hytale.server.npc.role.support.StateSupport;
+import com.sene.vitor.npcailab.hearing.NoiseMemory;
 import com.sene.vitor.npcailab.survival.Match;
 import com.sene.vitor.npcailab.survival.Survival;
+import com.sene.vitor.npcailab.survival.SurvivalEvents;
+import com.sene.vitor.npcailab.werewolf.components.EntityFilterWolfHidden;
 import com.sene.vitor.npcailab.werewolf.components.builders.BuilderActionWolfCatch;
-import com.sene.vitor.npcailab.werewolf.components.builders.BuilderActionWolfMeter;
-import com.sene.vitor.npcailab.werewolf.components.builders.BuilderSensorWolfMeter;
+import com.sene.vitor.npcailab.werewolf.components.builders.BuilderActionWolfKill;
 import com.sene.vitor.npcailab.werewolf.components.builders.BuilderActionWolfMarkSearched;
+import com.sene.vitor.npcailab.werewolf.components.builders.BuilderActionWolfMeter;
+import com.sene.vitor.npcailab.werewolf.components.builders.BuilderEntityFilterWolfHidden;
 import com.sene.vitor.npcailab.werewolf.components.builders.BuilderSensorWolfDirector;
 import com.sene.vitor.npcailab.werewolf.components.builders.BuilderSensorWolfHidden;
+import com.sene.vitor.npcailab.werewolf.components.builders.BuilderSensorWolfMeter;
 import com.sene.vitor.npcailab.werewolf.components.builders.BuilderSensorWolfReach;
 import com.sene.vitor.npcailab.werewolf.components.builders.BuilderSensorWolfRoute;
 import com.sene.vitor.npcailab.werewolf.components.builders.BuilderSensorWolfSearchTarget;
 import com.sene.vitor.npcailab.werewolf.components.builders.BuilderSensorWolfSight;
 import com.sene.vitor.npcailab.werewolf.components.builders.BuilderSensorWolfSuspicion;
-import com.sene.vitor.npcailab.hearing.NoiseMemory;
-import com.sene.vitor.npcailab.survival.SurvivalEvents;
 import com.sene.vitor.npcailab.werewolf.director.Director;
 import com.sene.vitor.npcailab.werewolf.director.DirectorHooks;
 import org.joml.Vector3d;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
@@ -75,8 +88,8 @@ public final class Werewolf {
         npc.registerCoreComponentType(BuilderActionWolfMarkSearched.TYPE, BuilderActionWolfMarkSearched::new);
         npc.registerCoreComponentType(BuilderActionWolfCatch.TYPE, BuilderActionWolfCatch::new);
         npc.registerCoreComponentType(BuilderActionWolfMeter.TYPE, BuilderActionWolfMeter::new);
-        npc.registerCoreComponentType(com.sene.vitor.npcailab.werewolf.components.builders.BuilderActionWolfKill.TYPE, com.sene.vitor.npcailab.werewolf.components.builders.BuilderActionWolfKill::new);
-        npc.registerCoreComponentType(com.sene.vitor.npcailab.werewolf.components.builders.BuilderEntityFilterWolfHidden.TYPE, com.sene.vitor.npcailab.werewolf.components.builders.BuilderEntityFilterWolfHidden::new);
+        npc.registerCoreComponentType(BuilderActionWolfKill.TYPE, BuilderActionWolfKill::new);
+        npc.registerCoreComponentType(BuilderEntityFilterWolfHidden.TYPE, BuilderEntityFilterWolfHidden::new);
         npc.registerCoreComponentType(BuilderSensorWolfMeter.TYPE, BuilderSensorWolfMeter::new);
         npc.registerCoreComponentType(BuilderSensorWolfSuspicion.TYPE, BuilderSensorWolfSuspicion::new);
         listenForClues();
@@ -183,7 +196,7 @@ public final class Werewolf {
         WolfJumpscare.play(this, store, wolf, player, () -> Survival.caught(uuid));
     }
 
-    private final java.util.List<Ref<EntityStore>> prey = new java.util.ArrayList<>();
+    private final List<Ref<EntityStore>> prey = new ArrayList<>();
 
     void spawnPrey(Store<EntityStore> store, Vector3d at, String role) {
         var spawned = NPCPlugin.get().spawnNPC(store, role, null, at, new Rotation3f(0f, 0f, 0f));
@@ -193,14 +206,14 @@ public final class Werewolf {
         }
         prey.add(spawned.first());
         store.putComponent(spawned.first(), EntityStore.REGISTRY.getNonSerializedComponentType(), NonSerialized.get());
-        if (role.equals(com.sene.vitor.npcailab.werewolf.components.EntityFilterWolfHidden.TEST_ROLE))
+        if (role.equals(EntityFilterWolfHidden.TEST_ROLE))
             store.putComponent(spawned.first(), Invulnerable.getComponentType(), Invulnerable.INSTANCE);
         log("prey %s spawned at %.1f %.1f %.1f", role, at.x, at.y, at.z);
     }
 
     private void logPreyDeaths(Store<EntityStore> store) {
         prey.removeIf(r -> {
-            boolean dead = !r.isValid() || store.getArchetype(r).contains(com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent.getComponentType());
+            boolean dead = !r.isValid() || store.getArchetype(r).contains(DeathComponent.getComponentType());
             if (dead) log("prey caught: %s", r.isValid() ? "dead at " + position(store, r) : "removed");
             return dead;
         });
@@ -209,11 +222,11 @@ public final class Werewolf {
     void despawnPrey(Store<EntityStore> store) {
         for (Ref<EntityStore> r : prey) if (r.isValid()) store.removeEntity(r, RemoveReason.REMOVE);
         prey.clear();
-        java.util.List<Ref<EntityStore>> near = new java.util.ArrayList<>();
-        store.getResource(com.hypixel.hytale.server.core.modules.entity.EntityModule.get().getEntitySpatialResourceType())
+        List<Ref<EntityStore>> near = new ArrayList<>();
+        store.getResource(EntityModule.get().getEntitySpatialResourceType())
                 .getSpatialStructure().collect(new Vector3d(1080, 60, 330), 200, near);
         for (Ref<EntityStore> r : near) {
-            var npc = r.isValid() ? store.getComponent(r, com.hypixel.hytale.server.npc.components.NPCComponent.getComponentType()) : null;
+            var npc = r.isValid() ? store.getComponent(r, NPCComponent.getComponentType()) : null;
             if (npc != null && npc.getRoleName().startsWith("Werewolf_Test_Prey")) {
                 store.removeEntity(r, RemoveReason.REMOVE);
                 log("prey: removed a leftover %s", npc.getRoleName());
@@ -291,7 +304,7 @@ public final class Werewolf {
 
     private record Clue(Vector3d at, double weight, String why, double time) {}
 
-    private final java.util.List<Clue> clues = new java.util.ArrayList<>();
+    private final List<Clue> clues = new ArrayList<>();
 
     private void listenForClues() {
         SurvivalEvents.onNoise(e -> {
@@ -361,36 +374,36 @@ public final class Werewolf {
     }
 
     static String footsteps(Store<EntityStore> store, Ref<EntityStore> ref) {
-        var mc = store.getComponent(ref, com.hypixel.hytale.server.core.modules.entity.component.ModelComponent.getComponentType());
+        var mc = store.getComponent(ref, ModelComponent.getComponentType());
         if (mc == null) return "no model";
         StringBuilder b = new StringBuilder(mc.getModel().getModelAssetId());
         for (String set : new String[]{"Walk", "Run", "Sprint", "CrouchWalk"}) {
             var s = mc.getModel().getAnimationSetMap().get(set);
             int[] f = s == null || s.getAnimations().length == 0 ? null : s.getAnimations()[0].toPacket().footstepIntervals;
-            b.append(' ').append(set).append(' ').append(f == null || f.length == 0 ? "silent" : java.util.Arrays.toString(f));
+            b.append(' ').append(set).append(' ').append(f == null || f.length == 0 ? "silent" : Arrays.toString(f));
         }
         return b.toString();
     }
 
     static String facing(Store<EntityStore> store, Ref<EntityStore> ref) {
-        var head = store.getComponent(ref, com.hypixel.hytale.server.core.modules.entity.component.HeadRotation.getComponentType());
+        var head = store.getComponent(ref, HeadRotation.getComponentType());
         TransformComponent body = store.getComponent(ref, TransformComponent.getComponentType());
         return String.format("head %.0f body %.0f", head == null ? Double.NaN : Math.toDegrees(head.getRotation().yaw()),
                 body == null ? Double.NaN : Math.toDegrees(body.getRotation().yaw()));
     }
 
     static boolean crouching(Store<EntityStore> store, Ref<EntityStore> ref) {
-        var m = store.getComponent(ref, com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent.getComponentType());
+        var m = store.getComponent(ref, MovementStatesComponent.getComponentType());
         return m != null && m.getMovementStates().crouching;
     }
 
     static String target(Store<EntityStore> store, Ref<EntityStore> wolf, Vector3d at) {
-        var marked = store.getComponent(wolf, com.hypixel.hytale.server.npc.role.support.MarkedEntitySupport.getComponentType());
-        Ref<EntityStore> t = marked == null ? null : marked.getMarkedEntityRef(com.hypixel.hytale.server.npc.role.support.MarkedEntitySupport.DEFAULT_TARGET_SLOT);
+        var marked = store.getComponent(wolf, MarkedEntitySupport.getComponentType());
+        Ref<EntityStore> t = marked == null ? null : marked.getMarkedEntityRef(MarkedEntitySupport.DEFAULT_TARGET_SLOT);
         if (t == null || !t.isValid()) return "-";
         Vector3d p = position(store, t);
         PlayerRef player = store.getComponent(t, PlayerRef.getComponentType());
-        var npc = store.getComponent(t, com.hypixel.hytale.server.npc.components.NPCComponent.getComponentType());
+        var npc = store.getComponent(t, NPCComponent.getComponentType());
         String who = player != null ? player.getUsername() : npc != null ? npc.getRoleName() : "entity " + t.getIndex();
         return p == null || at == null ? who : String.format("%s %.1f blocks", who, p.distance(at));
     }

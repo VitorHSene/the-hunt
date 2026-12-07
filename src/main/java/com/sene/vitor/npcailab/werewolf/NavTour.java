@@ -15,7 +15,9 @@ import com.sene.vitor.npcailab.nav.WalkGrid;
 import com.sene.vitor.npcailab.survival.Survival;
 import org.joml.Vector3d;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.List;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -47,8 +49,8 @@ final class NavTour {
         if (g == null || at == null) return "tour: needs a wolf and a walk grid (sv wolf spawn)";
         int here = g.nearest(at.x, at.y, at.z, 3);
         if (here < 0) return "tour: the wolf is not on a wolf cell";
-        java.util.BitSet seen = new java.util.BitSet();
-        java.util.ArrayDeque<Integer> q = new java.util.ArrayDeque<>(List.of(here));
+        BitSet seen = new BitSet();
+        ArrayDeque<Integer> q = new ArrayDeque<>(List.of(here));
         seen.set(here);
         while (!q.isEmpty()) for (WalkGrid.Edge e : g.edges(q.poll())) if (!seen.get(e.to())) {
             seen.set(e.to());

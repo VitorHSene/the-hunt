@@ -20,7 +20,7 @@ import javax.annotation.Nonnull;
 
 public class BuilderSensorWolfSearchTarget extends BuilderSensorBase {
 
-    private final com.hypixel.hytale.server.npc.asset.builder.holder.StringHolder centerSlot = new com.hypixel.hytale.server.npc.asset.builder.holder.StringHolder();
+    private final StringHolder centerSlot = new StringHolder();
 
     public int getCenterSlot(BuilderSupport s) {
         String name = centerSlot.get(s.getExecutionContext());

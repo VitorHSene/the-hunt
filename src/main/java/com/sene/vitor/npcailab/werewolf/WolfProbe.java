@@ -5,11 +5,11 @@ import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.math.shape.Box;
 import com.hypixel.hytale.math.util.MathUtil;
 import com.hypixel.hytale.protocol.BlockMaterial;
-import com.hypixel.hytale.server.core.modules.collision.WorldUtil;
 import com.hypixel.hytale.server.core.HytaleServer;
 import com.hypixel.hytale.server.core.asset.type.blockhitbox.BlockBoundingBoxes;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.modules.collision.CollisionModuleConfig;
+import com.hypixel.hytale.server.core.modules.collision.WorldUtil;
 import com.hypixel.hytale.server.core.modules.entity.component.BoundingBox;
 import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -23,6 +23,7 @@ import com.hypixel.hytale.server.npc.movement.controllers.ProbeMoveData;
 import com.sene.vitor.npcailab.survival.Survival;
 import org.joml.Vector3d;
 
+import java.util.EnumSet;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
@@ -70,7 +71,7 @@ final class WolfProbe {
         double[][] dirs = {{0, -1}, {0, 1}, {-1, 0}, {1, 0}};
         for (double[] from : new double[][]{{0, 0}, {0, 1}, {0, -1}}) for (double[] d : dirs) {
             ProbeMoveData pm = new ProbeMoveData();
-            pm.setRelaxedConstraints(java.util.EnumSet.copyOf(mc.getRelaxedConstraints()));
+            pm.setRelaxedConstraints(EnumSet.copyOf(mc.getRelaxedConstraints()));
             pm.setSaveSegments(true);
             Vector3d start = new Vector3d(x + from[0], y, z + from[1]), end = new Vector3d(start.x + d[0], y, start.z + d[1]);
             pm.setPosition(start).setDirection(new Vector3d(d[0], 0, d[1]));

@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.npc.asset.builder.BuilderDescriptorState;
 import com.hypixel.hytale.server.npc.asset.builder.BuilderSupport;
 import com.hypixel.hytale.server.npc.asset.builder.Feature;
 import com.hypixel.hytale.server.npc.asset.builder.holder.DoubleHolder;
+import com.hypixel.hytale.server.npc.asset.builder.holder.StringHolder;
 import com.hypixel.hytale.server.npc.asset.builder.validators.DoubleSingleValidator;
 import com.hypixel.hytale.server.npc.corecomponents.builders.BuilderSensorBase;
 import com.hypixel.hytale.server.npc.instructions.Sensor;
@@ -41,7 +42,7 @@ public class BuilderSensorWolfReach extends BuilderSensorBase {
         return this;
     }
 
-    private final com.hypixel.hytale.server.npc.asset.builder.holder.StringHolder targetSlot = new com.hypixel.hytale.server.npc.asset.builder.holder.StringHolder();
+    private final StringHolder targetSlot = new StringHolder();
 
     public int getTargetSlot(BuilderSupport s) { return s.getTargetSlot(targetSlot.get(s.getExecutionContext())); }
     public double getReach(BuilderSupport s) { return reach.get(s.getExecutionContext()); }

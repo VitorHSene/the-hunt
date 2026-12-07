@@ -3,6 +3,7 @@ package com.sene.vitor.npcailab.survival;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.math.iterator.BlockIterator;
+import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.math.vector.Transform;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
@@ -15,6 +16,7 @@ import com.hypixel.hytale.server.core.command.system.basecommands.AbstractPlayer
 import com.hypixel.hytale.server.core.command.system.basecommands.CommandBase;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
+import com.hypixel.hytale.server.core.modules.entity.teleport.Teleport;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -23,8 +25,13 @@ import com.sene.vitor.npcailab.survival.MapLayout.Spot;
 import com.sene.vitor.npcailab.survival.MapLayout.Type;
 import org.joml.Vector3d;
 
+import java.io.IOException;
+import java.io.InputStreamReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
@@ -337,9 +344,9 @@ final class SurvivalCommand extends AbstractCommandCollection {
                 return;
             }
             Spot s = list.get(i);
-            store.putComponent(ref, com.hypixel.hytale.server.core.modules.entity.teleport.Teleport.getComponentType(),
-                    com.hypixel.hytale.server.core.modules.entity.teleport.Teleport.createForPlayer(w, new Vector3d(s.x, s.y, s.z),
-                            new com.hypixel.hytale.math.vector.Rotation3f(0f, s.yaw, 0f)));
+            store.putComponent(ref, Teleport.getComponentType(),
+                    Teleport.createForPlayer(w, new Vector3d(s.x, s.y, s.z),
+                            new Rotation3f(0f, s.yaw, 0f)));
             reply(ctx, "To " + s.describe() + ".");
         }
     }
@@ -355,14 +362,14 @@ final class SurvivalCommand extends AbstractCommandCollection {
             HeadRotation head = store.getComponent(ref, HeadRotation.getComponentType());
             if (feet == null) return;
             int[] hit = lookedAt(store, ref, world, feet, head);
-            String line = String.format("%s | at %.1f %.1f %.1f | yaw %.0f pitch %.0f | aiming %s | %s%n", java.time.LocalDateTime.now().withNano(0),
+            String line = String.format("%s | at %.1f %.1f %.1f | yaw %.0f pitch %.0f | aiming %s | %s%n", LocalDateTime.now().withNano(0),
                     feet.x, feet.y, feet.z, head == null ? 0 : Math.toDegrees(head.getRotation().yaw()), head == null ? 0 : Math.toDegrees(head.getRotation().pitch()),
                     hit == null ? "nothing within 8" : hit[0] + " " + hit[1] + " " + hit[2] + " " + SurvivalMode.blockAt(world, hit[0], hit[1], hit[2]), note.get(ctx));
             try {
                 Path file = mode.dataDir().resolve("bugs.txt");
                 Files.createDirectories(file.getParent());
-                Files.writeString(file, line, java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
-            } catch (java.io.IOException e) {
+                Files.writeString(file, line, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+            } catch (IOException e) {
                 reply(ctx, "Could not write bugs.txt: " + e.getMessage());
                 return;
             }
@@ -396,13 +403,13 @@ final class SurvivalCommand extends AbstractCommandCollection {
                     from = local.toString();
                 } else {
                     String res = "/survival/maps/" + mode.config().mapName + ".layout.json";
-                    try (var in = SurvivalCommand.class.getResourceAsStream(res); var r = new java.io.InputStreamReader(in)) {
+                    try (var in = SurvivalCommand.class.getResourceAsStream(res); var r = new InputStreamReader(in)) {
                         proposed = MapLayout.parse(r);
                     }
                     from = "bundled " + res;
                 }
                 Path backup = mode.layoutFile().resolveSibling(mode.config().mapName + ".json.bak");
-                if (Files.exists(mode.layoutFile())) Files.copy(mode.layoutFile(), backup, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                if (Files.exists(mode.layoutFile())) Files.copy(mode.layoutFile(), backup, StandardCopyOption.REPLACE_EXISTING);
             } catch (Exception e) {
                 reply(ctx, "Scan proposal not applied: " + e.getMessage());
                 return;

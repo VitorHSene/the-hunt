@@ -12,6 +12,9 @@ import com.hypixel.hytale.server.core.command.system.basecommands.CommandBase;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.sene.vitor.npcailab.survival.Survival;
+
+import java.util.function.Supplier;
 
 final class FxCommand extends AbstractCommandCollection {
 
@@ -54,7 +57,7 @@ final class FxCommand extends AbstractCommandCollection {
 
         @Override
         protected void executeSync(CommandContext ctx) {
-            World w = com.sene.vitor.npcailab.survival.Survival.world();
+            World w = Survival.world();
             String reply = w == null ? "No survival world." : wolf.dread().test(null, w, ctx.get(effect));
             wolf.log("fx dry: %s", reply);
             ctx.sendMessage(Message.raw(reply));
@@ -62,9 +65,9 @@ final class FxCommand extends AbstractCommandCollection {
     }
 
     private static final class Simple extends CommandBase {
-        private final java.util.function.Supplier<String> action;
+        private final Supplier<String> action;
 
-        Simple(String name, String description, java.util.function.Supplier<String> action) {
+        Simple(String name, String description, Supplier<String> action) {
             super(name, description);
             setPermissionGroups("OP");
             this.action = action;

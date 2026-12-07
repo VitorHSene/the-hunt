@@ -16,14 +16,19 @@ import org.joml.Vector3i;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.regex.Pattern;
 import java.util.zip.CRC32;
 import java.util.zip.GZIPInputStream;
 
@@ -242,14 +247,14 @@ final class MapInstaller {
             return CompletableFuture.failedFuture(e);
         }
         SurvivalConfig c = mode.config();
-        Map<Long, String> placed = new java.util.HashMap<>();
+        Map<Long, String> placed = new HashMap<>();
         for (MapLayout.Spot s : mode.layout().spots) {
             if (s.block.isEmpty()) continue;
             for (int x = 0; x < Math.max(1, s.sx); x++) for (int y = 0; y < Math.max(1, s.sy); y++) for (int z = 0; z < Math.max(1, s.sz); z++)
                 placed.put(cellKey(s.bx() + x, s.by() + y, s.bz() + z), s.block);
         }
         int barrier = BlockType.getAssetMap().getIndex("Barrier");
-        java.util.Set<String> furniture = new java.util.HashSet<>(placed.values());
+        Set<String> furniture = new HashSet<>(placed.values());
         int[] d = offset(sel);
         StringBuilder json = new StringBuilder(32 << 20);
         json.append("{\"version\":").append(headerInt(header, "version", 8))
@@ -283,7 +288,7 @@ final class MapInstaller {
             try {
                 Files.writeString(out, json);
             } catch (IOException e) {
-                throw new java.io.UncheckedIOException(e);
+                throw new UncheckedIOException(e);
             }
             mode.log("export: %d blocks to %s (%d spot blocks left out, %d cells under their filler parts from the bundled map, box %d,%d,%d .. %d,%d,%d, %.1fs)", counts[0], out, counts[1], counts[2],
                     box[0], box[1], box[2], box[3], box[4], box[5], (System.nanoTime() - t0) / 1e9);
@@ -296,7 +301,7 @@ final class MapInstaller {
     }
 
     private static int headerInt(String json, String key, int fallback) {
-        var m = java.util.regex.Pattern.compile("\"" + key + "\"\\s*:\\s*(\\d+)").matcher(json);
+        var m = Pattern.compile("\"" + key + "\"\\s*:\\s*(\\d+)").matcher(json);
         return m.find() ? Integer.parseInt(m.group(1)) : fallback;
     }
 

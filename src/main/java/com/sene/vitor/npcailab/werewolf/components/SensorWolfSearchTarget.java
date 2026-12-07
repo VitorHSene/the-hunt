@@ -2,6 +2,7 @@ package com.sene.vitor.npcailab.werewolf.components;
 
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.math.vector.Vector3dUtil;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.asset.builder.BuilderSupport;
 import com.hypixel.hytale.server.npc.corecomponents.SensorBase;
@@ -17,12 +18,13 @@ import com.sene.vitor.npcailab.werewolf.WolfMind;
 import com.sene.vitor.npcailab.werewolf.components.builders.BuilderSensorWolfSearchTarget;
 import org.joml.Vector3d;
 
-import javax.annotation.Nonnull;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.concurrent.ThreadLocalRandom;
+import javax.annotation.Nonnull;
 
 public class SensorWolfSearchTarget extends SensorBase {
 
@@ -54,7 +56,7 @@ public class SensorWolfSearchTarget extends SensorBase {
         if (!kind.equals(mind.searchKind) || mind.searchAt == null) {
             int from = grid.nearest(me.x, me.y, me.z, 3);
             Vector3d center = centerSlot < 0 ? null : support.getMarkedEntitySupport().getStoredPosition(centerSlot);
-            if (center == null || center.equals(com.hypixel.hytale.math.vector.Vector3dUtil.MIN) || center.lengthSquared() == 0) center = me;
+            if (center == null || center.equals(Vector3dUtil.MIN) || center.lengthSquared() == 0) center = me;
             if (from < 0 || !(rooms ? pickRoom(grid, mind, me, from) : pickSpot(grid, mind, center, from))) return false;
         }
         target.setTarget(mind.searchAt);
@@ -63,7 +65,7 @@ public class SensorWolfSearchTarget extends SensorBase {
 
     private boolean fresh(Map<Integer, Long> searched, int id) {
         Long at = searched.get(id);
-        return at == null || (System.currentTimeMillis() - at) / 1000.0 >= revisit || new java.util.Random(at * 31 + id).nextDouble() < recheck;
+        return at == null || (System.currentTimeMillis() - at) / 1000.0 >= revisit || new Random(at * 31 + id).nextDouble() < recheck;
     }
 
     private boolean pickRoom(WalkGrid grid, WolfMind mind, Vector3d me, int from) {

@@ -5,6 +5,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import org.joml.Vector3d;
 
 import java.util.Deque;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedDeque;
@@ -24,7 +25,7 @@ public final class ScentTrails {
 
     public static Iterable<ScentPoint> fresh(String world, double lifetimeSeconds) {
         Deque<ScentPoint> trail = TRAILS.get(world);
-        if (trail == null) return java.util.List.of();
+        if (trail == null) return List.of();
         long cutoff = System.currentTimeMillis() - (long) (lifetimeSeconds * 1000);
         while (!trail.isEmpty() && trail.peekFirst().laidAtMillis() < cutoff) trail.pollFirst();
         return trail;

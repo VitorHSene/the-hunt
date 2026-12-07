@@ -8,6 +8,7 @@ import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hypixel.hytale.server.npc.asset.builder.BuilderSupport;
 import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hypixel.hytale.server.npc.corecomponents.EntityFilterBase;
 import com.hypixel.hytale.server.npc.instructions.ExecutionSupport;
@@ -17,8 +18,8 @@ import com.hypixel.hytale.server.npc.util.IAnnotatedComponent;
 import com.sene.vitor.npcailab.corecomponents.vision.builders.BuilderEntityFilterViewCone;
 import org.joml.Vector3d;
 
-import javax.annotation.Nonnull;
 import java.util.logging.Level;
+import javax.annotation.Nonnull;
 
 public class EntityFilterViewCone extends EntityFilterBase {
 
@@ -31,7 +32,7 @@ public class EntityFilterViewCone extends EntityFilterBase {
     private int lastTarget = -1;
     private boolean lastInside;
 
-    public EntityFilterViewCone(@Nonnull BuilderEntityFilterViewCone builder, @Nonnull com.hypixel.hytale.server.npc.asset.builder.BuilderSupport support) {
+    public EntityFilterViewCone(@Nonnull BuilderEntityFilterViewCone builder, @Nonnull BuilderSupport support) {
         this.cone = builder.getCone(support);
         this.useHeadPitch = builder.isUseHeadPitch(support);
     }

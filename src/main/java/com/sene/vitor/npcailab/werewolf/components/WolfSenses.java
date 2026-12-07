@@ -2,6 +2,8 @@ package com.sene.vitor.npcailab.werewolf.components;
 
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.protocol.SoundCategory;
+import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
@@ -9,11 +11,14 @@ import com.hypixel.hytale.server.core.modules.entity.component.TransformComponen
 import com.hypixel.hytale.server.core.modules.time.WorldTimeResource;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.Universe;
+import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hypixel.hytale.server.spawning.util.LightRangePredicate;
+import com.sene.vitor.npcailab.nav.WalkGrid;
 import com.sene.vitor.npcailab.survival.Match;
 import com.sene.vitor.npcailab.survival.Survival;
 import org.joml.Vector3d;
@@ -48,7 +53,7 @@ final class WolfSenses {
         return best;
     }
 
-    static boolean seenByAPlayer(Store<EntityStore> store, com.sene.vitor.npcailab.nav.WalkGrid grid, Vector3d at, double range) {
+    static boolean seenByAPlayer(Store<EntityStore> store, WalkGrid grid, Vector3d at, double range) {
         for (PlayerRef p : Universe.get().getPlayers()) {
             Ref<EntityStore> r = p.getReference();
             if (r == null || !r.isValid() || r.getStore() != store) continue;
@@ -60,12 +65,12 @@ final class WolfSenses {
     }
 
     static void sound(String id, double x, double y, double z, Store<EntityStore> store) {
-        int index = id == null || id.isBlank() ? -1 : com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent.getAssetMap().getIndex(id);
-        if (index >= 0) com.hypixel.hytale.server.core.universe.world.SoundUtil.playSoundEvent3d(index, com.hypixel.hytale.protocol.SoundCategory.SFX, x, y, z, store);
+        int index = id == null || id.isBlank() ? -1 : SoundEvent.getAssetMap().getIndex(id);
+        if (index >= 0) SoundUtil.playSoundEvent3d(index, SoundCategory.SFX, x, y, z, store);
     }
 
     static boolean moveTo(Store<EntityStore> store, Ref<EntityStore> ref, double x, double y, double z) {
-        var npc = store.getComponent(ref, com.hypixel.hytale.server.npc.components.NPCComponent.getComponentType());
+        var npc = store.getComponent(ref, NPCComponent.getComponentType());
         if (npc == null) return false;
         npc.moveTo(ref, x, y, z, store);
         return true;
@@ -84,7 +89,7 @@ final class WolfSenses {
         UUID uuid = uuid(store, ref);
         PlayerRef p = uuid == null ? null : Universe.get().getPlayer(uuid);
         if (p != null) return p.getUsername();
-        var npc = store.getComponent(ref, com.hypixel.hytale.server.npc.components.NPCComponent.getComponentType());
+        var npc = store.getComponent(ref, NPCComponent.getComponentType());
         return npc != null ? npc.getRoleName() : "entity " + ref.getIndex();
     }
 
