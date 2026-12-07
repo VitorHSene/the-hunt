@@ -38,7 +38,17 @@ public class SensorHuntScore extends SensorBase {
     private static final Map<Ref<EntityStore>, Long> LAST_LOG = new ConcurrentHashMap<>();
 
     private final int targetSlot;
-    private final double minScore, maxScore, packRange, allyRange;
+    private static final double FLEEING_MARGIN = 0.02;
+    private static final double FULL_PACK = 3.0;
+    private static final long LOG_EVERY_MILLIS = 1000;
+    private static final int LOG_PRUNE_SIZE = 256;
+    private static final long FLANK_RESET_MILLIS = 3000;
+    private static final double SLOT_REACHED = 1.5;
+
+    private final double minScore;
+    private final double maxScore;
+    private final double packRange;
+    private final double allyRange;
     private final float targetViewAngle;
     private final HuntScore.Weights weights;
     private final boolean debug;
@@ -46,9 +56,11 @@ public class SensorHuntScore extends SensorBase {
     private final PositionProvider positionProvider = new PositionProvider();
     private final String approach;
     private final int minPackmates;
-    private final double slotRadius, flankTime;
+    private final double slotRadius;
+    private final double flankTime;
     private double lastDistance = -1;
-    private long flankStartMillis, lastMatchMillis;
+    private long flankStartMillis;
+    private long lastMatchMillis;
     private boolean flankDone;
 
     public SensorHuntScore(@Nonnull BuilderSensorHuntScore builder, @Nonnull BuilderSupport support) {
@@ -84,13 +96,13 @@ public class SensorHuntScore extends SensorBase {
         boolean idle = isIdle(target, store);
         double distance = me.distance(it);
         List<Ref<EntityStore>> mates = packmates(ref, me, store);
-        boolean fleeing = lastDistance >= 0 && distance > lastDistance + 0.02 && !idle;
+        boolean fleeing = lastDistance >= 0 && distance > lastDistance + FLEEING_MARGIN && !idle;
         lastDistance = distance;
 
         HuntScore factors = new HuntScore(
                 seesMe ? 0 : 1,
                 hurt(target, store),
-                Math.min(1, mates.size() / 3.0),
+                Math.min(1, mates.size() / FULL_PACK),
                 alliesNear(target, it, store) == 0 ? 1 : 0,
                 fleeing ? 1 : 0,
                 seesMe && idle ? 1 : 0);
@@ -114,11 +126,12 @@ public class SensorHuntScore extends SensorBase {
         return true;
     }
 
-    private static void logRating(Ref<EntityStore> ref, Store<EntityStore> store, double score, int mates, HuntScore factors) {
+    private static void logRating(Ref<EntityStore> ref, Store<EntityStore> store, double score, int mates,
+                                  HuntScore factors) {
         long now = System.currentTimeMillis();
         Long last = LAST_LOG.get(ref);
-        if (last != null && now - last < 1000) return;
-        if (LAST_LOG.size() > 256) LAST_LOG.keySet().removeIf(r -> !r.isValid());
+        if (last != null && now - last < LOG_EVERY_MILLIS) return;
+        if (LAST_LOG.size() > LOG_PRUNE_SIZE) LAST_LOG.keySet().removeIf(r -> !r.isValid());
         LAST_LOG.put(ref, now);
         NPCComponent npc = store.getComponent(ref, NPCComponent.getComponentType());
         LOGGER.at(Level.INFO).log("[NpcAiLab] hunt: %s rates its target %.2f with %d packmate(s) (%s)",
@@ -156,7 +169,8 @@ public class SensorHuntScore extends SensorBase {
         NPCComponent selfNpc = store.getComponent(self, NPCComponent.getComponentType());
         if (selfNpc == null) return mates;
         List<Ref<EntityStore>> near = new ArrayList<>();
-        store.getResource(EntityModule.get().getEntitySpatialResourceType()).getSpatialStructure().collect(me, packRange, near);
+        store.getResource(EntityModule.get().getEntitySpatialResourceType())
+                .getSpatialStructure().collect(me, packRange, near);
         for (Ref<EntityStore> other : near) {
             if (other.equals(self) || !other.isValid()) continue;
             NPCComponent npc = store.getComponent(other, NPCComponent.getComponentType());
@@ -168,7 +182,7 @@ public class SensorHuntScore extends SensorBase {
     private Vector3d flankSlot(Ref<EntityStore> self, Vector3d me, Vector3d it, List<Ref<EntityStore>> mates,
                                Store<EntityStore> store) {
         long now = System.currentTimeMillis();
-        if (now - lastMatchMillis > 3000) {
+        if (now - lastMatchMillis > FLANK_RESET_MILLIS) {
             flankStartMillis = now;
             flankDone = false;
         }
@@ -185,17 +199,19 @@ public class SensorHuntScore extends SensorBase {
         int index = pack.indexOf(self);
         int size = pack.size();
 
-        double cx = 0, cz = 0;
+        double cx = 0;
+        double cz = 0;
         for (Ref<EntityStore> member : pack) {
             TransformComponent t = store.getComponent(member, TransformComponent.getComponentType());
             Vector3d p = t == null ? me : t.getPosition();
             cx += p.x / size;
             cz += p.z / size;
         }
-        double from = Math.atan2(cz - it.z, cx - it.x);
-        double angle = from + (index - (size - 1) / 2.0) * (Math.PI * 2 / size);
+        double packSide = Math.atan2(cz - it.z, cx - it.x);
+        double spread = Math.PI * 2 / size;
+        double angle = packSide + (index - (size - 1) / 2.0) * spread;
         Vector3d slot = new Vector3d(it.x + Math.cos(angle) * slotRadius, it.y, it.z + Math.sin(angle) * slotRadius);
-        if (Math.hypot(me.x - slot.x, me.z - slot.z) < 1.5) {
+        if (Math.hypot(me.x - slot.x, me.z - slot.z) < SLOT_REACHED) {
             flankDone = true;
             return null;
         }
@@ -209,9 +225,12 @@ public class SensorHuntScore extends SensorBase {
 
     private int alliesNear(Ref<EntityStore> target, Vector3d it, Store<EntityStore> store) {
         List<Ref<EntityStore>> near = new ArrayList<>();
-        store.getResource(EntityModule.get().getPlayerSpatialResourceType()).getSpatialStructure().collect(it, allyRange, near);
+        store.getResource(EntityModule.get().getPlayerSpatialResourceType())
+                .getSpatialStructure().collect(it, allyRange, near);
         int count = 0;
-        for (Ref<EntityStore> other : near) if (!other.equals(target) && other.isValid()) count++;
+        for (Ref<EntityStore> other : near) {
+            if (!other.equals(target) && other.isValid()) count++;
+        }
         return count;
     }
 
