@@ -14,7 +14,7 @@ The werewolf runs on Hytale's own NPC system (role JSON, states, sensors, action
   * Light, darkness and crouching change how fast it notices you
 - Hearing
   * Footsteps, jumps, doors, thrown rocks and bats make noise
-  * Sound fades with distance and walls muffle it, crouching is silent
+  * Sound fades with distance and walls only muffle it a little, crouching is silent
   * It turns to a noise, walks over to check it, or runs straight there if it is sure
 - Searching
   * Patrols room by room and remembers where it already looked
@@ -36,6 +36,8 @@ The werewolf runs on Hytale's own NPC system (role JSON, states, sensors, action
 ![Searching hiding spots](media/search.gif)
 
 ![Hearing a noise behind it](media/hearing.gif)
+
+![A thrown rock pulls it away](media/throw.gif)
 
 ![Caught](media/caught.gif)
 
