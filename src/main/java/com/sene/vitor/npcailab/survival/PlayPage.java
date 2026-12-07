@@ -18,7 +18,9 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 
 final class PlayPage extends InteractiveCustomUIPage<PlayPage.Data> {
 
-    static final String CREDIT = "Mod by VitorHS  -  Build by Nighthearted (expanded, ported and modified by VitorHS)";
+    static String credit(String map) {
+        return "a2".equals(map) ? "Mod by VitorHS  -  Build by Nighthearted (expanded, ported and modified by VitorHS)" : "Mod by VitorHS";
+    }
 
     private final SurvivalMode mode;
     private final String info;
@@ -46,7 +48,7 @@ final class PlayPage extends InteractiveCustomUIPage<PlayPage.Data> {
                 : "Something hunts these halls. Find the " + mode.config().keysNeeded
                 + " keys and open the old door. Hide, keep quiet, and mind your torch.");
         ui.set("#SvInfo.Text", info);
-        ui.set("#SvCredit.Text", CREDIT);
+        ui.set("#SvCredit.Text", credit(mode.config().mapName));
         events.addEventBinding(CustomUIEventBindingType.Activating, "#SvPlayBtn", new EventData().put("Action", "PLAY"), false);
     }
 
