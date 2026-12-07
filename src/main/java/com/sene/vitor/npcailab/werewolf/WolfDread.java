@@ -27,6 +27,12 @@ final class WolfDread {
     record Input(double distance, String top, double seen, boolean hidden, int step) {}
 
     private final Werewolf w;
+    private static final int RUN_STEP = 2;
+    private static final double FIRST_BREATH_DELAY = 0.8;
+    private static final double MIN_SPAN = 0.01;
+    private static final int VIGNETTE_LAYERS = 4;
+    private static final double VIGNETTE_HYSTERESIS = 0.6;
+
     private Session match;
     private final Set<String> warned = new HashSet<>();
 
@@ -45,13 +51,15 @@ final class WolfDread {
         }
         if (!live) return;
         if (match == null) match = new Session(pr, false);
-        Vector3d at = Werewolf.position(store, ref), wolfAt = wolf == null ? null : Werewolf.position(store, wolf);
+        Vector3d at = Werewolf.position(store, ref);
+        Vector3d wolfAt = wolf == null ? null : Werewolf.position(store, wolf);
         boolean hidden = Survival.isHidden(uuid);
         WolfMind mind = wolf == null ? null : WolfMind.of(wolf);
-        double seen = mind == null ? 0 : Math.max(Math.max(mind.meter("Focused"), mind.meter("Main")), Math.max(mind.meter("Peripheral"), mind.meter("Close")));
+        double seen = mind == null ? 0 : mind.seenMeter();
         if (hidden && mind != null) seen = Math.max(seen, mind.hiddenMeter);
         String top = state == null ? "" : state.split("\\.")[0];
-        match.apply(new Input(at == null || wolfAt == null ? Double.POSITIVE_INFINITY : at.distance(wolfAt), top, seen, hidden, step));
+        double distance = at == null || wolfAt == null ? Double.POSITIVE_INFINITY : at.distance(wolfAt);
+        match.apply(new Input(distance, top, seen, hidden, step));
     }
 
     void stop(UUID uuid, String why) {
@@ -89,58 +97,89 @@ final class WolfDread {
             }
             wasNear = near;
 
+            applyVignette(c, in, dread);
+            boolean hit = applyHit(c, in, now);
+            applySpotted(c, in, now, hit);
+            applyStepShake(c, in);
+            applyHeartbeat(c, in, now, dread);
+            applyBreath(c, in, now, near);
+        }
+
+        private void applyVignette(WerewolfConfig c, Input in, double dread) {
             int next = c.fxVignette ? level(dread, level) : 0;
-            if (in.hidden() && c.fxHidden) next = Math.min(next, c.fxHiddenVignetteMax);
-            if (next != level) log("vignette %d -> %d (dread %.2f, wolf %s, %s, seen %.2f)", level, next, dread, dist(in.distance()), in.top(), in.seen());
+            boolean hiddenView = in.hidden() && c.fxHidden;
+            if (hiddenView) next = Math.min(next, c.fxHiddenVignetteMax);
+            if (next != level) {
+                log("vignette %d -> %d (dread %.2f, wolf %s, %s, seen %.2f)", level, next, dread, dist(in.distance()),
+                        in.top(), in.seen());
+            }
             level = next;
-            if (uuid != null) Survival.dread(uuid, level, in.hidden() && c.fxHidden, test);
+            if (uuid != null) Survival.dread(uuid, level, hiddenView, test);
+        }
 
+        private boolean applyHit(WerewolfConfig c, Input in, double now) {
             boolean hit = listed(c.fxHitStates, in.top());
-            if (c.fxHit && hit && !in.top().equals(lastTop) && !listed(c.fxHitStates, lastTop)) {
-                if (uuid != null) Survival.flash(uuid, Survival.Flash.RED, c.fxHitFlashSeconds, test);
-                String shake = shake(c.fxHitShake, c.fxHitShakeIntensity);
-                heartDue = now;
-                log("hit: wolf entered %s at %s: red flash %.2f s, shake %s", in.top(), dist(in.distance()), c.fxHitFlashSeconds, shake);
-            }
+            boolean entered = hit && !in.top().equals(lastTop) && !listed(c.fxHitStates, lastTop);
             lastTop = in.top();
+            if (!c.fxHit || !entered) return hit;
+            if (uuid != null) Survival.flash(uuid, Survival.Flash.RED, c.fxHitFlashSeconds, test);
+            String shake = shake(c.fxHitShake, c.fxHitShakeIntensity);
+            heartDue = now;
+            log("hit: wolf entered %s at %s: red flash %.2f s, shake %s", in.top(), dist(in.distance()),
+                    c.fxHitFlashSeconds, shake);
+            return hit;
+        }
 
+        private void applySpotted(WerewolfConfig c, Input in, double now, boolean hit) {
             boolean seenNow = in.seen() >= c.fxSpottedMeter;
-            if (c.fxSpotted && seenNow && !wasSeen && !hit && now - spottedAt >= c.fxSpottedCooldown) {
-                spottedAt = now;
-                heartDue = now;
-                if (uuid != null) Survival.flash(uuid, Survival.Flash.SPOTTED, c.fxSpottedSeconds, test);
-                log("spotted: meter %.2f at %s (%s): edge pulse %.2f s, heart kick", in.seen(), dist(in.distance()), in.top(), c.fxSpottedSeconds);
-            }
+            boolean fresh = seenNow && !wasSeen && !hit && now - spottedAt >= c.fxSpottedCooldown;
             wasSeen = seenNow;
+            if (!c.fxSpotted || !fresh) return;
+            spottedAt = now;
+            heartDue = now;
+            if (uuid != null) Survival.flash(uuid, Survival.Flash.SPOTTED, c.fxSpottedSeconds, test);
+            log("spotted: meter %.2f at %s (%s): edge pulse %.2f s, heart kick", in.seen(), dist(in.distance()),
+                    in.top(), c.fxSpottedSeconds);
+        }
 
-            if (c.fxStepShake && in.step() > 0 && (!in.hidden() || c.fxHiddenStepShake)) {
-                String effect = stepShake(c.fxStepShakes, in.distance(), in.step() == 2);
-                if (effect != null) log("step shake %s at %s (%s)", shake(effect, c.fxStepShakeIntensity), dist(in.distance()), in.step() == 2 ? "run" : "walk");
-            }
+        private void applyStepShake(WerewolfConfig c, Input in) {
+            if (!c.fxStepShake || in.step() <= 0 || (in.hidden() && !c.fxHiddenStepShake)) return;
+            boolean running = in.step() == RUN_STEP;
+            String effect = stepShake(c.fxStepShakes, in.distance(), running);
+            if (effect == null) return;
+            String shake = shake(effect, c.fxStepShakeIntensity);
+            log("step shake %s at %s (%s)", shake, dist(in.distance()), running ? "run" : "walk");
+        }
 
-            if (c.fxHeartbeat && dread >= c.fxHeartMinDread) {
-                if (now >= heartDue) {
-                    double interval = heartInterval(c, dread);
-                    heartDue = now + interval;
-                    float volume = (float) ((c.fxHeartVolumeMin + (c.fxHeartVolumeMax - c.fxHeartVolumeMin) * dread) * (in.hidden() ? c.fxHiddenHeartScale : 1));
-                    sound(c.fxHeartSound, volume);
-                    if (++beats == 1 || (c.fxLogBeats > 0 && beats % c.fxLogBeats == 0))
-                        log("heartbeat #%d, next in %.2f s, volume %.2f (dread %.2f, wolf %s, %s)", beats, interval, volume, dread, dist(in.distance()), in.top());
-                }
-            } else {
+        private void applyHeartbeat(WerewolfConfig c, Input in, double now, double dread) {
+            if (!c.fxHeartbeat || dread < c.fxHeartMinDread) {
                 heartDue = 0;
+                return;
             }
+            if (now < heartDue) return;
+            double interval = heartInterval(c, dread);
+            heartDue = now + interval;
+            double loudness = c.fxHeartVolumeMin + (c.fxHeartVolumeMax - c.fxHeartVolumeMin) * dread;
+            float volume = (float) (loudness * (in.hidden() ? c.fxHiddenHeartScale : 1));
+            sound(c.fxHeartSound, volume);
+            beats++;
+            if (beats == 1 || (c.fxLogBeats > 0 && beats % c.fxLogBeats == 0)) {
+                log("heartbeat #%d, next in %.2f s, volume %.2f (dread %.2f, wolf %s, %s)", beats, interval, volume,
+                        dread, dist(in.distance()), in.top());
+            }
+        }
 
-            if (c.fxHidden && in.hidden() && !near) {
-                if (breathDue == 0) breathDue = now + 0.8;
-                if (now >= breathDue) {
-                    breathDue = now + c.fxBreathSeconds;
-                    sound(c.fxBreathSound, (float) c.fxBreathVolume);
-                    log("breath (hidden, wolf %s)", dist(in.distance()));
-                }
-            } else if (!in.hidden()) {
+        private void applyBreath(WerewolfConfig c, Input in, double now, boolean near) {
+            if (!in.hidden()) {
                 breathDue = 0;
+                return;
             }
+            if (!c.fxHidden || near) return;
+            if (breathDue == 0) breathDue = now + FIRST_BREATH_DELAY;
+            if (now < breathDue) return;
+            breathDue = now + c.fxBreathSeconds;
+            sound(c.fxBreathSound, (float) c.fxBreathVolume);
+            log("breath (hidden, wolf %s)", dist(in.distance()));
         }
 
         void clear(String why) {
@@ -162,12 +201,19 @@ final class WolfDread {
                 if (id != null && !id.isBlank() && warned.add(id)) w.warn("fx: no camera effect %s", id);
                 return "none";
             }
-            if (pr != null) pr.getPacketHandler().writeNoCache(intensity > 0 ? effect.createCameraShakePacket((float) intensity) : effect.createCameraShakePacket());
+            if (pr != null) {
+                var packet = intensity > 0 ? effect.createCameraShakePacket((float) intensity)
+                        : effect.createCameraShakePacket();
+                pr.getPacketHandler().writeNoCache(packet);
+            }
             return intensity > 0 ? String.format("%s x%.2f", id, intensity) : id;
         }
 
         private void log(String format, Object... args) {
-            if (w.config().fxLog) w.log("fx%s %s: %s", pr == null ? " dry" : test ? " test" : "", pr == null ? "console" : pr.getUsername(), String.format(format, args));
+            if (!w.config().fxLog) return;
+            String mode = pr == null ? " dry" : test ? " test" : "";
+            String who = pr == null ? "console" : pr.getUsername();
+            w.log("fx%s %s: %s", mode, who, String.format(format, args));
         }
     }
 
@@ -175,33 +221,48 @@ final class WolfDread {
     static final String TESTS = "dread, spotted, hit, step, hidden, jumpscare, clear";
 
     String test(PlayerRef pr, World world, String effect) {
-        if (pr == null && (effect.equalsIgnoreCase("jumpscare") || effect.equalsIgnoreCase("clear"))) return effect + " needs a player.";
+        boolean needsPlayer = effect.equalsIgnoreCase("jumpscare") || effect.equalsIgnoreCase("clear");
+        if (pr == null && needsPlayer) return effect + " needs a player.";
         WerewolfConfig c = w.config();
-        double far = c.fxDreadFar, near = c.fxDreadNear;
+        double far = c.fxDreadFar;
+        double near = c.fxDreadNear;
         return switch (effect.toLowerCase()) {
-            case "dread" -> run(pr, world, 8, t -> new Input(t < 6 ? far - (far - near) * t / 6 : near, "Hunt", 0, false, 0),
-                    "Dread ramp: the wolf hunting from " + (int) far + " b to " + (int) near + " b over 6 s, vignette and heartbeat grow.");
+            case "dread" -> run(pr, world, 8,
+                    t -> new Input(t < 6 ? far - (far - near) * t / 6 : near, "Hunt", 0, false, 0),
+                    "Dread ramp: the wolf hunting from " + (int) far + " b to " + (int) near
+                            + " b over 6 s, vignette and heartbeat grow.");
             case "spotted" -> run(pr, world, 2.5, t -> new Input(15, "Patrol", t < 0.3 ? 0 : 0.5, false, 0),
                     "Spotted: edge pulse and one heart kick at 0.3 s.");
             case "hit" -> {
-                if (pr != null) HytaleServer.get().getTaskScheduler().schedule(() -> world.execute(() -> sound2d(pr, c.soundOnChase)), 300, TimeUnit.MILLISECONDS);
+                if (pr != null) {
+                    Runnable roar = () -> world.execute(() -> sound2d(pr, c.soundOnChase));
+                    HytaleServer.get().getTaskScheduler().schedule(roar, 300, TimeUnit.MILLISECONDS);
+                }
                 yield run(pr, world, 2.5, t -> new Input(10, t < 0.3 ? "Patrol" : "Chase", 0, false, 0),
                         "Hit: red flash, shake and roar as the wolf enters Chase at 0.3 s.");
             }
             case "step" -> {
-                double[] times = {0.2, 0.8, 1.4, 2.0}, dist = {3, 7, 12, 3};
+                double[] times = {0.2, 0.8, 1.4, 2.0};
+                double[] dist = {3, 7, 12, 3};
                 int[] next = {0};
                 yield run(pr, world, 3, t -> {
-                    if (next[0] >= times.length || t < times[next[0]]) return new Input(dist[Math.max(0, next[0] - 1)], "Patrol", 0, false, 0);
+                    if (next[0] >= times.length || t < times[next[0]]) {
+                        return new Input(dist[Math.max(0, next[0] - 1)], "Patrol", 0, false, 0);
+                    }
                     int i = next[0]++;
                     return new Input(dist[i], "Patrol", 0, false, i == 3 ? 2 : 1);
                 }, "Steps: walk at 3, 7 and 12 b, then a run step at 3 b, 0.6 s apart.");
             }
-            case "hidden" -> run(pr, world, 10, t -> new Input(t >= 4 && t < 7 ? 4 : 20, t >= 4 && t < 7 ? "Search" : "Patrol", 0, true, 0),
-                    "Hidden: tight view and breathing; the wolf passes at 4 b from 4 s to 7 s (breath held, heart jumps).");
+            case "hidden" -> run(pr, world, 10, t -> {
+                boolean passing = t >= 4 && t < 7;
+                return new Input(passing ? 4 : 20, passing ? "Search" : "Patrol", 0, true, 0);
+            }, "Hidden: tight view and breathing; the wolf passes at 4 b from 4 s to 7 s (breath held, heart jumps).");
             case "jumpscare" -> {
-                Ref<EntityStore> wolf = w.wolf(), ref = pr.getReference();
-                if (wolf == null || ref == null || wolf.getStore() != ref.getStore()) yield "No wolf in your world: /sv wolf spawn first.";
+                Ref<EntityStore> wolf = w.wolf();
+                Ref<EntityStore> ref = pr.getReference();
+                if (wolf == null || ref == null || wolf.getStore() != ref.getStore()) {
+                    yield "No wolf in your world: /sv wolf spawn first.";
+                }
                 Survival.dread(pr.getUuid(), 0, false, true);
                 WolfJumpscare.play(w, ref.getStore(), wolf, ref, () -> Survival.clearScreen(pr.getUuid()));
                 yield "Jumpscare with the current wolf, no catch.";
@@ -221,7 +282,8 @@ final class WolfDread {
         ScheduledFuture<?>[] task = new ScheduledFuture<?>[1];
         task[0] = HytaleServer.get().getTaskScheduler().scheduleAtFixedRate(() -> world.execute(() -> {
             double t = Werewolf.seconds() - start;
-            if (t >= seconds || (pr != null && (pr.getReference() == null || !pr.getReference().isValid()))) {
+            boolean playerGone = pr != null && (pr.getReference() == null || !pr.getReference().isValid());
+            if (t >= seconds || playerGone) {
                 task[0].cancel(false);
                 s.clear("test over");
                 return;
@@ -239,11 +301,16 @@ final class WolfDread {
     String assets() {
         WerewolfConfig c = w.config();
         StringBuilder b = new StringBuilder();
-        for (String id : new String[]{c.fxHeartSound, c.fxBreathSound})
-            if (!id.isBlank()) b.append(' ').append(id).append(SoundEvent.getAssetMap().getIndex(id) >= 0 ? " ok" : " MISSING");
+        for (String id : new String[]{c.fxHeartSound, c.fxBreathSound}) {
+            if (id.isBlank()) continue;
+            boolean found = SoundEvent.getAssetMap().getIndex(id) >= 0;
+            b.append(' ').append(id).append(found ? " ok" : " MISSING");
+        }
         for (String band : (c.fxHitShake + "," + c.jumpscareShake + "," + c.fxStepShakes).split(",")) {
             String id = band.split("@")[0].trim();
-            if (!id.isEmpty()) b.append(' ').append(id).append(CameraEffect.getAssetMap().getAsset(id) != null ? " ok" : " MISSING");
+            if (id.isEmpty()) continue;
+            boolean found = CameraEffect.getAssetMap().getAsset(id) != null;
+            b.append(' ').append(id).append(found ? " ok" : " MISSING");
         }
         return b.toString().trim();
     }
@@ -251,8 +318,15 @@ final class WolfDread {
 
     static double dread(WerewolfConfig c, double distance, String top, double seen) {
         if (Double.isInfinite(distance)) return 0;
-        double close = Math.max(0, Math.min(1, (c.fxDreadFar - distance) / Math.max(0.01, c.fxDreadFar - c.fxDreadNear)));
-        return Math.max(0, Math.min(1, close * weight(c.fxDreadStates, top, c.fxDreadStateDefault) + seen * c.fxDreadSeenBoost * (close > 0 ? 1 : 0)));
+        double span = Math.max(MIN_SPAN, c.fxDreadFar - c.fxDreadNear);
+        double close = clamp01((c.fxDreadFar - distance) / span);
+        double stateWeight = weight(c.fxDreadStates, top, c.fxDreadStateDefault);
+        double seenBoost = close > 0 ? seen * c.fxDreadSeenBoost : 0;
+        return clamp01(close * stateWeight + seenBoost);
+    }
+
+    private static double clamp01(double v) {
+        return Math.max(0, Math.min(1, v));
     }
 
     static double weight(String csv, String top, double fallback) {
@@ -270,13 +344,13 @@ final class WolfDread {
     }
 
     static int level(double dread, int current) {
-        double scaled = dread * 4;
-        int target = (int) Math.max(0, Math.min(4, Math.round(scaled)));
-        return Math.abs(scaled - current) > 0.6 ? target : current;
+        double scaled = dread * VIGNETTE_LAYERS;
+        int target = (int) Math.max(0, Math.min(VIGNETTE_LAYERS, Math.round(scaled)));
+        return Math.abs(scaled - current) > VIGNETTE_HYSTERESIS ? target : current;
     }
 
     static double heartInterval(WerewolfConfig c, double dread) {
-        double t = Math.max(0, Math.min(1, (dread - c.fxHeartMinDread) / Math.max(0.01, 1 - c.fxHeartMinDread)));
+        double t = clamp01((dread - c.fxHeartMinDread) / Math.max(MIN_SPAN, 1 - c.fxHeartMinDread));
         return c.fxHeartSlowSeconds + (c.fxHeartFastSeconds - c.fxHeartSlowSeconds) * t;
     }
 
@@ -285,7 +359,9 @@ final class WolfDread {
         for (int i = 0; i < list.length; i++) {
             String[] kv = list[i].split("@");
             if (kv.length != 2) continue;
-            if (distance <= Double.parseDouble(kv[1].trim())) return list[running ? Math.max(0, i - 1) : i].split("@")[0].trim();
+            if (distance > Double.parseDouble(kv[1].trim())) continue;
+            int band = running ? Math.max(0, i - 1) : i;
+            return list[band].split("@")[0].trim();
         }
         return null;
     }

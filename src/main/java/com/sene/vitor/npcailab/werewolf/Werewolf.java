@@ -62,6 +62,12 @@ public final class Werewolf {
         return instance;
     }
 
+    private static final double SEEN_MAIN_METER = 0.5;
+    private static final double WHERE_LOG_DISTANCE = 1.5;
+    private static final long WHERE_LOG_MILLIS = 2000;
+    private static final int RECENT_NOISES = 10;
+    private static final long JUST_CAUGHT_MILLIS = 5000;
+
     private final HytaleLogger logger;
     private final Path configFile;
     private volatile WerewolfConfig config;
@@ -69,7 +75,8 @@ public final class Werewolf {
     private Director director = new Director(DirectorHooks.NONE);
     private Ref<EntityStore> wolf;
     private Vector3d fakePlayer;
-    private long lastTickNanos, lastWhereMillis;
+    private long lastTickNanos;
+    private long lastWhereMillis;
     private Vector3d lastWhere;
 
     public Werewolf(JavaPlugin plugin) {
@@ -190,7 +197,8 @@ public final class Werewolf {
     }
 
     public void catchPlayer(Store<EntityStore> store, Ref<EntityStore> wolf, Ref<EntityStore> player) {
-        PlayerRef p = player == null || !player.isValid() ? null : store.getComponent(player, PlayerRef.getComponentType());
+        if (player == null || !player.isValid()) return;
+        PlayerRef p = store.getComponent(player, PlayerRef.getComponentType());
         if (p == null) return;
         UUID uuid = p.getUuid();
         WolfJumpscare.play(this, store, wolf, player, () -> Survival.caught(uuid));
@@ -274,32 +282,64 @@ public final class Werewolf {
         String top = state.contains(".") ? state.substring(0, state.indexOf('.')) : state;
         Vector3d player = player(store);
         feedSuspicion(mind, at, player, top, dt);
-        String busy = listed(config.backStageNeverDuring, top) ? "the wolf is in " + top : null;
-        String broke = "BackStage".equals(mind.top) && listed(config.backStageBrokenBy, top) ? top : null;
-        String line = director.tick(dt, config, player, at, mind.meter("Main") >= 0.5, nav.grid(), busy, broke);
-        if (line != null) log("%s", line);
-        NoiseMemory.Heard taken = NoiseMemory.lastTaken(ref);
-        if (taken != null && taken.heardAtMillis() > mind.lookBackNoiseMillis) {
-            if (top.equals("BackStage")) log("backstage: looked back at %s %.2f (%s), %s", taken.kind(), taken.volume(), placeName(taken.estimatedPosition()), facing(store, ref));
-            mind.lookBackNoiseMillis = taken.heardAtMillis();
-        }
+        tickDirector(dt, mind, at, player, top);
+        logLookBack(store, ref, mind, top);
         mind.top = top;
         if (!config.debug) return;
-        if (!state.equals(mind.state)) {
-            log("state %s -> %s (target %s, %s, meters%s%s%s)", mind.state.isEmpty() ? "spawn" : mind.state, state, target(store, ref, at), facing(store, ref), mind.meters(),
-                    mind.note.isEmpty() ? "" : "; " + mind.note, mind.routeNote.isEmpty() ? "" : "; " + mind.routeNote);
-            mind.state = state;
+        logStateChange(store, ref, mind, at, state);
+        logWhereabouts(store, ref, mind, at, state);
+    }
+
+    private void tickDirector(double dt, WolfMind mind, Vector3d at, Vector3d player, String top) {
+        String busy = listed(config.backStageNeverDuring, top) ? "the wolf is in " + top : null;
+        boolean backStageBroken = "BackStage".equals(mind.top) && listed(config.backStageBrokenBy, top);
+        String broke = backStageBroken ? top : null;
+        boolean seen = mind.meter("Main") >= SEEN_MAIN_METER;
+        String line = director.tick(dt, config, player, at, seen, nav.grid(), busy, broke);
+        if (line != null) log("%s", line);
+    }
+
+    private void logLookBack(Store<EntityStore> store, Ref<EntityStore> ref, WolfMind mind, String top) {
+        NoiseMemory.Heard taken = NoiseMemory.lastTaken(ref);
+        if (taken == null || taken.heardAtMillis() <= mind.lookBackNoiseMillis) return;
+        if (top.equals("BackStage")) {
+            log("backstage: looked back at %s %.2f (%s), %s", taken.kind(), taken.volume(),
+                    placeName(taken.estimatedPosition()), facing(store, ref));
         }
-        if (at != null && (lastWhere == null || at.distance(lastWhere) > 1.5) && System.currentTimeMillis() - lastWhereMillis > 2000) {
-            int[] cells = mind.routeCells;
-            Vector3d wp = mind.waypoint;
-            log("at %.1f %.1f %.1f, %s%s, %s, target %s, route %s, meters%s, menace %.0f %s, steps %d (%d running), sniffs %d", at.x, at.y, at.z, state, crouching(store, ref) ? " crouched" : "", facing(store, ref), target(store, ref, at),
-                    cells == null ? "-" : mind.routeIndex + "/" + cells.length + (wp == null ? "" : String.format(" toward %.1f %.1f %.1f", wp.x, wp.y, wp.z)),
-                    mind.meters(),
-                    director.menace(), director.stage(), footsteps.steps, footsteps.runSteps, footsteps.sniffs);
-            lastWhere = at;
-            lastWhereMillis = System.currentTimeMillis();
-        }
+        mind.lookBackNoiseMillis = taken.heardAtMillis();
+    }
+
+    private void logStateChange(Store<EntityStore> store, Ref<EntityStore> ref, WolfMind mind, Vector3d at,
+                                String state) {
+        if (state.equals(mind.state)) return;
+        String from = mind.state.isEmpty() ? "spawn" : mind.state;
+        String note = mind.note.isEmpty() ? "" : "; " + mind.note;
+        String routeNote = mind.routeNote.isEmpty() ? "" : "; " + mind.routeNote;
+        log("state %s -> %s (target %s, %s, meters%s%s%s)", from, state, target(store, ref, at), facing(store, ref),
+                mind.meters(), note, routeNote);
+        mind.state = state;
+    }
+
+    private void logWhereabouts(Store<EntityStore> store, Ref<EntityStore> ref, WolfMind mind, Vector3d at,
+                                String state) {
+        if (at == null) return;
+        boolean moved = lastWhere == null || at.distance(lastWhere) > WHERE_LOG_DISTANCE;
+        if (!moved || System.currentTimeMillis() - lastWhereMillis <= WHERE_LOG_MILLIS) return;
+        log("at %.1f %.1f %.1f, %s%s, %s, target %s, route %s, meters%s, menace %.0f %s, "
+                        + "steps %d (%d running), sniffs %d",
+                at.x, at.y, at.z, state, crouching(store, ref) ? " crouched" : "", facing(store, ref),
+                target(store, ref, at), routeProgress(mind), mind.meters(), director.menace(), director.stage(),
+                footsteps.steps, footsteps.runSteps, footsteps.sniffs);
+        lastWhere = at;
+        lastWhereMillis = System.currentTimeMillis();
+    }
+
+    private static String routeProgress(WolfMind mind) {
+        int[] cells = mind.routeCells;
+        if (cells == null) return "-";
+        Vector3d wp = mind.waypoint;
+        String toward = wp == null ? "" : String.format(" toward %.1f %.1f %.1f", wp.x, wp.y, wp.z);
+        return mind.routeIndex + "/" + cells.length + toward;
     }
 
     private record Clue(Vector3d at, double weight, String why, double time) {}
@@ -308,12 +348,18 @@ public final class Werewolf {
 
     private void listenForClues() {
         SurvivalEvents.onNoise(e -> {
-            if (e.source() == SurvivalEvents.NoiseSource.DOOR) clues.add(new Clue(e.position(), config.suspicionDoor, "door moved", seconds()));
-            if (e.source() == SurvivalEvents.NoiseSource.THROW) clues.add(new Clue(e.position(), config.suspicionThrow, "something thrown landed", seconds()));
+            if (e.source() == SurvivalEvents.NoiseSource.DOOR) {
+                clues.add(new Clue(e.position(), config.suspicionDoor, "door moved", seconds()));
+            }
+            if (e.source() == SurvivalEvents.NoiseSource.THROW) {
+                clues.add(new Clue(e.position(), config.suspicionThrow, "something thrown landed", seconds()));
+            }
         });
         SurvivalEvents.onKeyPicked(e -> clues.add(new Clue(e.position(), config.suspicionKey, "key gone", seconds())));
         SurvivalEvents.onHide(e -> {
-            if (e.entered()) clues.add(new Clue(new Vector3d(e.spot().x, e.spot().y, e.spot().z), config.suspicionHide, "hiding spot disturbed", seconds()));
+            if (!e.entered()) return;
+            Vector3d spot = new Vector3d(e.spot().x, e.spot().y, e.spot().z);
+            clues.add(new Clue(spot, config.suspicionHide, "hiding spot disturbed", seconds()));
         });
         SurvivalEvents.onTorch(e -> {
             World w = Survival.world();
@@ -321,30 +367,37 @@ public final class Werewolf {
             PlayerRef p = Universe.get().getPlayer(e.player());
             if (!e.lit() || w == null || ref == null || p == null || p.getReference() == null) return;
             Store<EntityStore> store = w.getEntityStore().getStore();
-            Vector3d at = position(store, p.getReference()), wolfAt = position(store, ref);
+            Vector3d at = position(store, p.getReference());
+            Vector3d wolfAt = position(store, ref);
             if (at != null && wolfAt != null && at.distance(wolfAt) <= config.suspicionTorchRange)
                 suspect(WolfMind.of(ref), at, config.suspicionTorch, "torch light glimpsed");
         });
     }
 
     private void feedSuspicion(WolfMind mind, Vector3d at, Vector3d player, String top, double dt) {
-        for (NoiseMemory.Heard h : NoiseMemory.recent(mind.ref, 10)) {
+        for (NoiseMemory.Heard h : NoiseMemory.recent(mind.ref, RECENT_NOISES)) {
             if (h.heardAtMillis() <= mind.suspicionNoiseMillis) continue;
-            suspect(mind, h.estimatedPosition(), config.suspicionNoise * h.volume(), String.format("heard %s %.2f", h.kind(), h.volume()));
+            String why = String.format("heard %s %.2f", h.kind(), h.volume());
+            suspect(mind, h.estimatedPosition(), config.suspicionNoise * h.volume(), why);
             mind.suspicionNoiseMillis = h.heardAtMillis();
         }
-        boolean chasing = top.equals("Chase") || top.equals("Kill");
-        double seen = Math.max(Math.max(mind.meter("Focused"), mind.meter("Main")), Math.max(mind.meter("Peripheral"), mind.meter("Close")));
-        if (!chasing && player != null && seen >= config.suspicionSeenMeter)
+
+        boolean chasing = isChase(top);
+        double seen = mind.seenMeter();
+        if (!chasing && player != null && seen >= config.suspicionSeenMeter) {
             suspect(mind, player, config.suspicionSeen * seen * dt, String.format("glimpsed, meter %.2f", seen));
-        boolean justCaught = System.currentTimeMillis() - mind.caughtMillis < 5000;
-        if (!chasing && !justCaught && at != null && ("Chase".equals(mind.top) || "Kill".equals(mind.top))) suspect(mind, at, config.suspicionLost, "lost the target here");
+        }
+        boolean justCaught = System.currentTimeMillis() - mind.caughtMillis < JUST_CAUGHT_MILLIS;
+        boolean lostTarget = !chasing && isChase(mind.top);
+        if (lostTarget && !justCaught && at != null) suspect(mind, at, config.suspicionLost, "lost the target here");
+
         double now = seconds();
         clues.removeIf(c -> now - c.time() > config.suspicionClueSeconds);
         if (at == null) return;
         mind.suspicion.visit(at, config.suspicion());
         clues.removeIf(c -> {
-            if (c.at().distance(at) > config.suspicionNoticeRange || Math.abs(c.at().y - at.y) > 3) return false;
+            boolean near = c.at().distance(at) <= config.suspicionNoticeRange && Math.abs(c.at().y - at.y) <= 3;
+            if (!near) return false;
             suspect(mind, c.at(), c.weight(), c.why() + " (noticed)");
             return true;
         });
@@ -353,8 +406,13 @@ public final class Werewolf {
     void suspect(WolfMind mind, Vector3d at, double amount, String why) {
         if (amount <= 0) return;
         Suspicion.Place p = mind.suspicion.add(at, amount, why, seconds(), config.suspicion());
-        if (amount >= config.suspicionLogMin)
-            log("suspicion +%.2f at %s: %s (now %.2f)", amount, placeName(p.at), why, p.level(seconds(), config.suspicionHalfLife));
+        if (amount < config.suspicionLogMin) return;
+        double level = p.level(seconds(), config.suspicionHalfLife);
+        log("suspicion +%.2f at %s: %s (now %.2f)", amount, placeName(p.at), why, level);
+    }
+
+    private static boolean isChase(String top) {
+        return "Chase".equals(top) || "Kill".equals(top);
     }
 
     public String placeName(Vector3d at) {
@@ -379,8 +437,10 @@ public final class Werewolf {
         StringBuilder b = new StringBuilder(mc.getModel().getModelAssetId());
         for (String set : new String[]{"Walk", "Run", "Sprint", "CrouchWalk"}) {
             var s = mc.getModel().getAnimationSetMap().get(set);
-            int[] f = s == null || s.getAnimations().length == 0 ? null : s.getAnimations()[0].toPacket().footstepIntervals;
-            b.append(' ').append(set).append(' ').append(f == null || f.length == 0 ? "silent" : Arrays.toString(f));
+            boolean none = s == null || s.getAnimations().length == 0;
+            int[] intervals = none ? null : s.getAnimations()[0].toPacket().footstepIntervals;
+            boolean silent = intervals == null || intervals.length == 0;
+            b.append(' ').append(set).append(' ').append(silent ? "silent" : Arrays.toString(intervals));
         }
         return b.toString();
     }
@@ -388,8 +448,9 @@ public final class Werewolf {
     static String facing(Store<EntityStore> store, Ref<EntityStore> ref) {
         var head = store.getComponent(ref, HeadRotation.getComponentType());
         TransformComponent body = store.getComponent(ref, TransformComponent.getComponentType());
-        return String.format("head %.0f body %.0f", head == null ? Double.NaN : Math.toDegrees(head.getRotation().yaw()),
-                body == null ? Double.NaN : Math.toDegrees(body.getRotation().yaw()));
+        double headYaw = head == null ? Double.NaN : Math.toDegrees(head.getRotation().yaw());
+        double bodyYaw = body == null ? Double.NaN : Math.toDegrees(body.getRotation().yaw());
+        return String.format("head %.0f body %.0f", headYaw, bodyYaw);
     }
 
     static boolean crouching(Store<EntityStore> store, Ref<EntityStore> ref) {
@@ -399,7 +460,8 @@ public final class Werewolf {
 
     static String target(Store<EntityStore> store, Ref<EntityStore> wolf, Vector3d at) {
         var marked = store.getComponent(wolf, MarkedEntitySupport.getComponentType());
-        Ref<EntityStore> t = marked == null ? null : marked.getMarkedEntityRef(MarkedEntitySupport.DEFAULT_TARGET_SLOT);
+        if (marked == null) return "-";
+        Ref<EntityStore> t = marked.getMarkedEntityRef(MarkedEntitySupport.DEFAULT_TARGET_SLOT);
         if (t == null || !t.isValid()) return "-";
         Vector3d p = position(store, t);
         PlayerRef player = store.getComponent(t, PlayerRef.getComponentType());

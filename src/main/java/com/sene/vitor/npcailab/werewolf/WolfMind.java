@@ -80,6 +80,12 @@ public final class WolfMind {
         return b.length() == 0 ? " -" : b.toString();
     }
 
+    public double seenMeter() {
+        double front = Math.max(meter("Focused"), meter("Main"));
+        double side = Math.max(meter("Peripheral"), meter("Close"));
+        return Math.max(front, side);
+    }
+
     public double strongest() {
         return Math.max(focused, Math.max(main, peripheral));
     }
