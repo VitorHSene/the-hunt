@@ -1,4 +1,4 @@
-package com.sene.vitor.npcailab.werewolf;
+package com.sene.vitor.npcailab.werewolf.debug;
 
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
@@ -21,13 +21,15 @@ import com.hypixel.hytale.server.npc.movement.controllers.MotionController;
 import com.hypixel.hytale.server.npc.movement.controllers.MotionControllerBase;
 import com.hypixel.hytale.server.npc.movement.controllers.ProbeMoveData;
 import com.sene.vitor.npcailab.survival.Survival;
+import com.sene.vitor.npcailab.werewolf.Werewolf;
+import com.sene.vitor.npcailab.werewolf.WolfMind;
 import org.joml.Vector3d;
 
 import java.util.EnumSet;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
-final class WolfProbe {
+public final class WolfProbe {
 
     private final Werewolf wolf;
     private ScheduledFuture<?> clock;
@@ -35,11 +37,11 @@ final class WolfProbe {
     private double radius;
     private String last = "";
 
-    WolfProbe(Werewolf wolf) {
+    public WolfProbe(Werewolf wolf) {
         this.wolf = wolf;
     }
 
-    String start(Store<EntityStore> store, Vector3d at, double radius) {
+    public String start(Store<EntityStore> store, Vector3d at, double radius) {
         stop();
         this.at = at;
         this.radius = radius;
@@ -92,7 +94,7 @@ final class WolfProbe {
         return String.format("y %.2f %s %s -> %s", y, name(w, (int) Math.floor(feet.x), (int) Math.floor(y), (int) Math.floor(feet.z)), material, ok ? "valid" : "INVALID");
     }
 
-    void stop() {
+    public void stop() {
         if (clock != null) clock.cancel(false);
         clock = null;
     }

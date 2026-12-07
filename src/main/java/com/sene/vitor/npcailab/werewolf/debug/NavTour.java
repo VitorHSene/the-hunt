@@ -1,4 +1,4 @@
-package com.sene.vitor.npcailab.werewolf;
+package com.sene.vitor.npcailab.werewolf.debug;
 
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
@@ -13,6 +13,8 @@ import com.hypixel.hytale.server.npc.role.support.StateSupport;
 import com.sene.vitor.npcailab.nav.RoomGraph;
 import com.sene.vitor.npcailab.nav.WalkGrid;
 import com.sene.vitor.npcailab.survival.Survival;
+import com.sene.vitor.npcailab.werewolf.Werewolf;
+import com.sene.vitor.npcailab.werewolf.WolfMind;
 import org.joml.Vector3d;
 
 import java.util.ArrayDeque;

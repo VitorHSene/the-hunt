@@ -1,4 +1,4 @@
-package com.sene.vitor.npcailab.werewolf;
+package com.sene.vitor.npcailab.werewolf.debug;
 
 import com.sene.vitor.npcailab.corecomponents.vision.ViewCone;
 import org.joml.Matrix4d;

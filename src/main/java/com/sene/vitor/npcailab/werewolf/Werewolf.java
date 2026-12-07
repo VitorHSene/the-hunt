@@ -42,6 +42,9 @@ import com.sene.vitor.npcailab.werewolf.components.builders.BuilderSensorWolfRou
 import com.sene.vitor.npcailab.werewolf.components.builders.BuilderSensorWolfSearchTarget;
 import com.sene.vitor.npcailab.werewolf.components.builders.BuilderSensorWolfSight;
 import com.sene.vitor.npcailab.werewolf.components.builders.BuilderSensorWolfSuspicion;
+import com.sene.vitor.npcailab.werewolf.debug.FxCommand;
+import com.sene.vitor.npcailab.werewolf.debug.NavCommand;
+import com.sene.vitor.npcailab.werewolf.debug.WolfDebugDraw;
 import com.sene.vitor.npcailab.werewolf.director.Director;
 import com.sene.vitor.npcailab.werewolf.director.DirectorHooks;
 import org.joml.Vector3d;
@@ -131,9 +134,9 @@ public final class Werewolf {
     final WolfDebugDraw debugDraw = new WolfDebugDraw();
     private final WolfFootsteps footsteps = new WolfFootsteps();
     private final WolfDread dread = new WolfDread(this);
-    WolfDread dread() { return dread; }
+    public WolfDread dread() { return dread; }
     public Director director() { return director; }
-    Ref<EntityStore> wolf() { return wolf != null && wolf.isValid() ? wolf : null; }
+    public Ref<EntityStore> wolf() { return wolf != null && wolf.isValid() ? wolf : null; }
     boolean isWolf(Ref<EntityStore> ref) { return ref.equals(wolf); }
 
     public String reload() {
@@ -256,12 +259,12 @@ public final class Werewolf {
         return fakePlayer;
     }
 
-    static Vector3d position(Store<EntityStore> store, Ref<EntityStore> ref) {
+    public static Vector3d position(Store<EntityStore> store, Ref<EntityStore> ref) {
         TransformComponent t = store.getComponent(ref, TransformComponent.getComponentType());
         return t == null ? null : new Vector3d(t.getPosition());
     }
 
-    static String stateOf(Store<EntityStore> store, Ref<EntityStore> ref) {
+    public static String stateOf(Store<EntityStore> store, Ref<EntityStore> ref) {
         StateSupport s = store.getComponent(ref, StateSupport.getComponentType());
         return s == null ? "?" : s.getStateName();
     }
@@ -474,7 +477,7 @@ public final class Werewolf {
         logger.at(Level.INFO).log("[NpcAiLab] werewolf: %s", String.format(format, args));
     }
 
-    void warn(String format, Object... args) {
+    public void warn(String format, Object... args) {
         logger.at(Level.WARNING).log("[NpcAiLab] werewolf: %s", String.format(format, args));
     }
 }

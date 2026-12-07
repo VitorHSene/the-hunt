@@ -22,7 +22,7 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.DoubleFunction;
 
-final class WolfDread {
+public final class WolfDread {
 
     record Input(double distance, String top, double seen, boolean hidden, int step) {}
 
@@ -218,9 +218,9 @@ final class WolfDread {
     }
 
 
-    static final String TESTS = "dread, spotted, hit, step, hidden, jumpscare, clear";
+    public static final String TESTS = "dread, spotted, hit, step, hidden, jumpscare, clear";
 
-    String test(PlayerRef pr, World world, String effect) {
+    public String test(PlayerRef pr, World world, String effect) {
         boolean needsPlayer = effect.equalsIgnoreCase("jumpscare") || effect.equalsIgnoreCase("clear");
         if (pr == null && needsPlayer) return effect + " needs a player.";
         WerewolfConfig c = w.config();
@@ -298,7 +298,7 @@ final class WolfDread {
         if (index >= 0) SoundUtil.playSoundEvent2dToPlayer(pr, index, SoundCategory.SFX, 1f, 1f);
     }
 
-    String assets() {
+    public String assets() {
         WerewolfConfig c = w.config();
         StringBuilder b = new StringBuilder();
         for (String id : new String[]{c.fxHeartSound, c.fxBreathSound}) {

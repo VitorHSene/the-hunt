@@ -1,4 +1,4 @@
-package com.sene.vitor.npcailab.werewolf;
+package com.sene.vitor.npcailab.werewolf.debug;
 
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
@@ -13,12 +13,14 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.sene.vitor.npcailab.survival.Survival;
+import com.sene.vitor.npcailab.werewolf.Werewolf;
+import com.sene.vitor.npcailab.werewolf.WolfDread;
 
 import java.util.function.Supplier;
 
-final class FxCommand extends AbstractCommandCollection {
+public final class FxCommand extends AbstractCommandCollection {
 
-    FxCommand(Werewolf wolf) {
+    public FxCommand(Werewolf wolf) {
         super("fx", "Horror effects: test <effect>, dry <effect>, reload, assets");
         setPermissionGroups("OP");
         addSubCommand(new Test(wolf));

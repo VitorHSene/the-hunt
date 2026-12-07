@@ -1,4 +1,4 @@
-package com.sene.vitor.npcailab.werewolf;
+package com.sene.vitor.npcailab.werewolf.debug;
 
 import com.hypixel.hytale.math.matrix.Matrix4dUtil;
 import com.hypixel.hytale.protocol.DebugFlags;

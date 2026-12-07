@@ -1,4 +1,4 @@
-package com.sene.vitor.npcailab.werewolf;
+package com.sene.vitor.npcailab.werewolf.debug;
 
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
@@ -18,16 +18,18 @@ import com.sene.vitor.npcailab.nav.RoomGraph;
 import com.sene.vitor.npcailab.nav.WalkGrid;
 import com.sene.vitor.npcailab.survival.MapLayout;
 import com.sene.vitor.npcailab.survival.Survival;
+import com.sene.vitor.npcailab.werewolf.Werewolf;
+import com.sene.vitor.npcailab.werewolf.WolfNav;
 import org.joml.Vector3d;
 
 import java.util.List;
 
-final class NavCommand extends AbstractCommandCollection {
+public final class NavCommand extends AbstractCommandCollection {
 
     private final Werewolf wolf;
     private volatile int[] lastPath;
 
-    NavCommand(Werewolf wolf) {
+    public NavCommand(Werewolf wolf) {
         super("nav", "The werewolf's walk grid: /sv nav info, /sv nav path <from> <to>");
         this.wolf = wolf;
         this.tour = new NavTour(wolf);
@@ -44,7 +46,7 @@ final class NavCommand extends AbstractCommandCollection {
         ctx.sendMessage(Message.raw(text));
     }
 
-    static Vector3d place(String text) {
+    public static Vector3d place(String text) {
         String[] xyz = text.split("[,/]");
         if (xyz.length == 3) {
             try {

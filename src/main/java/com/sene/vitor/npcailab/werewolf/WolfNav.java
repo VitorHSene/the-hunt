@@ -343,7 +343,7 @@ public final class WolfNav {
         });
     }
 
-    static String bandName(int band) {
+    public static String bandName(int band) {
         return band >= 0 && band < FLOORS.size() ? FLOORS.get(band) : "?";
     }
 

@@ -17,16 +17,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-final class WolfEyes {
+public final class WolfEyes {
 
-    record Eye(String tag, double range, double sectorDegrees, EntityFilterViewCone cone) {}
+    public record Eye(String tag, double range, double sectorDegrees, EntityFilterViewCone cone) {}
 
     private static final Map<Role, List<Eye>> CACHE = new ConcurrentHashMap<>();
     private static final Field RANGE = field("range"), VIEW_ANGLE = field("visViewAngle");
 
     private WolfEyes() {}
 
-    static List<Eye> of(Store<EntityStore> store, Ref<EntityStore> npc) {
+    public static List<Eye> of(Store<EntityStore> store, Ref<EntityStore> npc) {
         NPCComponent c = store.getComponent(npc, NPCComponent.getComponentType());
         Role role = c == null ? null : c.getRole();
         if (role == null) return List.of();

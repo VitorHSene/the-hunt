@@ -1,4 +1,4 @@
-package com.sene.vitor.npcailab.werewolf;
+package com.sene.vitor.npcailab.werewolf.debug;
 
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
@@ -15,6 +15,11 @@ import com.sene.vitor.npcailab.corecomponents.vision.ViewCone;
 import com.sene.vitor.npcailab.hearing.NoiseMemory;
 import com.sene.vitor.npcailab.nav.WalkGrid;
 import com.sene.vitor.npcailab.scent.ScentTrails;
+import com.sene.vitor.npcailab.werewolf.Suspicion;
+import com.sene.vitor.npcailab.werewolf.Werewolf;
+import com.sene.vitor.npcailab.werewolf.WerewolfConfig;
+import com.sene.vitor.npcailab.werewolf.WolfEyes;
+import com.sene.vitor.npcailab.werewolf.WolfMind;
 import com.sene.vitor.npcailab.werewolf.director.Director;
 import org.joml.Matrix4d;
 import org.joml.Vector3d;
@@ -26,7 +31,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-final class WolfDebugDraw {
+public final class WolfDebugDraw {
 
     private static final Color FOCUSED = new Color((byte) 255, (byte) 40, (byte) 40), MAIN = new Color((byte) 255, (byte) 150, (byte) 20),
             PERIPHERAL = new Color((byte) 255, (byte) 225, (byte) 60), CLOSE = new Color((byte) 255, (byte) 110, (byte) 190),
@@ -37,7 +42,7 @@ final class WolfDebugDraw {
 
     private final Set<UUID> viewers = ConcurrentHashMap.newKeySet(), logged = ConcurrentHashMap.newKeySet();
 
-    boolean toggle(PlayerRef player) {
+    public boolean toggle(PlayerRef player) {
         logged.remove(player.getUuid());
         if (viewers.remove(player.getUuid())) {
             DebugShapes.clear(List.of(player));
@@ -47,7 +52,7 @@ final class WolfDebugDraw {
         return true;
     }
 
-    void draw(Werewolf wolf, Store<EntityStore> store, Ref<EntityStore> ref, WolfMind mind) {
+    public void draw(Werewolf wolf, Store<EntityStore> store, Ref<EntityStore> ref, WolfMind mind) {
         if (viewers.isEmpty()) return;
         List<PlayerRef> players = new ArrayList<>();
         List<Ref<EntityStore>> eyes = new ArrayList<>();

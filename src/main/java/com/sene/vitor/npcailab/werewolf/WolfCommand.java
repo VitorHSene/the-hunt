@@ -18,6 +18,8 @@ import com.hypixel.hytale.server.npc.role.RoleDebugFlags;
 import com.hypixel.hytale.server.npc.role.support.DebugSupport;
 import com.sene.vitor.npcailab.survival.Survival;
 import com.sene.vitor.npcailab.survival.SurvivalEvents;
+import com.sene.vitor.npcailab.werewolf.debug.NavCommand;
+import com.sene.vitor.npcailab.werewolf.debug.WolfProbe;
 import com.sene.vitor.npcailab.werewolf.director.Director;
 import org.joml.Vector3d;
 
