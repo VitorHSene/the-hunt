@@ -47,16 +47,68 @@ public final class WolfNav {
             originY = e.originY();
             box = e.box();
             world = Universe.get().getWorld(e.world());
+            broken.clear();
             if (world != null) build(world, box);
+        });
+        SurvivalEvents.onMatchState(e -> {
+            World w = world;
+            if (w != null && (e.to() == com.sene.vitor.npcailab.survival.Match.State.LOBBY || e.to() == com.sene.vitor.npcailab.survival.Match.State.RUNNING)) w.execute(() -> restoreBroken(w));
         });
         SurvivalEvents.onBlockChanged(e -> {
             WalkGrid g = grid;
             if (g == null) return;
             BlockType t = BlockType.getAssetMap().getAsset(BlockType.getAssetMap().getIndex(e.blockId()));
-            boolean door = t != null && t.isDoor() && !t.getId().contains("Trapdoor");
-            int changed = g.setBlock(e.x(), e.y(), e.z(), !door && solid(t), door);
+            boolean door = t != null && t.isDoor() && !t.getId().contains("Trapdoor"), brk = !door && breakable(t);
+            int changed = g.setBlock(e.x(), e.y(), e.z(), !door && !brk && solid(t), door, brk);
             if (changed > 0 && wolf.config().debug) wolf.log("nav: %s at %d %d %d changed %d wolf cells", e.blockId(), e.x(), e.y(), e.z(), changed);
         });
+    }
+
+    private boolean breakable(BlockType t) {
+        return t != null && com.sene.vitor.npcailab.config.SensesConfig.matchesAny(t.getId().replace("*", ""), wolf.config().breakBlocks);
+    }
+
+    private final List<Object[]> broken = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    public int breakCell(Store<EntityStore> store, WalkGrid g, int cell, String why) {
+        World w = store.getExternalData().getWorld();
+        WerewolfConfig c = wolf.config();
+        int f = g.body().footprint(), n = 0;
+        for (int i = 0; i < f; i++) for (int j = 0; j < f; j++) for (int h = 0; h < g.body().standCells(); h++) {
+            int x = g.x(cell) + i, y = g.y(cell) + h, z = g.z(cell) + j;
+            if (!g.blocks().door(x, y, z) && !g.blocks().breakable(x, y, z)) continue;
+            Ref<ChunkStore> section = w.getChunkStore().getChunkSectionReferenceAtBlock(x, y, z);
+            BlockSection s = section == null || !section.isValid() ? null : w.getChunkStore().getStore().getComponent(section, BlockSection.getComponentType());
+            if (s == null) continue;
+            int filler = s.getFiller(x, y, z), bx = x, by = y, bz = z;
+            if (filler != 0) {
+                bx -= FillerBlockUtil.unpackX(filler);
+                by -= FillerBlockUtil.unpackY(filler);
+                bz -= FillerBlockUtil.unpackZ(filler);
+                section = w.getChunkStore().getChunkSectionReferenceAtBlock(bx, by, bz);
+                s = section == null || !section.isValid() ? null : w.getChunkStore().getStore().getComponent(section, BlockSection.getComponentType());
+                if (s == null) continue;
+            }
+            BlockType t = BlockType.getAssetMap().getAsset(s.get(bx, by, bz));
+            if (t == null || t.getMaterial() == BlockMaterial.Empty) continue;
+            int rotation = s.getRotationIndex(bx, by, bz);
+            if (!com.sene.vitor.npcailab.survival.Survival.setBlock(w, bx, by, bz, "Empty", 0)) continue;
+            broken.add(new Object[]{bx, by, bz, t.getId(), rotation});
+            n++;
+            int sound = com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent.getAssetMap().getIndex(c.breakSound);
+            if (sound >= 0) com.hypixel.hytale.server.core.universe.world.SoundUtil.playSoundEvent3d(sound, com.hypixel.hytale.protocol.SoundCategory.SFX, bx + 0.5, by + 0.5, bz + 0.5, store);
+            if (!c.breakParticle.isBlank()) com.hypixel.hytale.server.core.universe.world.ParticleUtil.spawnParticleEffect(c.breakParticle, new org.joml.Vector3d(bx + 0.5, by + 0.8, bz + 0.5), store);
+            wolf.log("break: %s at %d %d %d (%s)", t.getId(), bx, by, bz, why);
+        }
+        return n;
+    }
+
+    public void restoreBroken(World w) {
+        if (broken.isEmpty()) return;
+        int n = 0;
+        for (Object[] b : broken) if (com.sene.vitor.npcailab.survival.Survival.setBlock(w, (int) b[0], (int) b[1], (int) b[2], (String) b[3], (int) b[4])) n++;
+        wolf.log("break: restored %d of %d broken blocks", n, broken.size());
+        broken.clear();
     }
 
     public WalkGrid grid() {
@@ -174,8 +226,8 @@ public final class WolfNav {
         return BoxReader.read(world, box, (x, y, z, id, rotation, filler) -> {
             if (id == 0) return;
             BlockType t = id < 0 ? null : BlockType.getAssetMap().getAsset(id);
-            boolean door = t != null && t.isDoor() && !t.getId().contains("Trapdoor");
-            snapshot.set(x, y, z, id < 0 || (!door && solid(t)), door);
+            boolean door = t != null && t.isDoor() && !t.getId().contains("Trapdoor"), brk = !door && breakable(t);
+            snapshot.set(x, y, z, id < 0 || (!door && !brk && solid(t)), door, brk);
         }).thenApplyAsync(v -> {
             read[0] = System.nanoTime();
             WalkGrid g = WalkGrid.build(snapshot, body, wolf.config().costs(), this::band);

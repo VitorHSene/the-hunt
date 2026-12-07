@@ -5,7 +5,7 @@ import java.util.BitSet;
 public final class BlockSnapshot {
 
     final int x0, y0, z0, nx, ny, nz;
-    private final BitSet solid = new BitSet(), door = new BitSet();
+    private final BitSet solid = new BitSet(), door = new BitSet(), breakable = new BitSet();
 
     public BlockSnapshot(int[] box) {
         x0 = box[0];
@@ -43,6 +43,11 @@ public final class BlockSnapshot {
         return i >= 0 && door.get(i);
     }
 
+    public boolean breakable(int x, int y, int z) {
+        int i = index(x, y, z);
+        return i >= 0 && breakable.get(i);
+    }
+
     public boolean clearLine(double ax, double ay, double az, double bx, double by, double bz, boolean doorsBlock) {
         double dx = bx - ax, dy = by - ay, dz = bz - az, len = Math.sqrt(dx * dx + dy * dy + dz * dz);
         int steps = Math.max(1, (int) Math.ceil(len * 4));
@@ -58,9 +63,14 @@ public final class BlockSnapshot {
     }
 
     public void set(int x, int y, int z, boolean isSolid, boolean isDoor) {
+        set(x, y, z, isSolid, isDoor, false);
+    }
+
+    public void set(int x, int y, int z, boolean isSolid, boolean isDoor, boolean isBreakable) {
         int i = index(x, y, z);
         if (i < 0) return;
         solid.set(i, isSolid);
         door.set(i, isDoor);
+        breakable.set(i, isBreakable);
     }
 }

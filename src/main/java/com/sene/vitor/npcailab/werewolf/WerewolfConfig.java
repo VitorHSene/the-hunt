@@ -21,8 +21,24 @@ public final class WerewolfConfig {
     public double unstuckViewDistance = 40;
     public double bodyCrouchHeight = 1.6;
     public int maxStep = 1;
-    public int maxJump = 2;
-    public int maxDrop = 4;
+    public int maxJump = 4;
+    public int maxDrop = 16;
+
+    public int leapMinUp = 2;
+    public int leapMinDrop = 2;
+    public double leapWindUpSeconds = 0.35;
+    public double leapSeconds = 0.3;
+    public double leapSecondsPerBlock = 0.05;
+    public double leapArc = 0.8;
+    public String leapSound = "SFX_Lab_Werewolf_Step_Run";
+    public String leapLandSound = "SFX_Stone_Land";
+    public String leapLandParticle = "Block_Land_Hard_Dust";
+
+    public String breakBlocks = "Furniture_Village_Trapdoor*,*Fence_Gate*,Furniture_Human_Ruins_Wardrobe,Furniture_Human_Ruins_Table*";
+    public double breakSeconds = 0.8;
+    public String breakSound = "SFX_Wood_Break";
+    public String breakParticle = "Block_Break_Dust";
+    public double costBreak = 12;
 
     public double costStep = 0.5;
     public double costJumpPerBlock = 1;
@@ -161,7 +177,7 @@ public final class WerewolfConfig {
     }
 
     public WalkGrid.Costs costs() {
-        return new WalkGrid.Costs(costStep, costJumpPerBlock, costDropPerBlock, costDoor, costCrouch);
+        return new WalkGrid.Costs(costStep, costJumpPerBlock, costDropPerBlock, costDoor, costCrouch, costBreak);
     }
 
     public static WerewolfConfig load(Path file) {

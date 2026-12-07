@@ -15,6 +15,7 @@ import com.sene.vitor.npcailab.nav.WalkGrid;
 import com.sene.vitor.npcailab.werewolf.Werewolf;
 import com.sene.vitor.npcailab.werewolf.WolfMind;
 import com.sene.vitor.npcailab.werewolf.components.builders.BuilderSensorWolfRoute;
+import com.hypixel.hytale.server.core.universe.world.World;
 import org.joml.Vector3d;
 
 import javax.annotation.Nonnull;
@@ -57,6 +58,10 @@ public class SensorWolfRoute extends SensorBase {
             mind.routeCells = null;
             return false;
         }
+        if (mind.leapStart > 0) {
+            leap(store, ref, mind, pos, wolf);
+            return true;
+        }
         if (mind.routeGoal == null || mind.routeGoal.distance(goal) > replanDistance || strayed(grid, mind, pos)) plan(grid, mind, pos, goal, wolf);
         if (mind.routeRequest != null) {
             PathRequest.Status st = mind.routeRequest.step(wolf.config().pathBudgetPerTick);
@@ -81,8 +86,11 @@ public class SensorWolfRoute extends SensorBase {
         if (cells == null) return false;
         mind.routeIndex = nearestAhead(grid, cells, mind.routeIndex, pos);
         long now = System.currentTimeMillis();
+        if (holdForBreakOrLeap(store, ref, grid, mind, cells, pos, now, wolf)) return true;
         if (mind.routeIndex != mind.progressIndex) {
             mind.progressIndex = mind.routeIndex;
+            mind.progressMillis = now;
+        } else if (now - mind.progressMillis > stuckMillis && startBreak(grid, mind, cells, now, wolf, "stuck at a door")) {
             mind.progressMillis = now;
         } else if (now - mind.progressMillis > stuckMillis) {
             int skip = Math.min(cells.length - 1, mind.routeIndex + wolf.config().unstuckSkipCells);
@@ -121,6 +129,79 @@ public class SensorWolfRoute extends SensorBase {
         }
         if (openDoors) for (int k = i; k <= Math.min(cells.length - 1, i + 3); k++) if (hasDoor(grid, cells[k])) wolf.nav().openDoors(store, grid, cells[k]);
         return true;
+    }
+
+    private boolean holdForBreakOrLeap(Store<EntityStore> store, Ref<EntityStore> ref, WalkGrid grid, WolfMind mind, int[] cells, Vector3d pos, long now, Werewolf wolf) {
+        int i = mind.routeIndex;
+        if (mind.breakCell >= 0) {
+            if (now < mind.breakAt) {
+                hold(pos);
+                return true;
+            }
+            int target = mind.breakCell;
+            mind.breakCell = -1;
+            mind.progressMillis = now;
+            World w = store.getExternalData().getWorld();
+            w.execute(() -> wolf.nav().breakCell(store, grid, target, slotName));
+            return false;
+        }
+        if (i <= 0 || i >= cells.length) return false;
+        WalkGrid.Edge into = grid.edge(cells[i - 1], cells[i]);
+        if (into == null) return false;
+        double[] at = grid.center(cells[i - 1]);
+        boolean there = Math.hypot(at[0] - pos.x, at[2] - pos.z) <= 0.6 && Math.abs(at[1] - pos.y) <= 1;
+        if (!there) return false;
+        if (into.move() == WalkGrid.Move.BREAK) return startBreak(grid, mind, cells, now, wolf, "in the way");
+        int dy = grid.y(cells[i]) - grid.y(cells[i - 1]);
+        var c = wolf.config();
+        boolean leap = (into.move() == WalkGrid.Move.JUMP && dy >= c.leapMinUp) || (into.move() == WalkGrid.Move.DROP && -dy >= c.leapMinDrop);
+        if (!leap) return false;
+        mind.leapFrom = new Vector3d(pos);
+        mind.leapTo = grid.center(cells[i]);
+        mind.leapStart = now;
+        mind.leapSeconds = c.leapSeconds + c.leapSecondsPerBlock * Math.abs(dy);
+        WolfSenses.sound(c.leapSound, pos.x, pos.y, pos.z, store);
+        wolf.log("leap: %s %d from %.1f %.1f %.1f to %.1f %.1f %.1f", dy > 0 ? "up" : "down", Math.abs(dy), pos.x, pos.y, pos.z, mind.leapTo[0], mind.leapTo[1], mind.leapTo[2]);
+        leap(store, ref, mind, pos, wolf);
+        return true;
+    }
+
+    private boolean startBreak(WalkGrid grid, WolfMind mind, int[] cells, long now, Werewolf wolf, String why) {
+        int i = mind.routeIndex;
+        if (i <= 0 || i >= cells.length || mind.breakCell >= 0) return false;
+        int target = cells[i];
+        boolean door = grid.hasDoor(grid.x(target), grid.y(target), grid.z(target)), brk = grid.hasBreakable(grid.x(target), grid.y(target), grid.z(target));
+        if (!door && !brk) return false;
+        mind.breakCell = target;
+        mind.breakAt = now + (long) (wolf.config().breakSeconds * 1000);
+        wolf.log("break: wind-up at %d %d %d (%s)", grid.x(target), grid.y(target), grid.z(target), why);
+        return true;
+    }
+
+    private void hold(Vector3d pos) {
+        waypoint.setTarget(pos);
+    }
+
+    private void leap(Store<EntityStore> store, Ref<EntityStore> ref, WolfMind mind, Vector3d pos, Werewolf wolf) {
+        var c = wolf.config();
+        double t = ((System.currentTimeMillis() - mind.leapStart) / 1000.0 - c.leapWindUpSeconds) / mind.leapSeconds;
+        MovementStatesComponent m = store.getComponent(ref, MovementStatesComponent.getComponentType());
+        if (m != null) m.getMovementStates().crouching = t < 0;
+        hold(pos);
+        if (t < 0) return;
+        Vector3d a = mind.leapFrom;
+        double[] b = mind.leapTo;
+        if (t >= 1) {
+            WolfSenses.moveTo(store, ref, b[0], b[1], b[2]);
+            mind.leapStart = 0;
+            mind.progressMillis = System.currentTimeMillis();
+            WolfSenses.sound(c.leapLandSound, b[0], b[1], b[2], store);
+            if (!c.leapLandParticle.isBlank()) com.hypixel.hytale.server.core.universe.world.ParticleUtil.spawnParticleEffect(c.leapLandParticle, new Vector3d(b[0], b[1] + 0.1, b[2]), store);
+            wolf.log("leap: landed at %.1f %.1f %.1f", b[0], b[1], b[2]);
+            return;
+        }
+        double apex = Math.max(a.y, b[1]) + c.leapArc, cy = 2 * apex - (a.y + b[1]) / 2, u = 1 - t;
+        WolfSenses.moveTo(store, ref, a.x + (b[0] - a.x) * t, u * u * a.y + 2 * u * t * cy + t * t * b[1], a.z + (b[2] - a.z) * t);
     }
 
     private void plan(WalkGrid grid, WolfMind mind, Vector3d pos, Vector3d goal, Werewolf wolf) {

@@ -7,12 +7,12 @@ import java.util.function.IntUnaryOperator;
 
 public final class WalkGrid {
 
-    public enum Move { WALK, STEP, JUMP, DROP, DOOR }
+    public enum Move { WALK, STEP, JUMP, DROP, DOOR, BREAK }
 
     public record Edge(int to, Move move, double cost, boolean crouch) {}
 
-    public record Costs(double step, double jumpPerBlock, double dropPerBlock, double door, double crouch) {
-        public static final Costs DEFAULT = new Costs(0.5, 1, 0.5, 4, 1);
+    public record Costs(double step, double jumpPerBlock, double dropPerBlock, double door, double crouch, double breakBlock) {
+        public static final Costs DEFAULT = new Costs(0.5, 1, 0.5, 4, 1, 12);
     }
 
     private static final int[][] DIRS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
@@ -100,6 +100,13 @@ public final class WalkGrid {
         return false;
     }
 
+    public boolean hasBreakable(int x, int y, int z) {
+        int f = body.footprint();
+        for (int i = 0; i < f; i++) for (int j = 0; j < f; j++) for (int h = 0; h < body.standCells(); h++)
+            if (blocks.breakable(x + i, y + h, z + j)) return true;
+        return false;
+    }
+
     private boolean clearAbove(int x, int y, int z, int from, int to) {
         int f = body.footprint();
         for (int i = 0; i < f; i++) for (int j = 0; j < f; j++) for (int h = from; h < to; h++)
@@ -117,8 +124,9 @@ public final class WalkGrid {
             Edge e = null;
             int level = cell(nx, y, nz);
             if (walkable(level)) {
-                boolean door = hasDoor(nx, y, nz) || hasDoor(x, y, z);
-                e = edge(cell, level, door ? Move.DOOR : Move.WALK, 1 + (door ? costs.door() : 0));
+                boolean door = hasDoor(nx, y, nz) || hasDoor(x, y, z), brk = hasBreakable(nx, y, nz);
+                e = brk ? edge(cell, level, Move.BREAK, 1 + costs.breakBlock())
+                        : edge(cell, level, door ? Move.DOOR : Move.WALK, 1 + (door ? costs.door() : 0));
             }
             for (int up = 1; e == null && up <= body.maxJump(); up++) {
                 if (!clearAbove(x, y, z, h, h + up)) break;
@@ -219,7 +227,11 @@ public final class WalkGrid {
     }
 
     public int setBlock(int x, int y, int z, boolean solid, boolean door) {
-        blocks.set(x, y, z, solid, door);
+        return setBlock(x, y, z, solid, door, false);
+    }
+
+    public int setBlock(int x, int y, int z, boolean solid, boolean door, boolean breakable) {
+        blocks.set(x, y, z, solid, door, breakable);
         component = null;
         int f = body.footprint(), changed = 0;
         for (int i = 0; i < f; i++) for (int j = 0; j < f; j++) for (int h = -body.standCells(); h <= 1; h++) {

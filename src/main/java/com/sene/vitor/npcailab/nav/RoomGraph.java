@@ -29,7 +29,7 @@ public final class RoomGraph {
         RoomGraph r = new RoomGraph(g);
         int n = g.blocks.size();
         boolean[] doorish = new boolean[n];
-        for (int c = 0; c < n; c++) if (g.walkable(c)) doorish[c] = g.crouchOnly(c) || g.hasDoor(g.x(c), g.y(c), g.z(c));
+        for (int c = 0; c < n; c++) if (g.walkable(c)) doorish[c] = g.crouchOnly(c) || g.hasDoor(g.x(c), g.y(c), g.z(c)) || g.hasBreakable(g.x(c), g.y(c), g.z(c));
         List<int[]> members = new ArrayList<>();
         for (int c = 0; c < n; c++) {
             if (!g.walkable(c) || r.regionOf[c] >= 0) continue;

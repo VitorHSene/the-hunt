@@ -59,6 +59,11 @@ final class WolfSenses {
         return false;
     }
 
+    static void sound(String id, double x, double y, double z, Store<EntityStore> store) {
+        int index = id == null || id.isBlank() ? -1 : com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent.getAssetMap().getIndex(id);
+        if (index >= 0) com.hypixel.hytale.server.core.universe.world.SoundUtil.playSoundEvent3d(index, com.hypixel.hytale.protocol.SoundCategory.SFX, x, y, z, store);
+    }
+
     static boolean moveTo(Store<EntityStore> store, Ref<EntityStore> ref, double x, double y, double z) {
         var npc = store.getComponent(ref, com.hypixel.hytale.server.npc.components.NPCComponent.getComponentType());
         if (npc == null) return false;
