@@ -2,6 +2,13 @@ package com.sene.vitor.npcailab.nav;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.PriorityQueue;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class WalkGridTest {
@@ -46,6 +53,40 @@ class WalkGridTest {
         WalkGrid g = grid(s);
         for (int x = 0; x < 11; x++) assertFalse(g.walkable(g.cell(x, 1, 4)));
         assertTrue(g.playerOnly(5, 1, 4), "player-only cell for hiding");
+    }
+
+    @Test
+    void heuristicNeverOverestimatesOverAHill() {
+        BlockSnapshot s = floor(20, 8);
+        int[] heights = {1, 2, 3, 3, 2, 1};
+        for (int i = 0; i < heights.length; i++)
+            for (int z = 1; z < 8; z++) for (int y = 1; y <= heights[i]; y++) s.set(7 + i, y, z, true, false);
+        WalkGrid g = grid(s);
+        int start = g.cell(2, 1, 5), goal = g.cell(17, 1, 5);
+
+        Map<Integer, List<WalkGrid.Edge>> into = new HashMap<>();
+        for (int c = 0; c < s.size(); c++)
+            if (g.walkable(c)) for (WalkGrid.Edge e : g.edges(c))
+                into.computeIfAbsent(e.to(), k -> new ArrayList<>()).add(new WalkGrid.Edge(c, e.move(), e.cost(), e.crouch()));
+        Map<Integer, Double> toGoal = new HashMap<>(Map.of(goal, 0.0));
+        PriorityQueue<double[]> queue = new PriorityQueue<>(Comparator.comparingDouble(n -> n[1]));
+        queue.add(new double[]{goal, 0});
+        while (!queue.isEmpty()) {
+            double[] n = queue.poll();
+            if (n[1] > toGoal.get((int) n[0])) continue;
+            for (WalkGrid.Edge e : into.getOrDefault((int) n[0], List.of())) {
+                double c = n[1] + e.cost();
+                if (c < toGoal.getOrDefault(e.to(), Double.MAX_VALUE)) {
+                    toGoal.put(e.to(), c);
+                    queue.add(new double[]{e.to(), c});
+                }
+            }
+        }
+
+        PathRequest r = new PathRequest(g, start, goal, 100_000);
+        toGoal.forEach((cell, cost) -> assertTrue(r.heuristic(cell) <= cost + 1e-9, "overestimates at " + cell));
+        assertEquals(PathRequest.Status.FOUND, r.run());
+        assertEquals(toGoal.get(start), r.path().cost(), 1e-9);
     }
 
     @Test

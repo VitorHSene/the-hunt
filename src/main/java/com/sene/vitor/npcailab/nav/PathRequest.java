@@ -25,6 +25,7 @@ public final class PathRequest {
     private final int start;
     private final int goal;
     private final int maxExpansions;
+    private final double climbCost;
     private BitSet corridor;
     private boolean fallback;
     private final Map<Integer, Double> costSoFar = new HashMap<>();
@@ -41,6 +42,8 @@ public final class PathRequest {
         this.start = start;
         this.goal = goal;
         this.maxExpansions = maxExpansions;
+        this.climbCost = Math.min(grid.costs.step() / Math.max(1, grid.body.maxStep()),
+                Math.min(grid.costs.jumpPerBlock(), grid.costs.dropPerBlock()));
         if (!grid.walkable(start) || !grid.walkable(goal)) {
             status = Status.FAILED;
             return;
@@ -129,11 +132,11 @@ public final class PathRequest {
         return status;
     }
 
-    private double heuristic(int cell) {
+    double heuristic(int cell) {
         int dx = Math.abs(grid.x(cell) - grid.x(goal));
         int dy = Math.abs(grid.y(cell) - grid.y(goal));
         int dz = Math.abs(grid.z(cell) - grid.z(goal));
-        return dx + dy + dz;
+        return dx + dz + climbCost * dy;
     }
 
     private void finish(double cost) {
