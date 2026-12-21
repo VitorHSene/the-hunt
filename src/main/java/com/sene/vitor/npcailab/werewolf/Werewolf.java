@@ -8,11 +8,8 @@ import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.server.core.HytaleServer;
 import com.hypixel.hytale.server.core.command.system.AbstractCommand;
-import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.modules.entity.EntityModule;
-import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.Invulnerable;
-import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
@@ -22,7 +19,6 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.NPCPlugin;
 import com.hypixel.hytale.server.npc.components.NPCComponent;
-import com.hypixel.hytale.server.npc.role.support.MarkedEntitySupport;
 import com.hypixel.hytale.server.npc.role.support.StateSupport;
 import com.sene.vitor.npcailab.Perf;
 import com.sene.vitor.npcailab.hearing.NoiseMemory;
@@ -52,7 +48,6 @@ import org.joml.Vector3d;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -179,7 +174,7 @@ public final class Werewolf {
         clues.clear();
         lastWhere = null;
         log("spawned %s at %.1f %.1f %.1f", role, at.x, at.y, at.z);
-        log("footsteps: %s", footsteps(store, wolf));
+        log("footsteps: %s", WolfReport.footsteps(store, wolf));
         log("fx assets: %s", dread.assets());
     }
 
@@ -327,7 +322,7 @@ public final class Werewolf {
         if (taken == null || taken.heardAtMillis() <= mind.lookBackNoiseMillis) return;
         if (top.equals("BackStage")) {
             log("backstage: looked back at %s %.2f (%s), %s", taken.kind(), taken.volume(),
-                    placeName(taken.estimatedPosition()), facing(store, ref));
+                    placeName(taken.estimatedPosition()), WolfReport.facing(store, ref));
         }
         mind.lookBackNoiseMillis = taken.heardAtMillis();
     }
@@ -338,8 +333,8 @@ public final class Werewolf {
         String from = mind.state.isEmpty() ? "spawn" : mind.state;
         String note = mind.note.isEmpty() ? "" : "; " + mind.note;
         String routeNote = mind.routeNote.isEmpty() ? "" : "; " + mind.routeNote;
-        log("state %s -> %s (target %s, %s, meters%s%s%s)", from, state, target(store, ref, at), facing(store, ref),
-                mind.meters(), note, routeNote);
+        log("state %s -> %s (target %s, %s, meters%s%s%s)", from, state, WolfReport.target(store, ref, at),
+                WolfReport.facing(store, ref), mind.meters(), note, routeNote);
         mind.state = state;
     }
 
@@ -350,19 +345,11 @@ public final class Werewolf {
         if (!moved || System.currentTimeMillis() - lastWhereMillis <= WHERE_LOG_MILLIS) return;
         log("at %.1f %.1f %.1f, %s%s, %s, target %s, route %s, meters%s, menace %.0f %s, "
                         + "steps %d (%d running), sniffs %d, calls %d",
-                at.x, at.y, at.z, state, crouching(store, ref) ? " crouched" : "", facing(store, ref),
-                target(store, ref, at), routeProgress(mind), mind.meters(), director.menace(), director.stage(),
-                footsteps.steps, footsteps.runSteps, footsteps.sniffs, footsteps.calls);
+                at.x, at.y, at.z, state, WolfReport.crouching(store, ref) ? " crouched" : "",
+                WolfReport.facing(store, ref), WolfReport.target(store, ref, at), WolfReport.routeProgress(mind),
+                mind.meters(), director.menace(), director.stage(), footsteps.steps, footsteps.runSteps, footsteps.sniffs, footsteps.calls);
         lastWhere = at;
         lastWhereMillis = System.currentTimeMillis();
-    }
-
-    private static String routeProgress(WolfMind mind) {
-        int[] cells = mind.routeCells;
-        if (cells == null) return "-";
-        Vector3d wp = mind.waypoint;
-        String toward = wp == null ? "" : String.format(" toward %.1f %.1f %.1f", wp.x, wp.y, wp.z);
-        return mind.routeIndex + "/" + cells.length + toward;
     }
 
     private void listenForClues() {
@@ -449,46 +436,6 @@ public final class Werewolf {
         for (String s : csv.split(",")) if (s.trim().equalsIgnoreCase(name)) return true;
         return false;
     }
-
-    static String footsteps(Store<EntityStore> store, Ref<EntityStore> ref) {
-        var mc = store.getComponent(ref, ModelComponent.getComponentType());
-        if (mc == null) return "no model";
-        StringBuilder b = new StringBuilder(mc.getModel().getModelAssetId());
-        for (String set : new String[]{"Walk", "Run", "Sprint", "CrouchWalk"}) {
-            var s = mc.getModel().getAnimationSetMap().get(set);
-            boolean none = s == null || s.getAnimations().length == 0;
-            int[] intervals = none ? null : s.getAnimations()[0].toPacket().footstepIntervals;
-            boolean silent = intervals == null || intervals.length == 0;
-            b.append(' ').append(set).append(' ').append(silent ? "silent" : Arrays.toString(intervals));
-        }
-        return b.toString();
-    }
-
-    static String facing(Store<EntityStore> store, Ref<EntityStore> ref) {
-        var head = store.getComponent(ref, HeadRotation.getComponentType());
-        TransformComponent body = store.getComponent(ref, TransformComponent.getComponentType());
-        double headYaw = head == null ? Double.NaN : Math.toDegrees(head.getRotation().yaw());
-        double bodyYaw = body == null ? Double.NaN : Math.toDegrees(body.getRotation().yaw());
-        return String.format("head %.0f body %.0f", headYaw, bodyYaw);
-    }
-
-    static boolean crouching(Store<EntityStore> store, Ref<EntityStore> ref) {
-        var m = store.getComponent(ref, MovementStatesComponent.getComponentType());
-        return m != null && m.getMovementStates().crouching;
-    }
-
-    static String target(Store<EntityStore> store, Ref<EntityStore> wolf, Vector3d at) {
-        var marked = store.getComponent(wolf, MarkedEntitySupport.getComponentType());
-        if (marked == null) return "-";
-        Ref<EntityStore> t = marked.getMarkedEntityRef(MarkedEntitySupport.DEFAULT_TARGET_SLOT);
-        if (t == null || !t.isValid()) return "-";
-        Vector3d p = position(store, t);
-        PlayerRef player = store.getComponent(t, PlayerRef.getComponentType());
-        var npc = store.getComponent(t, NPCComponent.getComponentType());
-        String who = player != null ? player.getUsername() : npc != null ? npc.getRoleName() : "entity " + t.getIndex();
-        return p == null || at == null ? who : String.format("%s %.1f blocks", who, p.distance(at));
-    }
-
     public void log(String format, Object... args) {
         logger.at(Level.INFO).log("werewolf: %s", String.format(format, args));
     }
