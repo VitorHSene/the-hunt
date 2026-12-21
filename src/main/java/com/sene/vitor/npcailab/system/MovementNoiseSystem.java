@@ -1,4 +1,4 @@
-package com.sene.vitor.npcailab.systems;
+package com.sene.vitor.npcailab.system;
 
 import com.sene.vitor.npcailab.Perf;
 import com.sene.vitor.npcailab.config.SensesConfig;
