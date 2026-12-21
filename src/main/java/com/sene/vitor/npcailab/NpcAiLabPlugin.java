@@ -29,6 +29,8 @@ import java.util.logging.Level;
 
 public class NpcAiLabPlugin extends JavaPlugin {
 
+    private SurvivalMode survival;
+
     public NpcAiLabPlugin(JavaPluginInit init) {
         super(init);
     }
@@ -60,8 +62,6 @@ public class NpcAiLabPlugin extends JavaPlugin {
         survival = SurvivalSetup.install(this, hearing, werewolf.commands());
         getLogger().at(Level.INFO).log("ready, senses config at %s", sensesConfig);
     }
-
-    private SurvivalMode survival;
 
     @Override
     protected void shutdown() {

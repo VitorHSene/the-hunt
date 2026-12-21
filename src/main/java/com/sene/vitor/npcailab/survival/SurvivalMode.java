@@ -43,7 +43,6 @@ import com.sene.vitor.npcailab.survival.MapLayout.Type;
 import com.sene.vitor.npcailab.survival.Match.Outcome;
 import com.sene.vitor.npcailab.survival.Match.State;
 import com.sene.vitor.npcailab.survival.SurvivalEvents.NoiseSource;
-import com.hypixel.hytale.protocol.packets.interface_.HudComponent;
 import com.hypixel.hytale.server.core.asset.type.camera.CameraEffect;
 import com.sene.vitor.npcailab.survival.hunter.HunterBrain;
 import com.sene.vitor.npcailab.survival.hunter.NoHunter;
@@ -77,19 +76,34 @@ public final class SurvivalMode {
     private final Random random = new Random();
     private HunterBrain hunter = new NoHunter();
     private volatile boolean mapReady;
+    private volatile NavMap nav;
 
-    static final class PlayerState {
-        Spot hiddenIn;
-        Vector3d hideFrom;
-        Vector3d lastSafe;
-        long offNavSince;
-        float hideFromYaw;
-        boolean torchLit;
-        long lastInteract;
-        SurvivalHud hud;
-        long lastPageMillis;
-        GameMode modeBefore;
-        Set<HudComponent> hudBeforeCover;
+    private record Thrown(Ref<EntityStore> ref, String item, UUID thrower, long startNanos, Vector3d last,
+            double lastDy) {}
+
+    private final Map<UUID, PlayerState> players = new ConcurrentHashMap<>();
+    private final List<Thrown> thrown = new ArrayList<>();
+    private final Map<Spot, Ref<EntityStore>> keyEntities = new HashMap<>();
+    private final Set<Spot> throwablesLeft = new HashSet<>();
+    private final Map<Spot, Long> batsUntil = new HashMap<>();
+    private final List<Ref<EntityStore>> batsSpawned = new ArrayList<>();
+    private final SpotOverlay overlay = new SpotOverlay(this);
+    private final Hiding hiding = new Hiding(this);
+    private final Set<Spot> secretsUsed = new HashSet<>();
+
+    private long startNanos, endAtNanos, nextMarkerNanos, nextOverlayNanos, nextGuideNanos, nextHintNanos;
+    private ScheduledFuture<?> clock, introFallback;
+    private long introToken;
+    private Ref<EntityStore> actor;
+    private int lastHints = -1;
+
+    public SurvivalMode(HytaleLogger logger, Hearing hearing, Path dataDir) {
+        this.logger = logger;
+        this.hearing = hearing;
+        this.dataDir = dataDir.resolve("survival");
+        this.configFile = dataDir.resolve("survival.properties");
+        this.config = SurvivalConfig.load(configFile);
+        Survival.install(this);
     }
 
     void coverScreen(PlayerRef playerRef) {
@@ -118,31 +132,6 @@ public final class SurvivalMode {
         log("match: retry: %s", begin(uuid, intro));
         PlayerRef playerRef = Universe.get().getPlayer(uuid);
         if (playerRef != null && match.state() == State.LOBBY) uncoverScreen(playerRef);
-    }
-
-    private final Map<UUID, PlayerState> players = new ConcurrentHashMap<>();
-    private record Thrown(Ref<EntityStore> ref, String item, UUID thrower, long startNanos, Vector3d last,
-            double lastDy) {}
-    private final List<Thrown> thrown = new ArrayList<>();
-    private final Map<Spot, Ref<EntityStore>> keyEntities = new HashMap<>();
-    private final Set<Spot> throwablesLeft = new HashSet<>();
-    private final Map<Spot, Long> batsUntil = new HashMap<>();
-    private final List<Ref<EntityStore>> batsSpawned = new ArrayList<>();
-    private final SpotOverlay overlay = new SpotOverlay(this);
-    private final Hiding hiding = new Hiding(this);
-    private final Set<Spot> secretsUsed = new HashSet<>();
-
-    private long startNanos, endAtNanos, nextMarkerNanos, nextOverlayNanos, nextGuideNanos, nextHintNanos;
-    private ScheduledFuture<?> clock, introFallback;
-    private long introToken;
-
-    public SurvivalMode(HytaleLogger logger, Hearing hearing, Path dataDir) {
-        this.logger = logger;
-        this.hearing = hearing;
-        this.dataDir = dataDir.resolve("survival");
-        this.configFile = dataDir.resolve("survival.properties");
-        this.config = SurvivalConfig.load(configFile);
-        Survival.install(this);
     }
 
     public SurvivalConfig config() { return config; }
@@ -175,8 +164,6 @@ public final class SurvivalMode {
             }
         });
     }
-
-    private volatile NavMap nav;
 
     private void loadNav() {
         String res = "/survival/maps/" + config.mapName + ".nav.gz";
@@ -446,8 +433,6 @@ public final class SurvivalMode {
                 "fallback timer")),
                 (long) ((seconds + config.introFallbackSeconds) * 1000), TimeUnit.MILLISECONDS);
     }
-
-    private Ref<EntityStore> actor;
 
     private void stageActor(long token, PlayerRef viewer) {
         Spot at = layout.first(Type.actor);
@@ -868,8 +853,6 @@ public final class SurvivalMode {
         if (config.debug && shown != lastHints) log("hint: %d glints within %.0f blocks", shown, config.hintRange);
         lastHints = shown;
     }
-
-    private int lastHints = -1;
 
     private void guide(World w, Store<EntityStore> store, Ref<EntityStore> ref, Vector3d pos) {
         Spot near = null;

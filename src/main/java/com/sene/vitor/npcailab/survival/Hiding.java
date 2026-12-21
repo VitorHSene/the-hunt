@@ -35,9 +35,9 @@ final class Hiding {
     }
 
     void hide(Store<EntityStore> store, Ref<EntityStore> ref, World w, PlayerRef playerRef,
-            SurvivalMode.PlayerState ps, Spot spot) {
+            PlayerState ps, Spot spot) {
         UUID uuid = playerRef.getUuid();
-        for (Map.Entry<UUID, SurvivalMode.PlayerState> e : mode.playerStates()) {
+        for (Map.Entry<UUID, PlayerState> e : mode.playerStates()) {
             if (spot.equals(e.getValue().hiddenIn)) {
                 playerRef.sendMessage(Message.raw("Someone is already hiding there."));
                 return;
@@ -59,7 +59,7 @@ final class Hiding {
         SurvivalEvents.fire(new SurvivalEvents.HideEvent(uuid, spot, true));
     }
 
-    void holdHidden(Store<EntityStore> store, Ref<EntityStore> ref, World w, UUID uuid, SurvivalMode.PlayerState ps,
+    void holdHidden(Store<EntityStore> store, Ref<EntityStore> ref, World w, UUID uuid, PlayerState ps,
             Vector3d pos) {
         MovementStatesComponent movement = store.getComponent(ref, MovementStatesComponent.getComponentType());
         MovementStates ms = movement == null ? null : movement.getMovementStates();
@@ -76,7 +76,7 @@ final class Hiding {
 
     void unhide(UUID uuid, String why) {
         if (uuid == null) return;
-        SurvivalMode.PlayerState ps = mode.existingState(uuid);
+        PlayerState ps = mode.existingState(uuid);
         if (ps == null || ps.hiddenIn == null) return;
         Spot spot = ps.hiddenIn;
         ps.hiddenIn = null;

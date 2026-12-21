@@ -82,6 +82,13 @@ public final class Werewolf {
     private long lastTickNanos;
     private long lastWhereMillis;
     private Vector3d lastWhere;
+    final WolfDebugDraw debugDraw = new WolfDebugDraw();
+    private final WolfFootsteps footsteps = new WolfFootsteps();
+    private final WolfDread dread = new WolfDread(this);
+    private final List<Ref<EntityStore>> prey = new ArrayList<>();
+    private final List<Clue> clues = new ArrayList<>();
+
+    private record Clue(Vector3d at, double weight, String why, double time) {}
 
     public Werewolf(JavaPlugin plugin) {
         instance = this;
@@ -136,9 +143,6 @@ public final class Werewolf {
 
     public WerewolfConfig config() { return config; }
     public WolfNav nav() { return nav; }
-    final WolfDebugDraw debugDraw = new WolfDebugDraw();
-    private final WolfFootsteps footsteps = new WolfFootsteps();
-    private final WolfDread dread = new WolfDread(this);
     public WolfDread dread() { return dread; }
     public Director director() { return director; }
     public Ref<EntityStore> wolf() { return wolf != null && wolf.isValid() ? wolf : null; }
@@ -152,7 +156,6 @@ public final class Werewolf {
     public AbstractCommand[] commands() {
         return new AbstractCommand[]{new NavCommand(this), new WolfCommand(this), new FxCommand(this)};
     }
-
 
     void spawn(Store<EntityStore> store, Vector3d at, float yaw) {
         spawn(store, at, yaw, config.role);
@@ -211,8 +214,6 @@ public final class Werewolf {
         UUID uuid = p.getUuid();
         WolfJumpscare.play(this, store, wolf, player, () -> Survival.caught(uuid));
     }
-
-    private final List<Ref<EntityStore>> prey = new ArrayList<>();
 
     void spawnPrey(Store<EntityStore> store, Vector3d at, String role) {
         var spawned = NPCPlugin.get().spawnNPC(store, role, null, at, new Rotation3f(0f, 0f, 0f));
@@ -363,10 +364,6 @@ public final class Werewolf {
         String toward = wp == null ? "" : String.format(" toward %.1f %.1f %.1f", wp.x, wp.y, wp.z);
         return mind.routeIndex + "/" + cells.length + toward;
     }
-
-    private record Clue(Vector3d at, double weight, String why, double time) {}
-
-    private final List<Clue> clues = new ArrayList<>();
 
     private void listenForClues() {
         SurvivalEvents.onNoise(e -> {
