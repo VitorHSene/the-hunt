@@ -51,11 +51,11 @@ final class SpotOverlay {
 
     boolean toggle(UUID uuid) {
         if (viewers.remove(uuid)) {
-            SurvivalMode.PlayerState ps = mode.existingState(uuid);
+            PlayerState ps = mode.existingState(uuid);
             if (ps != null && ps.hud != null) ps.hud.debug("");
             mode.onWorld(() -> {
                 PlayerRef p = Universe.get().getPlayer(uuid);
-                SurvivalMode.PlayerState s = mode.existingState(uuid);
+                PlayerState s = mode.existingState(uuid);
                 if (p != null && s != null && s.hud != null && mode.match().player() != uuid
                         && p.getReference() != null) {
                     Player player = p.getReference().getStore().getComponent(p.getReference(),
@@ -100,7 +100,7 @@ final class SpotOverlay {
                 sb.append(String.format("%-9s %-9s %4.1fm  %.0f %.0f %.0f%n", s.type, s.kind,
                         s.distanceTo(pos.x, pos.y, pos.z), s.x, s.y, s.z));
             }
-            SurvivalMode.PlayerState ps = mode.state(uuid);
+            PlayerState ps = mode.state(uuid);
             if (ps.hud == null) {
                 ps.hud = new SurvivalHud(p);
                 Player player = store.getComponent(ref, Player.getComponentType());

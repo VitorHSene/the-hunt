@@ -22,6 +22,13 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.DoubleFunction;
 
+/**
+ * The fear effects on the match player: vignette, heartbeat, hit flash, spotted pulse, step shakes
+ * and held breath while hidden.
+ * Everything follows the wolf's distance, state and how much it has seen the player. The vignette has
+ * hysteresis so it does not flicker. Effects live in a Session, so the fx test commands replay the
+ * same code with scripted input.
+ */
 public final class WolfDread {
 
     record Input(double distance, String top, double seen, boolean hidden, int step) {}

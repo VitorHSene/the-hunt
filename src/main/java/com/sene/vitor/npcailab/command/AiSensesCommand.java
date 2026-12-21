@@ -1,4 +1,4 @@
-package com.sene.vitor.npcailab.commands;
+package com.sene.vitor.npcailab.command;
 
 import com.sene.vitor.npcailab.config.SensesConfig;
 import com.hypixel.hytale.component.Ref;

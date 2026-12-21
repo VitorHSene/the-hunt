@@ -22,6 +22,11 @@ import org.joml.Vector3d;
 import java.util.logging.Level;
 import javax.annotation.Nonnull;
 
+/**
+ * An NPC entity filter that passes only targets inside a ViewCone from the head's yaw and pitch.
+ * It checks the target's head, then its chest, so someone half behind cover still counts. The
+ * engine's own cone checks only a flat slice.
+ */
 public class EntityFilterViewCone extends EntityFilterBase {
 
     private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
@@ -69,7 +74,7 @@ public class EntityFilterViewCone extends EntityFilterBase {
                 && support.getDebugSupport().isDebugFlagSet(RoleDebugFlags.VisSensorRanges)) {
             ViewCone.Angles a = inside ? (cone.contains(headAt) ? headAt : chestAt) : headAt;
             double s = cone.scale(a.distance());
-            LOGGER.at(Level.INFO).log("[NpcAiLab] viewcone %s: %s %s, az %.0f el %.0f at %.1f b (ellipse %.0f wide, "
+            LOGGER.at(Level.INFO).log("viewcone %s: %s %s, az %.0f el %.0f at %.1f b (ellipse %.0f wide, "
                     + "%.0f up, %.0f down), head yaw %.0f pitch %.0f",
                     tag(), name(store, target), inside ? "IN" : "OUT", a.azimuth(), a.elevation(), a.distance(),
                     cone.horizontal() >= 360 ? 360 : cone.horizontal() * s, cone.up() * s, cone.down() * s, Math.toDegrees(yaw), Math.toDegrees(pitch));

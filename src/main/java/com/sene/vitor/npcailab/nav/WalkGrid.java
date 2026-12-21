@@ -5,6 +5,12 @@ import java.util.BitSet;
 import java.util.List;
 import java.util.function.IntUnaryOperator;
 
+/**
+ * The cells the werewolf can stand in, made from a block snapshot and the wolf's body size.
+ * A cell is the minimum corner of the wolf's footprint, so a wide body never clips through a gap that
+ * only fits a player. Edges are built on demand, not stored. setBlock refits only the cells the body
+ * could overlap, so a door opening mid-match needs no full rebuild.
+ */
 public final class WalkGrid {
 
     public enum Move { WALK, STEP, JUMP, DROP, DOOR, BREAK }

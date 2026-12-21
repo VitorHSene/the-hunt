@@ -15,6 +15,10 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Supplier;
 
+/**
+ * Static entry point to the survival mode for other packages, like the werewolf.
+ * Keeps them off SurvivalMode itself, and every call is safe before the mode is installed.
+ */
 public final class Survival {
 
     private static volatile SurvivalMode mode;

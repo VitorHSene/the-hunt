@@ -12,6 +12,12 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * What each listening NPC last heard, plus a short list of recent sounds.
+ * Static and concurrent, so hearing can write while sensors read. A recent louder sound is not
+ * replaced by a quieter one until it is old enough, and take keeps the sound in lastTaken so logs can
+ * still see what the NPC reacted to.
+ */
 public final class NoiseMemory {
 
     public record Heard(String kind, Vector3d estimatedPosition, double uncertainty, double volume,

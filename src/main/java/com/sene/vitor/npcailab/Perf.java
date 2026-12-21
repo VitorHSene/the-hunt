@@ -6,6 +6,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
+/**
+ * An on-demand profiler for the wolf's per-tick work, reporting average, p95 and max per named part.
+ * When off, start returns 0 and stop returns at once, so the calls cost almost nothing left in. Parts
+ * with a dot in the name nest inside another part and are left out of the tick total.
+ */
 public final class Perf {
 
     private static final double NANOS_PER_MS = 1e6;

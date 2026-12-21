@@ -38,6 +38,14 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
+/**
+ * Owns the wolf's walk grid and changes the world for it: opening doors, breaking blocks, keeping the
+ * map loaded.
+ * The box is read on the world thread one chunk column at a time, then the grid is built from it and
+ * swapped in whole. Broken blocks are put back when a match starts or ends, so every match starts on
+ * the same map. While the wolf exists the map's chunks stay loaded and ticking, so it never freezes
+ * in a stopped chunk.
+ */
 public final class WolfNav {
 
     private static final List<String> FLOORS = List.of("cellar", "ground", "f2", "f3", "attic", "towers");

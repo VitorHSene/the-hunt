@@ -5,8 +5,9 @@ plugins {
 group = "com.sene.vitor"
 version = "0.1.0"
 
-// Compile against the launcher's server jar, the same one the local server runs.
-val hytaleServerJar = "${System.getenv("APPDATA")}/Hytale/install/pre-release/package/game/latest/Server/HytaleServer.jar"
+// Defaults to the launcher's release channel; override with -Phytale.server.jar=<path>.
+val hytaleServerJar = (findProperty("hytale.server.jar") as String?)
+    ?: "${System.getenv("APPDATA")}/Hytale/install/release/package/game/latest/Server/HytaleServer.jar"
 
 repositories {
     mavenCentral()

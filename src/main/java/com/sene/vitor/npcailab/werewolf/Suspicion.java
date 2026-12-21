@@ -5,6 +5,11 @@ import org.joml.Vector3d;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * The wolf's memory of suspicious places, as a heat level that halves over time.
+ * Nearby clues add to the same place, and decay is worked out when read, so nothing ticks. lookBack
+ * lets the wolf glance back at a hot place as it walks away.
+ */
 public final class Suspicion {
 
     public static final class Place {

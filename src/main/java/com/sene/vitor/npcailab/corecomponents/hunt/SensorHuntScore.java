@@ -134,7 +134,7 @@ public class SensorHuntScore extends SensorBase {
         if (LAST_LOG.size() > LOG_PRUNE_SIZE) LAST_LOG.keySet().removeIf(r -> !r.isValid());
         LAST_LOG.put(ref, now);
         NPCComponent npc = store.getComponent(ref, NPCComponent.getComponentType());
-        LOGGER.at(Level.INFO).log("[NpcAiLab] hunt: %s rates its target %.2f with %d packmate(s) (%s)",
+        LOGGER.at(Level.INFO).log("hunt: %s rates its target %.2f with %d packmate(s) (%s)",
                 npc == null ? "?" : npc.getRoleName(), score, mates, factors.describe());
     }
 

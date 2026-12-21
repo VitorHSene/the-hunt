@@ -29,6 +29,12 @@ import java.util.Random;
 import java.util.concurrent.ThreadLocalRandom;
 import javax.annotation.Nonnull;
 
+/**
+ * Picks where the wolf searches next: a room, a hiding spot, or points along the walls of one room.
+ * Only reachable places are picked, and recently searched ones are skipped unless a recheck roll lets
+ * them back in. The roll is seeded by the search, so it gives the same answer every tick instead of
+ * flickering.
+ */
 public class SensorWolfSearchTarget extends SensorBase {
 
     private static final double SWEEP_REACHED = 1.5;

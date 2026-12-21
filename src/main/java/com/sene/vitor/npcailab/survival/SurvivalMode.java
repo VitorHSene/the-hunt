@@ -1,41 +1,27 @@
 package com.sene.vitor.npcailab.survival;
 
-import com.hypixel.hytale.component.AddReason;
-import com.hypixel.hytale.component.Holder;
-import com.hypixel.hytale.component.NonSerialized;
 import com.hypixel.hytale.component.Ref;
-import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.math.vector.Transform;
-import com.hypixel.hytale.protocol.AnimationSlot;
 import com.hypixel.hytale.protocol.Color;
-import com.hypixel.hytale.protocol.ColorLight;
 import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.server.core.HytaleServer;
 import com.hypixel.hytale.server.core.Message;
-import com.hypixel.hytale.server.core.entity.AnimationUtils;
-import com.hypixel.hytale.server.core.entity.Frozen;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
-import com.hypixel.hytale.server.core.modules.entity.DespawnComponent;
-import com.hypixel.hytale.server.core.modules.entity.component.DynamicLight;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
-import com.hypixel.hytale.server.core.modules.entity.component.Invulnerable;
 import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
-import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
-import com.hypixel.hytale.server.core.modules.entity.item.PreventPickup;
 import com.hypixel.hytale.server.core.modules.entity.teleport.Teleport;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.ParticleUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.NPCPlugin;
 import com.sene.vitor.npcailab.hearing.Hearing;
 import com.sene.vitor.npcailab.hearing.Noise;
 import com.sene.vitor.npcailab.survival.MapLayout.Spot;
@@ -43,8 +29,6 @@ import com.sene.vitor.npcailab.survival.MapLayout.Type;
 import com.sene.vitor.npcailab.survival.Match.Outcome;
 import com.sene.vitor.npcailab.survival.Match.State;
 import com.sene.vitor.npcailab.survival.SurvivalEvents.NoiseSource;
-import com.hypixel.hytale.protocol.packets.interface_.HudComponent;
-import com.hypixel.hytale.server.core.asset.type.camera.CameraEffect;
 import com.sene.vitor.npcailab.survival.hunter.HunterBrain;
 import com.sene.vitor.npcailab.survival.hunter.NoHunter;
 import org.joml.Vector3d;
@@ -66,6 +50,12 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 
+/**
+ * The survival game mode: lobby and queue, one match at a time, keys, hiding, the old door, hints and
+ * end screens.
+ * Packet, command and timer calls hop to the survival world with onWorld before they touch entities.
+ * The hunter plugs in through HunterBrain, so the match code never imports the werewolf package.
+ */
 public final class SurvivalMode {
 
     private final HytaleLogger logger;
@@ -77,19 +67,26 @@ public final class SurvivalMode {
     private final Random random = new Random();
     private HunterBrain hunter = new NoHunter();
     private volatile boolean mapReady;
+    private volatile NavMap nav;
 
-    static final class PlayerState {
-        Spot hiddenIn;
-        Vector3d hideFrom;
-        Vector3d lastSafe;
-        long offNavSince;
-        float hideFromYaw;
-        boolean torchLit;
-        long lastInteract;
-        SurvivalHud hud;
-        long lastPageMillis;
-        GameMode modeBefore;
-        Set<HudComponent> hudBeforeCover;
+    private final Map<UUID, PlayerState> players = new ConcurrentHashMap<>();
+    private final SpotOverlay overlay = new SpotOverlay(this);
+    private final Hiding hiding = new Hiding(this);
+    private final MatchIntro intro = new MatchIntro(this);
+    private final MatchProps props = new MatchProps(this, random);
+    private final Set<Spot> secretsUsed = new HashSet<>();
+
+    private long startNanos, endAtNanos, nextMarkerNanos, nextOverlayNanos, nextGuideNanos, nextHintNanos;
+    private ScheduledFuture<?> clock;
+    private int lastHints = -1;
+
+    public SurvivalMode(HytaleLogger logger, Hearing hearing, Path dataDir) {
+        this.logger = logger;
+        this.hearing = hearing;
+        this.dataDir = dataDir.resolve("survival");
+        this.configFile = dataDir.resolve("survival.properties");
+        this.config = SurvivalConfig.load(configFile);
+        Survival.install(this);
     }
 
     void coverScreen(PlayerRef playerRef) {
@@ -114,35 +111,10 @@ public final class SurvivalMode {
         if (ps.hud != null) ps.hud.fade(0);
     }
 
-    private void startOrUncover(UUID uuid, boolean intro) {
-        log("match: retry: %s", begin(uuid, intro));
+    private void startOrUncover(UUID uuid, boolean withIntro) {
+        log("match: retry: %s", begin(uuid, withIntro));
         PlayerRef playerRef = Universe.get().getPlayer(uuid);
         if (playerRef != null && match.state() == State.LOBBY) uncoverScreen(playerRef);
-    }
-
-    private final Map<UUID, PlayerState> players = new ConcurrentHashMap<>();
-    private record Thrown(Ref<EntityStore> ref, String item, UUID thrower, long startNanos, Vector3d last,
-            double lastDy) {}
-    private final List<Thrown> thrown = new ArrayList<>();
-    private final Map<Spot, Ref<EntityStore>> keyEntities = new HashMap<>();
-    private final Set<Spot> throwablesLeft = new HashSet<>();
-    private final Map<Spot, Long> batsUntil = new HashMap<>();
-    private final List<Ref<EntityStore>> batsSpawned = new ArrayList<>();
-    private final SpotOverlay overlay = new SpotOverlay(this);
-    private final Hiding hiding = new Hiding(this);
-    private final Set<Spot> secretsUsed = new HashSet<>();
-
-    private long startNanos, endAtNanos, nextMarkerNanos, nextOverlayNanos, nextGuideNanos, nextHintNanos;
-    private ScheduledFuture<?> clock, introFallback;
-    private long introToken;
-
-    public SurvivalMode(HytaleLogger logger, Hearing hearing, Path dataDir) {
-        this.logger = logger;
-        this.hearing = hearing;
-        this.dataDir = dataDir.resolve("survival");
-        this.configFile = dataDir.resolve("survival.properties");
-        this.config = SurvivalConfig.load(configFile);
-        Survival.install(this);
     }
 
     public SurvivalConfig config() { return config; }
@@ -153,11 +125,11 @@ public final class SurvivalMode {
     boolean mapReady() { return mapReady; }
 
     void log(String format, Object... args) {
-        logger.at(Level.INFO).log("[NpcAiLab] survival: %s", String.format(format, args));
+        logger.at(Level.INFO).log("survival: %s", String.format(format, args));
     }
 
     void warn(String format, Object... args) {
-        logger.at(Level.WARNING).log("[NpcAiLab] survival: %s", String.format(format, args));
+        logger.at(Level.WARNING).log("survival: %s", String.format(format, args));
     }
 
     public World world() {
@@ -171,12 +143,10 @@ public final class SurvivalMode {
             try {
                 r.run();
             } catch (RuntimeException e) {
-                logger.at(Level.WARNING).withCause(e).log("[NpcAiLab] survival: task failed");
+                logger.at(Level.WARNING).withCause(e).log("survival: task failed");
             }
         });
     }
-
-    private volatile NavMap nav;
 
     private void loadNav() {
         String res = "/survival/maps/" + config.mapName + ".nav.gz";
@@ -389,7 +359,7 @@ public final class SurvivalMode {
         return begin(uuid, true);
     }
 
-    public String begin(UUID uuid, boolean intro) {
+    public String begin(UUID uuid, boolean withIntro) {
         PlayerRef playerRef = Universe.get().getPlayer(uuid);
         World w = world();
         if (playerRef == null || w == null) return "No such player or no survival world.";
@@ -412,7 +382,7 @@ public final class SurvivalMode {
         fireState(uuid, State.LOBBY, State.INTRO);
         log("match: %s starts; keys at %s", playerRef.getUsername(), keys.stream().map(Spot::describe).toList());
 
-        prepareMap(w, store);
+        props.prepare(w, store);
         kit(store, ref);
         PlayerKit.refill(store, ref);
         matchPlayerSetup(store, ref, playerRef, true);
@@ -424,109 +394,9 @@ public final class SurvivalMode {
         if (player != null) player.getHudManager().addCustomHud(playerRef, ps.hud);
         updateStatus(uuid, ps);
 
-        if (intro && config.introEnabled && !layout.intro.isEmpty()) playIntro(playerRef, ps, start);
+        if (withIntro && config.introEnabled && !layout.intro.isEmpty()) intro.play(playerRef, ps, start);
         else run();
         return "Match started for " + playerRef.getUsername() + ".";
-    }
-
-    private void playIntro(PlayerRef playerRef, PlayerState ps, Spot start) {
-        long token = ++introToken;
-        PlayerKit.setVanillaHud(playerRef, "");
-        ps.hud.fade(SurvivalHud.MAX_FADE);
-        ps.hud.letterbox(config.introLetterbox);
-        double seconds = IntroCinematic.play(playerRef, layout.intro,
-                () -> onWorld(() -> introDone(token, "client finished the sequence")));
-        fadeTo(ps.hud, 0, config.introFadeSeconds, 0.3);
-        fadeTo(ps.hud, SurvivalHud.MAX_FADE, config.introFadeSeconds,
-                Math.max(0, seconds - IntroCinematic.AFTER_CUT - config.introFadeSeconds));
-        log("intro: %d shots, %.1fs, for %s", layout.intro.size(), seconds, playerRef.getUsername());
-        stageActor(token, playerRef);
-        if (introFallback != null) introFallback.cancel(false);
-        introFallback = HytaleServer.get().getTaskScheduler().schedule(() -> onWorld(() -> introDone(token,
-                "fallback timer")),
-                (long) ((seconds + config.introFallbackSeconds) * 1000), TimeUnit.MILLISECONDS);
-    }
-
-    private Ref<EntityStore> actor;
-
-    private void stageActor(long token, PlayerRef viewer) {
-        Spot at = layout.first(Type.actor);
-        World w = world();
-        if (!config.introWolf || at == null || w == null || layout.intro.size() < 2) return;
-        Store<EntityStore> store = w.getEntityStore().getStore();
-        removeActor(store);
-        var spawned = NPCPlugin.get().spawnNPC(store, config.hunterRole, null, new Vector3d(at.x, at.y, at.z),
-                new Rotation3f(0f, at.yaw, 0f));
-        if (spawned == null) {
-            warn("intro: could not spawn the actor %s", config.hunterRole);
-            return;
-        }
-        actor = spawned.first();
-        store.putComponent(actor, Frozen.getComponentType(), Frozen.get());
-        store.putComponent(actor, Invulnerable.getComponentType(), Invulnerable.INSTANCE);
-        store.putComponent(actor, EntityStore.REGISTRY.getNonSerializedComponentType(), NonSerialized.get());
-        if (config.introWolfLight > 0) store.putComponent(actor, DynamicLight.getComponentType(),
-                new DynamicLight(new ColorLight(
-                (byte) config.introWolfLight, (byte) 15, (byte) 9, (byte) 5)));
-        standStill(store, actor);
-        double cue = config.introWolfAnimationDelay;
-        for (int i = 1; i < layout.intro.size() - 1; i++) cue += Math.max(0.1, layout.intro.get(i).seconds);
-        double at0 = cue;
-        HytaleServer.get().getTaskScheduler().schedule(() -> onWorld(() -> {
-            if (token != introToken || actor == null || !actor.isValid()) return;
-            standStill(actor.getStore(), actor);
-            AnimationUtils.playAnimation(actor, AnimationSlot.Action, config.introWolfAnimation, true,
-                    actor.getStore());
-            Vector3d head = new Vector3d(at.x, at.y + 2, at.z);
-            SurvivalFx.sound(actor.getStore(), config.introWolfSound, head);
-            CameraEffect shake = config.introWolfShake.isBlank() ? null : CameraEffect.getAssetMap().getAsset(config.introWolfShake);
-            if (shake != null) viewer.getPacketHandler().writeNoCache(shake.createCameraShakePacket());
-            log("intro: actor plays %s, %s and %s at %.1fs", config.introWolfAnimation, config.introWolfSound,
-                    config.introWolfShake, at0);
-        }), (long) (cue * 1000), TimeUnit.MILLISECONDS);
-        Vector3d voice = new Vector3d(at.x, at.y + 2, at.z);
-        for (String cue0 : config.introWolfCues.split(",")) {
-            String[] part = cue0.trim().split("@");
-            if (part.length != 2 || part[0].isBlank() || !part[1].trim().matches("[0-9]+([.][0-9]+)?")) continue;
-            String sound = part[0].trim();
-            double delay = Double.parseDouble(part[1].trim());
-            HytaleServer.get().getTaskScheduler().schedule(() -> onWorld(() -> {
-                if (token != introToken || actor == null || !actor.isValid()) return;
-                SurvivalFx.sound(actor.getStore(), sound, voice);
-                log("intro: actor cue %s at %.1fs", sound, delay);
-            }), (long) (delay * 1000), TimeUnit.MILLISECONDS);
-        }
-        log("intro: actor %s at %s", config.hunterRole, at.describe());
-    }
-
-    private static void standStill(Store<EntityStore> store, Ref<EntityStore> ref) {
-        MovementStatesComponent movement = store.getComponent(ref, MovementStatesComponent.getComponentType());
-        if (movement == null) return;
-        MovementStates idle = new MovementStates();
-        idle.idle = true;
-        idle.horizontalIdle = true;
-        idle.onGround = true;
-        movement.setMovementStates(idle);
-    }
-
-    private void removeActor(Store<EntityStore> store) {
-        if (actor != null && actor.isValid()) store.removeEntity(actor, RemoveReason.REMOVE);
-        actor = null;
-    }
-
-    private void introDone(long token, String why) {
-        if (token != introToken || match.state() != State.INTRO) return;
-        log("intro: done (%s)", why);
-        run();
-    }
-
-    private void fadeTo(SurvivalHud hud, int target, double seconds, double delay) {
-        int steps = SurvivalHud.MAX_FADE;
-        for (int i = 1; i <= steps; i++) {
-            int level = target == 0 ? steps - i : i;
-            long at = (long) ((delay + seconds * i / steps) * 1000);
-            HytaleServer.get().getTaskScheduler().schedule(() -> hud.fade(level), at, TimeUnit.MILLISECONDS);
-        }
     }
 
     void run() {
@@ -543,14 +413,14 @@ public final class SurvivalMode {
         if (ps.hud != null) {
             ps.hud.letterbox(false);
             ps.hud.fade(SurvivalHud.MAX_FADE);
-            fadeTo(ps.hud, 0, config.introFadeSeconds, 0.2);
+            ps.hud.fadeTo(0, config.introFadeSeconds, 0.2);
         }
         Spot start = layout.first(Type.start);
         Ref<EntityStore> ref = playerRef.getReference();
         Store<EntityStore> store = w.getEntityStore().getStore();
         if (start != null && ref != null && ref.isValid()) SurvivalFx.teleport(store, ref, w, start.x, start.y,
                 start.z, start.yaw, 0f);
-        removeActor(store);
+        intro.removeActor(store);
         fireState(uuid, State.INTRO, State.RUNNING);
         PlayerKit.setVanillaHud(playerRef, config.matchHud);
         state(uuid).hudBeforeCover = null;
@@ -630,19 +500,19 @@ public final class SurvivalMode {
     public void reset(String why, boolean toLobby) {
         State from = match.state();
         UUID uuid = match.player();
-        introToken++;
+        intro.cancel();
         hiding.unhide(uuid, "reset");
         World w = world();
         Store<EntityStore> store = w == null ? null : w.getEntityStore().getStore();
         if (store != null) {
             hunter.stop(w, store);
-            removeActor(store);
-            clearEntities(store);
-            sealDoor(w, true);
+            intro.removeActor(store);
+            props.clear(store);
+            props.sealDoor(w, true);
         }
         match.reset();
         secretsUsed.clear();
-        batsUntil.clear();
+        props.forgetBats();
         startNanos = 0;
         endAtNanos = 0;
         if (from != State.LOBBY) fireState(uuid, from, State.LOBBY);
@@ -676,75 +546,6 @@ public final class SurvivalMode {
 
     private void fireState(UUID uuid, State from, State to) {
         SurvivalEvents.fire(new SurvivalEvents.MatchStateEvent(uuid, from, to, match.outcome()));
-    }
-
-    private void prepareMap(World w, Store<EntityStore> store) {
-        clearEntities(store);
-        throwablesLeft.clear();
-        for (Spot s : layout.spots) if (s.type == Type.throwable && !s.block.isEmpty()) throwablesLeft.add(s);
-        List<Spot> keys = match.remainingKeys();
-        furnish(w).thenRunAsync(() -> {
-            if (match.state() == State.LOBBY) return;
-            for (Spot key : keys) {
-                Ref<EntityStore> ref = spawnMarkerItem(store, config.keyItem, new Vector3d(key.x, key.y + 0.3, key.z));
-                if (ref != null) keyEntities.put(key, ref);
-            }
-            log("map: %d throwables, %d keys spawned at %s", throwablesLeft.size(), keyEntities.size(),
-                    keys.stream().map(Spot::describe).toList());
-        }, w);
-    }
-
-    public CompletableFuture<Void> furnish(World w) {
-        List<int[]> cells = new ArrayList<>();
-        for (Spot s : layout.spots) if (!s.block.isEmpty()
-                || s.type == Type.key) cells.add(new int[]{s.bx(), s.by(), s.bz()});
-        return MapBlocks.withChunks(w, cells, () -> {
-            int placed = 0, kept = 0, blocked = 0;
-            for (Spot s : layout.spots) {
-                if (s.block.isEmpty() || s.type == Type.door) continue;
-                String here = MapBlocks.blockAt(w, s.bx(), s.by(), s.bz());
-                if (s.block.equals(here)) kept++;
-                else if (MapBlocks.setBlockIfFree(w, s.bx(), s.by(), s.bz(), s.block, s.rotation)) placed++;
-                else blocked++;
-            }
-            sealDoor(w, true);
-            log("map: spot blocks %d placed, %d already there, %d cells not free", placed, kept, blocked);
-        });
-    }
-
-    private void sealDoor(World w, boolean seal) {
-        for (Spot door : layout.spots(Type.door)) {
-            if (door.block.isEmpty()) continue;
-            int n = 0;
-            for (int x = 0; x < Math.max(1, door.sx); x++)
-                for (int y = 0; y < Math.max(1, door.sy); y++)
-                    for (int z = 0; z < Math.max(1, door.sz); z++)
-                        if (MapBlocks.setBlock(w, door.bx() + x, door.by() + y, door.bz() + z,
-                                seal ? door.block : "Empty", 0)) n++;
-            if (n > 0) log("door: %s %d cells at %s", seal ? "sealed" : "opened", n, door.describe());
-        }
-    }
-
-    private Ref<EntityStore> spawnMarkerItem(Store<EntityStore> store, String item, Vector3d at) {
-        Holder<EntityStore> holder = ItemComponent.generateItemDrop(store, new ItemStack(item, 1), at,
-                Rotation3f.IDENTITY, 0f, 0f, 0f);
-        if (holder == null) {
-            warn("could not create item %s", item);
-            return null;
-        }
-        holder.addComponent(PreventPickup.getComponentType(), PreventPickup.INSTANCE);
-        holder.tryRemoveComponent(DespawnComponent.getComponentType());
-        holder.addComponent(EntityStore.REGISTRY.getNonSerializedComponentType(), NonSerialized.get());
-        return store.addEntity(holder, AddReason.SPAWN);
-    }
-
-    private void clearEntities(Store<EntityStore> store) {
-        for (Ref<EntityStore> r : keyEntities.values()) if (r.isValid()) store.removeEntity(r, RemoveReason.REMOVE);
-        keyEntities.clear();
-        for (Thrown t : thrown) if (t.ref().isValid()) store.removeEntity(t.ref(), RemoveReason.REMOVE);
-        thrown.clear();
-        for (Ref<EntityStore> r : batsSpawned) if (r.isValid()) store.removeEntity(r, RemoveReason.REMOVE);
-        batsSpawned.clear();
     }
 
     private void kit(Store<EntityStore> store, Ref<EntityStore> ref) {
@@ -782,7 +583,7 @@ public final class SurvivalMode {
         long now = System.nanoTime();
         if (match.state() == State.RUNNING || match.state() == State.INTRO) tickMatch(w, store, now);
         if (match.state() == State.ENDED && endAtNanos != 0 && now >= endAtNanos) reset("end screen over", true);
-        tickThrown(w, store, now);
+        props.tickThrown(w, store, now);
         if (!overlay.isEmpty() && now >= nextOverlayNanos) {
             nextOverlayNanos = now + 1_000_000_000L;
             overlay.draw(w, store);
@@ -831,12 +632,7 @@ public final class SurvivalMode {
                 return;
             }
         }
-        for (Spot roost : layout.spots(Type.bats)) {
-            if (roost.distanceTo(pos.x, pos.y, pos.z) > SurvivalFx.radius(roost, config.batsRadius)) continue;
-            if (batsUntil.getOrDefault(roost, 0L) > now) continue;
-            batsUntil.put(roost, now + (long) (config.batsCooldownSeconds * 1e9));
-            disturbBats(w, store, roost, uuid);
-        }
+        props.tickBats(w, store, pos, uuid, now);
         hunter.tick(w, store, (now - startNanos) / 1e9);
         updateStatus(uuid, ps);
         if (ps.hud != null && ps.hiddenIn == null) ps.hud.hint(aimHint(store, ref));
@@ -868,8 +664,6 @@ public final class SurvivalMode {
         if (config.debug && shown != lastHints) log("hint: %d glints within %.0f blocks", shown, config.hintRange);
         lastHints = shown;
     }
-
-    private int lastHints = -1;
 
     private void guide(World w, Store<EntityStore> store, Ref<EntityStore> ref, Vector3d pos) {
         Spot near = null;
@@ -973,7 +767,7 @@ public final class SurvivalMode {
             switch (s.type) {
                 case hide -> hiding.hide(store, ref, w, playerRef, ps, s);
                 case key -> takeKey(store, ref, playerRef, s);
-                case throwable -> pickUp(w, store, ref, playerRef, s);
+                case throwable -> props.pickUp(w, store, ref, playerRef, s);
                 case door -> useOldDoor(w, store, playerRef, s);
                 default -> {}
             }
@@ -983,7 +777,7 @@ public final class SurvivalMode {
     private List<Spot> interactables() {
         List<Spot> out = new ArrayList<>(layout.spots(Type.hide));
         out.addAll(match.remainingKeys());
-        out.addAll(throwablesLeft);
+        out.addAll(props.throwablesLeft());
         out.addAll(layout.spots(Type.door));
         return out;
     }
@@ -1040,7 +834,7 @@ public final class SurvivalMode {
 
     void fadeOut(UUID uuid, double seconds) {
         PlayerState ps = players.get(uuid);
-        if (ps != null && ps.hud != null) fadeTo(ps.hud, SurvivalHud.MAX_FADE, seconds, 0);
+        if (ps != null && ps.hud != null) ps.hud.fadeTo(SurvivalHud.MAX_FADE, seconds, 0);
     }
 
     SurvivalHud hud(UUID uuid, boolean create) {
@@ -1060,8 +854,7 @@ public final class SurvivalMode {
 
     private void takeKey(Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef playerRef, Spot key) {
         if (!match.pickKey(key)) return;
-        Ref<EntityStore> marker = keyEntities.remove(key);
-        if (marker != null && marker.isValid()) store.removeEntity(marker, RemoveReason.REMOVE);
+        props.removeKeyMarker(store, key);
         PlayerKit.give(store, ref, config.keyItem, 1);
         Vector3d at = new Vector3d(key.x, key.y, key.z);
         log("key: %s picked key %d/%d at %s", playerRef.getUsername(), match.keysFound(), match.keysNeeded(),
@@ -1071,16 +864,6 @@ public final class SurvivalMode {
                 at));
         SurvivalFx.title(playerRef, Message.raw("Key " + match.keysFound() + " of " + match.keysNeeded()),
                 Message.raw(match.doorUnlocked() ? "Now find the old door." : "One more is hidden somewhere."), false);
-    }
-
-    private void pickUp(World w, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef playerRef, Spot spot) {
-        String item = spot.block.isEmpty() ? spot.kind : spot.block;
-        if (item.isEmpty()) return;
-        String here = MapBlocks.blockAt(w, spot.bx(), spot.by(), spot.bz());
-        if (item.equals(here)) MapBlocks.setBlock(w, spot.bx(), spot.by(), spot.bz(), "Empty", 0);
-        throwablesLeft.remove(spot);
-        PlayerKit.give(store, ref, config.throwItem.isBlank() ? item : config.throwItem, 1);
-        log("throwable: %s picked up %s at %s", playerRef.getUsername(), item, spot.describe());
     }
 
     private void useOldDoor(World w, Store<EntityStore> store, PlayerRef playerRef, Spot door) {
@@ -1093,7 +876,7 @@ public final class SurvivalMode {
                 playerRef.sendMessage(Message.raw("The old door is locked. Keys " + match.keysFound() + "/" + match.keysNeeded() + "."));
             return;
         }
-        sealDoor(w, false);
+        props.sealDoor(w, false);
         SurvivalFx.sound(store, config.doorUnlockSound, at);
         noise(w, at, config.doorFastNoise, NoiseSource.DOOR, playerRef.getUuid());
         log("door: %s opened the old door with %d keys", playerRef.getUsername(), match.keysFound());
@@ -1119,57 +902,12 @@ public final class SurvivalMode {
         });
     }
 
+    public CompletableFuture<Void> furnish(World w) {
+        return props.furnish(w);
+    }
+
     void trackThrown(Ref<EntityStore> ref, String item, UUID thrower) {
-        Vector3d at = SurvivalFx.position(ref.getStore(), ref);
-        thrown.add(new Thrown(ref, item, thrower, System.nanoTime(), at == null ? new Vector3d() : at, 0));
-        log("throw: %s threw %s", thrower, item);
-    }
-
-    private void tickThrown(World w, Store<EntityStore> store, long now) {
-        for (int i = thrown.size() - 1; i >= 0; i--) {
-            Thrown t = thrown.get(i);
-            Vector3d p = t.ref().isValid() ? SurvivalFx.position(store, t.ref()) : null;
-            double age = (now - t.startNanos()) / 1e9;
-            double dy = p == null ? 0 : p.y - t.last().y;
-            boolean landed = p != null && age > 0.15 && (p.distance(t.last()) < 0.03
-                    || (t.lastDy() < -0.01 && dy > -0.005));
-            if (p != null && !landed && age < config.throwMaxSeconds) {
-                thrown.set(i, new Thrown(t.ref(), t.item(), t.thrower(), t.startNanos(), p, dy));
-                continue;
-            }
-            thrown.remove(i);
-            Vector3d at = p == null ? t.last() : p;
-            if (t.ref().isValid()) store.removeEntity(t.ref(), RemoveReason.REMOVE);
-            SurvivalFx.sound(store, config.throwBreakSound, at);
-            SurvivalFx.particle(store, config.throwBreakParticle, new Vector3d(at.x, at.y + 0.3, at.z), null, 48);
-            log("throw: %s broke at %.1f %.1f %.1f after %.1fs", t.item(), at.x, at.y, at.z, age);
-            noise(w, at, config.throwNoise, NoiseSource.THROW, t.thrower());
-        }
-    }
-
-    private void disturbBats(World w, Store<EntityStore> store, Spot roost, UUID uuid) {
-        Vector3d at = new Vector3d(roost.x, roost.y + 1.5, roost.z);
-        int n = 0;
-        for (int i = 0; i < config.batsCount; i++) {
-            Vector3d p = new Vector3d(at.x + random.nextDouble() - 0.5, at.y + random.nextDouble(),
-                    at.z + random.nextDouble() - 0.5);
-            var spawned = NPCPlugin.get().spawnNPC(store, config.batsRole, null, p,
-                    new Rotation3f(0f, (float) (random.nextDouble() * Math.PI * 2), 0f));
-            if (spawned != null) {
-                Ref<EntityStore> bat = spawned.first();
-                store.putComponent(bat, EntityStore.REGISTRY.getNonSerializedComponentType(), NonSerialized.get());
-                batsSpawned.add(bat);
-                n++;
-                HytaleServer.get().getTaskScheduler().schedule(() -> w.execute(() -> {
-                    if (bat.isValid()) store.removeEntity(bat, RemoveReason.REMOVE);
-                    batsSpawned.remove(bat);
-                }), (long) (config.batsSeconds * 1000), TimeUnit.MILLISECONDS);
-            }
-        }
-        SurvivalFx.sound(store, config.batsSound, at);
-        log("bats: disturbed at %s, %d bats", roost.describe(), n);
-        noise(w, at, config.batsNoise, NoiseSource.BATS, uuid);
-        SurvivalEvents.fire(new SurvivalEvents.BatsEvent(at, uuid));
+        props.trackThrown(ref, item, thrower);
     }
 
     public void noise(World w, Vector3d at, double loudness, NoiseSource source, UUID player) {

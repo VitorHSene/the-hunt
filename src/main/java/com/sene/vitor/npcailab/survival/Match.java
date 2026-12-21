@@ -14,6 +14,11 @@ import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
 
+/**
+ * The match state machine (lobby, intro, running, ended), plus keys and the player queue.
+ * No engine types, so the rules are unit tested. chooseKeys takes keys from each spot kind in turn,
+ * so they spread across floors.
+ */
 public final class Match {
 
     public enum State { LOBBY, INTRO, RUNNING, ENDED }

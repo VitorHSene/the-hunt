@@ -11,6 +11,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
+/**
+ * Paces the hunt: when the wolf backs off and where it searches next.
+ * Menace rises while the wolf is close to or sees the player and slowly falls; at the limit the wolf
+ * goes back stage unless it is busy. Search hints pick a room near the player, or by the exit once
+ * enough keys are found, never the player's exact spot. It returns log lines instead of logging, so
+ * the caller decides what to print.
+ */
 public final class Director {
 
     private static final double GUARD_FLOOR_HEIGHT = 3;

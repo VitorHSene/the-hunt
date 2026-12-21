@@ -17,6 +17,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * Lists the vision sensors in a wolf role (range, view angle, cone) for the debug draw and commands.
+ * The engine keeps those fields private, so they are read by reflection and cached per role.
+ */
 public final class WolfEyes {
 
     public record Eye(String tag, double range, double sectorDegrees, EntityFilterViewCone cone) {}

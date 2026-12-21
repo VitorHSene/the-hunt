@@ -3,10 +3,10 @@ package com.sene.vitor.npcailab;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.plugin.JavaPluginInit;
 import com.hypixel.hytale.server.npc.NPCPlugin;
-import com.sene.vitor.npcailab.commands.AiCommand;
-import com.sene.vitor.npcailab.commands.AiLabCommand;
-import com.sene.vitor.npcailab.commands.AiSensesCommand;
-import com.sene.vitor.npcailab.commands.AiSpawnCommand;
+import com.sene.vitor.npcailab.command.AiCommand;
+import com.sene.vitor.npcailab.command.AiLabCommand;
+import com.sene.vitor.npcailab.command.AiSensesCommand;
+import com.sene.vitor.npcailab.command.AiSpawnCommand;
 import com.sene.vitor.npcailab.config.SensesConfig;
 import com.sene.vitor.npcailab.corecomponents.hearing.builders.BuilderSensorHeardNoise;
 import com.sene.vitor.npcailab.corecomponents.hunt.builders.BuilderSensorHuntScore;
@@ -17,17 +17,25 @@ import com.sene.vitor.npcailab.corecomponents.scent.builders.BuilderSensorScentT
 import com.sene.vitor.npcailab.hearing.Hearing;
 import com.sene.vitor.npcailab.survival.SurvivalMode;
 import com.sene.vitor.npcailab.survival.SurvivalSetup;
-import com.sene.vitor.npcailab.systems.BreakNoiseSystem;
-import com.sene.vitor.npcailab.systems.MovementNoiseSystem;
-import com.sene.vitor.npcailab.systems.PerfTickSystem;
-import com.sene.vitor.npcailab.systems.PlaceNoveltySystem;
-import com.sene.vitor.npcailab.systems.ScentTrailSystem;
+import com.sene.vitor.npcailab.system.BreakNoiseSystem;
+import com.sene.vitor.npcailab.system.MovementNoiseSystem;
+import com.sene.vitor.npcailab.system.PerfTickSystem;
+import com.sene.vitor.npcailab.system.PlaceNoveltySystem;
+import com.sene.vitor.npcailab.system.ScentTrailSystem;
 import com.sene.vitor.npcailab.werewolf.Werewolf;
 
 import java.nio.file.Path;
 import java.util.logging.Level;
 
+/**
+ * The plugin entry point: registers the hearing systems, the generic NPC sensors and the commands,
+ * then the werewolf and survival mode.
+ * The werewolf is created first, so its commands can join /sv and its hunter is registered before the
+ * map is ready.
+ */
 public class NpcAiLabPlugin extends JavaPlugin {
+
+    private SurvivalMode survival;
 
     public NpcAiLabPlugin(JavaPluginInit init) {
         super(init);
@@ -58,10 +66,8 @@ public class NpcAiLabPlugin extends JavaPlugin {
 
         Werewolf werewolf = new Werewolf(this);
         survival = SurvivalSetup.install(this, hearing, werewolf.commands());
-        getLogger().at(Level.INFO).log("[NpcAiLab] ready, senses config at %s", sensesConfig);
+        getLogger().at(Level.INFO).log("ready, senses config at %s", sensesConfig);
     }
-
-    private SurvivalMode survival;
 
     @Override
     protected void shutdown() {

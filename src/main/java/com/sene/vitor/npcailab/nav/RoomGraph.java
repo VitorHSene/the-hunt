@@ -9,6 +9,11 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.IntUnaryOperator;
 
+/**
+ * Splits the walk grid into rooms and the doorways between them, for room-level planning and search.
+ * Regions never flood across floor bands, so two floors never merge into one room. It is built once
+ * with the grid; later block changes only add cells to existing regions.
+ */
 public final class RoomGraph {
 
     static final int MIN_ROOM_CELLS = 6;

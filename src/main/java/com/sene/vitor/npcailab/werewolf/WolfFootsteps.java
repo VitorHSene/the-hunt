@@ -19,6 +19,12 @@ import java.util.UUID;
 
 import java.util.concurrent.ThreadLocalRandom;
 
+/**
+ * The wolf's sounds: footsteps, a voice line on each state change, sniffs while searching, breathing
+ * near the player, creaks and calls.
+ * A step plays per stride of flat distance, so step speed follows how fast the wolf really moves.
+ * Moves over 3 blocks in one tick (leaps, teleports) and crouching make no steps.
+ */
 final class WolfFootsteps {
 
     int steps, runSteps;

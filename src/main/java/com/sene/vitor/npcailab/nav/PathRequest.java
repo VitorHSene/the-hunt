@@ -11,6 +11,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
 
+/**
+ * One A* path search for the wolf that can be spread over several ticks with step(budget).
+ * It first routes through the room graph, then searches cells only in those rooms and their
+ * neighbours, and retries once without the room limit before failing. The heuristic charges the
+ * cheapest climb per block, so it never overestimates.
+ */
 public final class PathRequest {
 
     public enum Status { RUNNING, FOUND, FAILED }

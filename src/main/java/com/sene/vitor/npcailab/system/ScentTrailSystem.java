@@ -1,4 +1,4 @@
-package com.sene.vitor.npcailab.systems;
+package com.sene.vitor.npcailab.system;
 
 import com.hypixel.hytale.component.ArchetypeChunk;
 import com.hypixel.hytale.component.CommandBuffer;

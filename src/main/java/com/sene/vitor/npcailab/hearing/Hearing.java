@@ -32,6 +32,14 @@ import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.logging.Level;
 
+/**
+ * Turns a noise in the world into what nearby NPCs hear: a volume and a guessed position.
+ * Volume falls off with distance and with each block a ray passes through. Two rays are cast, one low
+ * and one high, and the louder wins, so a sound still carries over a low wall. Quieter sounds give a
+ * vaguer guess, and a loud enough one is passed on, weaker, to packmates of the same role.
+ * <p>Only NPCs that called NoiseMemory.listen can hear. Muffle values are cached per block id and
+ * cleared on a config reload.
+ */
 public final class Hearing {
 
     private final HytaleLogger logger;
@@ -97,7 +105,7 @@ public final class Hearing {
             long logStarted = Perf.start();
             if (config.debug) {
                 logger.at(Level.INFO).log(
-                        "[NpcAiLab] hearing: %s at %.0f %.0f %.0f -> %s heard %.2f (distance %.1f, gain %.2f, walls %.2f)",
+                        "hearing: %s at %.0f %.0f %.0f -> %s heard %.2f (distance %.1f, gain %.2f, walls %.2f)",
                         noise.kind(), noise.position().x, noise.position().y, noise.position().z,
                         npc.getRoleName(), volume, distance, distanceGain, wallGain);
                 showHeard(store, ear, volume);
@@ -141,7 +149,7 @@ public final class Hearing {
             count++;
         }
         if (config.debug && count > 0) {
-            logger.at(Level.INFO).log("[NpcAiLab] hearing: %s told %d packmate(s) about %s (%.2f)",
+            logger.at(Level.INFO).log("hearing: %s told %d packmate(s) about %s (%.2f)",
                     npc.getRoleName(), count, noise.kind(), shared);
         }
     }
