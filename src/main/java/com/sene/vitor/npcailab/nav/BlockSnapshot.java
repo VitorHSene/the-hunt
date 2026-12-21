@@ -2,6 +2,13 @@ package com.sene.vitor.npcailab.nav;
 
 import java.util.BitSet;
 
+/**
+ * A copy of the map box as solid, door and breakable bits, for the wolf's navigation and line of
+ * sight.
+ * Reading the copy is cheaper than the live chunk store on every check. Anything outside the box
+ * counts as empty, and clearLine skips the start and end blocks so the eye and the target never block
+ * their own ray.
+ */
 public final class BlockSnapshot {
 
     private static final int LINE_SAMPLES_PER_BLOCK = 4;

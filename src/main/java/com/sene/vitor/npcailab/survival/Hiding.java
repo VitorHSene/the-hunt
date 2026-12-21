@@ -26,6 +26,11 @@ import org.joml.Vector3d;
 import java.util.Map;
 import java.util.UUID;
 
+/**
+ * Puts the player into a hiding spot and takes them out: teleport in, lock movement, fixed peek
+ * camera.
+ * While hidden a drifting player is snapped back, and coming out returns them to where they stood.
+ */
 final class Hiding {
 
     private final SurvivalMode mode;

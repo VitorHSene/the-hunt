@@ -25,6 +25,12 @@ import org.joml.Vector3d;
 
 import java.util.UUID;
 
+/**
+ * Shared helpers for the wolf's sensors and actions: target, positions, eye height, light, crouching
+ * and movement.
+ * During a running match the only target is the match player; otherwise it is the nearest player, for
+ * testing outside a match.
+ */
 final class WolfSenses {
 
     private WolfSenses() {}

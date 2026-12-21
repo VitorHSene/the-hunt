@@ -19,6 +19,13 @@ import org.joml.Vector3d;
 import javax.annotation.Nonnull;
 import java.util.UUID;
 
+/**
+ * The wolf's sight: fills the Focused, Main and Peripheral meters while the player is in a cone and
+ * in line of sight.
+ * Line of sight runs against the block snapshot, aimed at the chest and the head. Light, a torch and
+ * crouching change the fill rate, and a hidden player cannot be seen. Meters update at most every 20
+ * ms per wolf, so several sight sensors in one role never fill them twice.
+ */
 public class SensorWolfSight extends SensorBase {
 
     private final BuilderSensorWolfSight.Cones cones;

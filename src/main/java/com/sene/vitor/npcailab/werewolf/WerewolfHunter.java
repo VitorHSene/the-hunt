@@ -10,6 +10,10 @@ import org.joml.Vector3d;
 
 import java.util.UUID;
 
+/**
+ * Plugs the werewolf into a survival match as its hunter.
+ * The wolf spawns at the den after spawnDelaySeconds, not at match start.
+ */
 final class WerewolfHunter implements HunterBrain {
 
     private final Werewolf wolf;

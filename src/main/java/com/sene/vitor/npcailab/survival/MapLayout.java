@@ -12,6 +12,11 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
+/**
+ * The authored spots on the map (hiding places, keys, rubble, doors, the den, the start) and the
+ * intro camera shots, saved as JSON.
+ * pickTarget chooses the spot closest to the player's view ray.
+ */
 public final class MapLayout {
 
     public enum Type { hide, key, throwable, food, bats, start, lobby, secret, door, den, actor }

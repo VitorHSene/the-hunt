@@ -32,6 +32,14 @@ import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.logging.Level;
 
+/**
+ * Turns a noise in the world into what nearby NPCs hear: a volume and a guessed position.
+ * Volume falls off with distance and with each block a ray passes through. Two rays are cast, one low
+ * and one high, and the louder wins, so a sound still carries over a low wall. Quieter sounds give a
+ * vaguer guess, and a loud enough one is passed on, weaker, to packmates of the same role.
+ * <p>Only NPCs that called NoiseMemory.listen can hear. Muffle values are cached per block id and
+ * cleared on a config reload.
+ */
 public final class Hearing {
 
     private final HytaleLogger logger;

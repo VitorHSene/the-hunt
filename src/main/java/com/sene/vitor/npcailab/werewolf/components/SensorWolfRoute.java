@@ -23,6 +23,12 @@ import org.joml.Vector3d;
 
 import javax.annotation.Nonnull;
 
+/**
+ * Walks the wolf to a stored position along a grid path and points the engine at the next waypoint.
+ * Path search is budgeted per tick and the wolf stands still while it runs. Big jumps and drops
+ * follow a scripted arc, since the engine's movement cannot do them. When stuck it breaks the block
+ * in its way, then skips ahead only if no player can see it, else drops the route.
+ */
 public class SensorWolfRoute extends SensorBase {
 
     private final int slot;

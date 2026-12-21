@@ -33,6 +33,12 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
+/**
+ * The catch scene: the wolf is pulled in front of the player, the camera locks onto its face and the
+ * player is frozen.
+ * If the wolf or the player is missing the callback runs at once, so a catch always ends the match. A
+ * per-player guard stops two jumpscares overlapping.
+ */
 final class WolfJumpscare {
 
     private static final Set<UUID> ACTIVE = ConcurrentHashMap.newKeySet();

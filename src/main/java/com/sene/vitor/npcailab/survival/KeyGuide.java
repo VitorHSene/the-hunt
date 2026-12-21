@@ -12,6 +12,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
 
+/**
+ * A player-sized A* over live world blocks, for the particle trail to the nearest key.
+ * Kept apart from the wolf's grid because the player fits places the wolf does not. It stops at
+ * maxNodes because it runs on the world thread.
+ */
 final class KeyGuide {
 
     private static final int[][] DIRS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};

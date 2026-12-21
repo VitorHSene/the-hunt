@@ -9,6 +9,11 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 import java.util.logging.Level;
 
+/**
+ * Event bus for survival: noises, hiding, torch, keys, match state, bats, map ready and block changes.
+ * A listener that throws is logged and the others still run. Each on... call returns a Runnable that
+ * removes the listener.
+ */
 public final class SurvivalEvents {
 
     private SurvivalEvents() {}

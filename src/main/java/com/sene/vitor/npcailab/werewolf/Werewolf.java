@@ -53,6 +53,15 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 
+/**
+ * Connects the werewolf to the rest of the mod: registers its NPC components, spawns the wolf and
+ * runs its timers.
+ * The three timers (mind and director, footsteps and dread, debug draw) each hand their work to the
+ * world thread, and their intervals are read once at startup. The wolf spawns only once the map's
+ * chunks are held loaded, and it is invulnerable and never saved.
+ * <p>Door, key, hide and throw clues wait until the wolf comes near them, so it only reacts to what
+ * it could have noticed.
+ */
 public final class Werewolf {
 
     private static volatile Werewolf instance;

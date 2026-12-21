@@ -32,6 +32,12 @@ import java.util.regex.Pattern;
 import java.util.zip.CRC32;
 import java.util.zip.GZIPInputStream;
 
+/**
+ * Pastes the bundled map into the survival world, copies its default layout and checks every
+ * referenced asset exists.
+ * A CRC of the bundled files decides when to paste again, keeping an edited layout as a backup. The
+ * paste does one chunk column per world task, so no single tick carries the whole map.
+ */
 final class MapInstaller {
 
     private final SurvivalMode mode;

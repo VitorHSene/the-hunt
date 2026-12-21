@@ -27,6 +27,12 @@ import com.sene.vitor.npcailab.werewolf.Werewolf;
 import java.nio.file.Path;
 import java.util.logging.Level;
 
+/**
+ * The plugin entry point: registers the hearing systems, the generic NPC sensors and the commands,
+ * then the werewolf and survival mode.
+ * The werewolf is created first, so its commands can join /sv and its hunter is registered before the
+ * map is ready.
+ */
 public class NpcAiLabPlugin extends JavaPlugin {
 
     private SurvivalMode survival;

@@ -5,6 +5,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.zip.GZIPInputStream;
 
+/**
+ * A bitmap of the cells a player may stand in, baked offline and shipped with the map.
+ * Used only to catch players who got out of bounds. Coordinates are relative to the map origin.
+ */
 final class NavMap {
 
     private final int x0, y0, z0, nx, ny, nz;

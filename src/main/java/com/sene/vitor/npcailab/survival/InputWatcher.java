@@ -11,6 +11,11 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 
 import java.util.UUID;
 
+/**
+ * Watches player packets for match input: F to interact, jump or crouch to leave hiding, and the
+ * ready signal after joining.
+ * Packets arrive off the world thread, so it only hands the input to SurvivalMode.
+ */
 final class InputWatcher implements PlayerPacketFilter {
 
     private final SurvivalMode mode;

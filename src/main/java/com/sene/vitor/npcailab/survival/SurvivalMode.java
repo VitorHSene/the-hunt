@@ -50,6 +50,12 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 
+/**
+ * The survival game mode: lobby and queue, one match at a time, keys, hiding, the old door, hints and
+ * end screens.
+ * Packet, command and timer calls hop to the survival world with onWorld before they touch entities.
+ * The hunter plugs in through HunterBrain, so the match code never imports the werewolf package.
+ */
 public final class SurvivalMode {
 
     private final HytaleLogger logger;

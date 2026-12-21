@@ -13,6 +13,12 @@ import java.util.Map;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * One wolf's state: sight meters, routes, searches, suspicion and kill stats.
+ * Kept in a static map by entity ref so sensors, actions, the tick and the debug draw share it.
+ * Meters drain only after a short grace since the last feed, so a one-tick gap in sight does not
+ * reset them.
+ */
 public final class WolfMind {
 
     private static final Map<Ref<EntityStore>, WolfMind> MINDS = new ConcurrentHashMap<>();

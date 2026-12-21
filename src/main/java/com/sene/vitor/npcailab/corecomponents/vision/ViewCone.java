@@ -1,5 +1,9 @@
 package com.sene.vitor.npcailab.corecomponents.vision;
 
+/**
+ * An oval field of view in head space, with separate up and down limits, that narrows with distance.
+ * Pure math with no engine types, so it is unit tested and shared with the debug draw.
+ */
 public record ViewCone(double horizontal, double up, double down, double narrow, double range) {
 
     public record Angles(double azimuth, double elevation, double distance) {}
