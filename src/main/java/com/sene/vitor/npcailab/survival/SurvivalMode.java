@@ -1,10 +1,6 @@
 package com.sene.vitor.npcailab.survival;
 
-import com.hypixel.hytale.component.AddReason;
-import com.hypixel.hytale.component.Holder;
-import com.hypixel.hytale.component.NonSerialized;
 import com.hypixel.hytale.component.Ref;
-import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.math.vector.Rotation3f;
@@ -18,18 +14,14 @@ import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
-import com.hypixel.hytale.server.core.modules.entity.DespawnComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
-import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
-import com.hypixel.hytale.server.core.modules.entity.item.PreventPickup;
 import com.hypixel.hytale.server.core.modules.entity.teleport.Teleport;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.ParticleUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.NPCPlugin;
 import com.sene.vitor.npcailab.hearing.Hearing;
 import com.sene.vitor.npcailab.hearing.Noise;
 import com.sene.vitor.npcailab.survival.MapLayout.Spot;
@@ -71,18 +63,11 @@ public final class SurvivalMode {
     private volatile boolean mapReady;
     private volatile NavMap nav;
 
-    private record Thrown(Ref<EntityStore> ref, String item, UUID thrower, long startNanos, Vector3d last,
-            double lastDy) {}
-
     private final Map<UUID, PlayerState> players = new ConcurrentHashMap<>();
-    private final List<Thrown> thrown = new ArrayList<>();
-    private final Map<Spot, Ref<EntityStore>> keyEntities = new HashMap<>();
-    private final Set<Spot> throwablesLeft = new HashSet<>();
-    private final Map<Spot, Long> batsUntil = new HashMap<>();
-    private final List<Ref<EntityStore>> batsSpawned = new ArrayList<>();
     private final SpotOverlay overlay = new SpotOverlay(this);
     private final Hiding hiding = new Hiding(this);
     private final MatchIntro intro = new MatchIntro(this);
+    private final MatchProps props = new MatchProps(this, random);
     private final Set<Spot> secretsUsed = new HashSet<>();
 
     private long startNanos, endAtNanos, nextMarkerNanos, nextOverlayNanos, nextGuideNanos, nextHintNanos;
@@ -391,7 +376,7 @@ public final class SurvivalMode {
         fireState(uuid, State.LOBBY, State.INTRO);
         log("match: %s starts; keys at %s", playerRef.getUsername(), keys.stream().map(Spot::describe).toList());
 
-        prepareMap(w, store);
+        props.prepare(w, store);
         kit(store, ref);
         PlayerKit.refill(store, ref);
         matchPlayerSetup(store, ref, playerRef, true);
@@ -516,12 +501,12 @@ public final class SurvivalMode {
         if (store != null) {
             hunter.stop(w, store);
             intro.removeActor(store);
-            clearEntities(store);
-            sealDoor(w, true);
+            props.clear(store);
+            props.sealDoor(w, true);
         }
         match.reset();
         secretsUsed.clear();
-        batsUntil.clear();
+        props.forgetBats();
         startNanos = 0;
         endAtNanos = 0;
         if (from != State.LOBBY) fireState(uuid, from, State.LOBBY);
@@ -555,75 +540,6 @@ public final class SurvivalMode {
 
     private void fireState(UUID uuid, State from, State to) {
         SurvivalEvents.fire(new SurvivalEvents.MatchStateEvent(uuid, from, to, match.outcome()));
-    }
-
-    private void prepareMap(World w, Store<EntityStore> store) {
-        clearEntities(store);
-        throwablesLeft.clear();
-        for (Spot s : layout.spots) if (s.type == Type.throwable && !s.block.isEmpty()) throwablesLeft.add(s);
-        List<Spot> keys = match.remainingKeys();
-        furnish(w).thenRunAsync(() -> {
-            if (match.state() == State.LOBBY) return;
-            for (Spot key : keys) {
-                Ref<EntityStore> ref = spawnMarkerItem(store, config.keyItem, new Vector3d(key.x, key.y + 0.3, key.z));
-                if (ref != null) keyEntities.put(key, ref);
-            }
-            log("map: %d throwables, %d keys spawned at %s", throwablesLeft.size(), keyEntities.size(),
-                    keys.stream().map(Spot::describe).toList());
-        }, w);
-    }
-
-    public CompletableFuture<Void> furnish(World w) {
-        List<int[]> cells = new ArrayList<>();
-        for (Spot s : layout.spots) if (!s.block.isEmpty()
-                || s.type == Type.key) cells.add(new int[]{s.bx(), s.by(), s.bz()});
-        return MapBlocks.withChunks(w, cells, () -> {
-            int placed = 0, kept = 0, blocked = 0;
-            for (Spot s : layout.spots) {
-                if (s.block.isEmpty() || s.type == Type.door) continue;
-                String here = MapBlocks.blockAt(w, s.bx(), s.by(), s.bz());
-                if (s.block.equals(here)) kept++;
-                else if (MapBlocks.setBlockIfFree(w, s.bx(), s.by(), s.bz(), s.block, s.rotation)) placed++;
-                else blocked++;
-            }
-            sealDoor(w, true);
-            log("map: spot blocks %d placed, %d already there, %d cells not free", placed, kept, blocked);
-        });
-    }
-
-    private void sealDoor(World w, boolean seal) {
-        for (Spot door : layout.spots(Type.door)) {
-            if (door.block.isEmpty()) continue;
-            int n = 0;
-            for (int x = 0; x < Math.max(1, door.sx); x++)
-                for (int y = 0; y < Math.max(1, door.sy); y++)
-                    for (int z = 0; z < Math.max(1, door.sz); z++)
-                        if (MapBlocks.setBlock(w, door.bx() + x, door.by() + y, door.bz() + z,
-                                seal ? door.block : "Empty", 0)) n++;
-            if (n > 0) log("door: %s %d cells at %s", seal ? "sealed" : "opened", n, door.describe());
-        }
-    }
-
-    private Ref<EntityStore> spawnMarkerItem(Store<EntityStore> store, String item, Vector3d at) {
-        Holder<EntityStore> holder = ItemComponent.generateItemDrop(store, new ItemStack(item, 1), at,
-                Rotation3f.IDENTITY, 0f, 0f, 0f);
-        if (holder == null) {
-            warn("could not create item %s", item);
-            return null;
-        }
-        holder.addComponent(PreventPickup.getComponentType(), PreventPickup.INSTANCE);
-        holder.tryRemoveComponent(DespawnComponent.getComponentType());
-        holder.addComponent(EntityStore.REGISTRY.getNonSerializedComponentType(), NonSerialized.get());
-        return store.addEntity(holder, AddReason.SPAWN);
-    }
-
-    private void clearEntities(Store<EntityStore> store) {
-        for (Ref<EntityStore> r : keyEntities.values()) if (r.isValid()) store.removeEntity(r, RemoveReason.REMOVE);
-        keyEntities.clear();
-        for (Thrown t : thrown) if (t.ref().isValid()) store.removeEntity(t.ref(), RemoveReason.REMOVE);
-        thrown.clear();
-        for (Ref<EntityStore> r : batsSpawned) if (r.isValid()) store.removeEntity(r, RemoveReason.REMOVE);
-        batsSpawned.clear();
     }
 
     private void kit(Store<EntityStore> store, Ref<EntityStore> ref) {
@@ -661,7 +577,7 @@ public final class SurvivalMode {
         long now = System.nanoTime();
         if (match.state() == State.RUNNING || match.state() == State.INTRO) tickMatch(w, store, now);
         if (match.state() == State.ENDED && endAtNanos != 0 && now >= endAtNanos) reset("end screen over", true);
-        tickThrown(w, store, now);
+        props.tickThrown(w, store, now);
         if (!overlay.isEmpty() && now >= nextOverlayNanos) {
             nextOverlayNanos = now + 1_000_000_000L;
             overlay.draw(w, store);
@@ -710,12 +626,7 @@ public final class SurvivalMode {
                 return;
             }
         }
-        for (Spot roost : layout.spots(Type.bats)) {
-            if (roost.distanceTo(pos.x, pos.y, pos.z) > SurvivalFx.radius(roost, config.batsRadius)) continue;
-            if (batsUntil.getOrDefault(roost, 0L) > now) continue;
-            batsUntil.put(roost, now + (long) (config.batsCooldownSeconds * 1e9));
-            disturbBats(w, store, roost, uuid);
-        }
+        props.tickBats(w, store, pos, uuid, now);
         hunter.tick(w, store, (now - startNanos) / 1e9);
         updateStatus(uuid, ps);
         if (ps.hud != null && ps.hiddenIn == null) ps.hud.hint(aimHint(store, ref));
@@ -850,7 +761,7 @@ public final class SurvivalMode {
             switch (s.type) {
                 case hide -> hiding.hide(store, ref, w, playerRef, ps, s);
                 case key -> takeKey(store, ref, playerRef, s);
-                case throwable -> pickUp(w, store, ref, playerRef, s);
+                case throwable -> props.pickUp(w, store, ref, playerRef, s);
                 case door -> useOldDoor(w, store, playerRef, s);
                 default -> {}
             }
@@ -860,7 +771,7 @@ public final class SurvivalMode {
     private List<Spot> interactables() {
         List<Spot> out = new ArrayList<>(layout.spots(Type.hide));
         out.addAll(match.remainingKeys());
-        out.addAll(throwablesLeft);
+        out.addAll(props.throwablesLeft());
         out.addAll(layout.spots(Type.door));
         return out;
     }
@@ -937,8 +848,7 @@ public final class SurvivalMode {
 
     private void takeKey(Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef playerRef, Spot key) {
         if (!match.pickKey(key)) return;
-        Ref<EntityStore> marker = keyEntities.remove(key);
-        if (marker != null && marker.isValid()) store.removeEntity(marker, RemoveReason.REMOVE);
+        props.removeKeyMarker(store, key);
         PlayerKit.give(store, ref, config.keyItem, 1);
         Vector3d at = new Vector3d(key.x, key.y, key.z);
         log("key: %s picked key %d/%d at %s", playerRef.getUsername(), match.keysFound(), match.keysNeeded(),
@@ -948,16 +858,6 @@ public final class SurvivalMode {
                 at));
         SurvivalFx.title(playerRef, Message.raw("Key " + match.keysFound() + " of " + match.keysNeeded()),
                 Message.raw(match.doorUnlocked() ? "Now find the old door." : "One more is hidden somewhere."), false);
-    }
-
-    private void pickUp(World w, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef playerRef, Spot spot) {
-        String item = spot.block.isEmpty() ? spot.kind : spot.block;
-        if (item.isEmpty()) return;
-        String here = MapBlocks.blockAt(w, spot.bx(), spot.by(), spot.bz());
-        if (item.equals(here)) MapBlocks.setBlock(w, spot.bx(), spot.by(), spot.bz(), "Empty", 0);
-        throwablesLeft.remove(spot);
-        PlayerKit.give(store, ref, config.throwItem.isBlank() ? item : config.throwItem, 1);
-        log("throwable: %s picked up %s at %s", playerRef.getUsername(), item, spot.describe());
     }
 
     private void useOldDoor(World w, Store<EntityStore> store, PlayerRef playerRef, Spot door) {
@@ -970,7 +870,7 @@ public final class SurvivalMode {
                 playerRef.sendMessage(Message.raw("The old door is locked. Keys " + match.keysFound() + "/" + match.keysNeeded() + "."));
             return;
         }
-        sealDoor(w, false);
+        props.sealDoor(w, false);
         SurvivalFx.sound(store, config.doorUnlockSound, at);
         noise(w, at, config.doorFastNoise, NoiseSource.DOOR, playerRef.getUuid());
         log("door: %s opened the old door with %d keys", playerRef.getUsername(), match.keysFound());
@@ -996,57 +896,12 @@ public final class SurvivalMode {
         });
     }
 
+    public CompletableFuture<Void> furnish(World w) {
+        return props.furnish(w);
+    }
+
     void trackThrown(Ref<EntityStore> ref, String item, UUID thrower) {
-        Vector3d at = SurvivalFx.position(ref.getStore(), ref);
-        thrown.add(new Thrown(ref, item, thrower, System.nanoTime(), at == null ? new Vector3d() : at, 0));
-        log("throw: %s threw %s", thrower, item);
-    }
-
-    private void tickThrown(World w, Store<EntityStore> store, long now) {
-        for (int i = thrown.size() - 1; i >= 0; i--) {
-            Thrown t = thrown.get(i);
-            Vector3d p = t.ref().isValid() ? SurvivalFx.position(store, t.ref()) : null;
-            double age = (now - t.startNanos()) / 1e9;
-            double dy = p == null ? 0 : p.y - t.last().y;
-            boolean landed = p != null && age > 0.15 && (p.distance(t.last()) < 0.03
-                    || (t.lastDy() < -0.01 && dy > -0.005));
-            if (p != null && !landed && age < config.throwMaxSeconds) {
-                thrown.set(i, new Thrown(t.ref(), t.item(), t.thrower(), t.startNanos(), p, dy));
-                continue;
-            }
-            thrown.remove(i);
-            Vector3d at = p == null ? t.last() : p;
-            if (t.ref().isValid()) store.removeEntity(t.ref(), RemoveReason.REMOVE);
-            SurvivalFx.sound(store, config.throwBreakSound, at);
-            SurvivalFx.particle(store, config.throwBreakParticle, new Vector3d(at.x, at.y + 0.3, at.z), null, 48);
-            log("throw: %s broke at %.1f %.1f %.1f after %.1fs", t.item(), at.x, at.y, at.z, age);
-            noise(w, at, config.throwNoise, NoiseSource.THROW, t.thrower());
-        }
-    }
-
-    private void disturbBats(World w, Store<EntityStore> store, Spot roost, UUID uuid) {
-        Vector3d at = new Vector3d(roost.x, roost.y + 1.5, roost.z);
-        int n = 0;
-        for (int i = 0; i < config.batsCount; i++) {
-            Vector3d p = new Vector3d(at.x + random.nextDouble() - 0.5, at.y + random.nextDouble(),
-                    at.z + random.nextDouble() - 0.5);
-            var spawned = NPCPlugin.get().spawnNPC(store, config.batsRole, null, p,
-                    new Rotation3f(0f, (float) (random.nextDouble() * Math.PI * 2), 0f));
-            if (spawned != null) {
-                Ref<EntityStore> bat = spawned.first();
-                store.putComponent(bat, EntityStore.REGISTRY.getNonSerializedComponentType(), NonSerialized.get());
-                batsSpawned.add(bat);
-                n++;
-                HytaleServer.get().getTaskScheduler().schedule(() -> w.execute(() -> {
-                    if (bat.isValid()) store.removeEntity(bat, RemoveReason.REMOVE);
-                    batsSpawned.remove(bat);
-                }), (long) (config.batsSeconds * 1000), TimeUnit.MILLISECONDS);
-            }
-        }
-        SurvivalFx.sound(store, config.batsSound, at);
-        log("bats: disturbed at %s, %d bats", roost.describe(), n);
-        noise(w, at, config.batsNoise, NoiseSource.BATS, uuid);
-        SurvivalEvents.fire(new SurvivalEvents.BatsEvent(at, uuid));
+        props.trackThrown(ref, item, thrower);
     }
 
     public void noise(World w, Vector3d at, double loudness, NoiseSource source, UUID player) {
