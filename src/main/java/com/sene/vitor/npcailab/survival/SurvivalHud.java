@@ -81,6 +81,15 @@ final class SurvivalHud extends CustomUIHud {
         update(false, ui);
     }
 
+    void fadeTo(int target, double seconds, double delay) {
+        int steps = MAX_FADE;
+        for (int i = 1; i <= steps; i++) {
+            int level = target == 0 ? steps - i : i;
+            long at = (long) ((delay + seconds * i / steps) * 1000);
+            HytaleServer.get().getTaskScheduler().schedule(() -> fade(level), at, TimeUnit.MILLISECONDS);
+        }
+    }
+
     synchronized void letterbox(boolean on) {
         if (on == letterbox) return;
         letterbox = on;
