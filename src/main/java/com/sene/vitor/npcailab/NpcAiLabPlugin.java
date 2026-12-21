@@ -58,7 +58,7 @@ public class NpcAiLabPlugin extends JavaPlugin {
 
         Werewolf werewolf = new Werewolf(this);
         survival = SurvivalSetup.install(this, hearing, werewolf.commands());
-        getLogger().at(Level.INFO).log("[NpcAiLab] ready, senses config at %s", sensesConfig);
+        getLogger().at(Level.INFO).log("ready, senses config at %s", sensesConfig);
     }
 
     private SurvivalMode survival;

@@ -99,10 +99,10 @@ public class SensorNovelThing extends SensorBase {
         NPCComponent npc = store.getComponent(ref, NPCComponent.getComponentType());
         String who = npc == null ? "?" : npc.getRoleName();
         if (nearest == null) {
-            LOGGER.at(Level.INFO).log("[NpcAiLab] novelty: %s %s sees nothing (%d new in %s)", who, phase,
+            LOGGER.at(Level.INFO).log("novelty: %s %s sees nothing (%d new in %s)", who, phase,
                     NoveltyMemory.fresh(world, noveltySeconds).size(), world);
         } else {
-            LOGGER.at(Level.INFO).log("[NpcAiLab] novelty: %s %s -> %s at %.1f blocks", who, phase, nearest.blockId(),
+            LOGGER.at(Level.INFO).log("novelty: %s %s -> %s at %.1f blocks", who, phase, nearest.blockId(),
                     distance);
         }
     }

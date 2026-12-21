@@ -153,11 +153,11 @@ public final class SurvivalMode {
     boolean mapReady() { return mapReady; }
 
     void log(String format, Object... args) {
-        logger.at(Level.INFO).log("[NpcAiLab] survival: %s", String.format(format, args));
+        logger.at(Level.INFO).log("survival: %s", String.format(format, args));
     }
 
     void warn(String format, Object... args) {
-        logger.at(Level.WARNING).log("[NpcAiLab] survival: %s", String.format(format, args));
+        logger.at(Level.WARNING).log("survival: %s", String.format(format, args));
     }
 
     public World world() {
@@ -171,7 +171,7 @@ public final class SurvivalMode {
             try {
                 r.run();
             } catch (RuntimeException e) {
-                logger.at(Level.WARNING).withCause(e).log("[NpcAiLab] survival: task failed");
+                logger.at(Level.WARNING).withCause(e).log("survival: task failed");
             }
         });
     }

@@ -1,5 +1,6 @@
 package com.sene.vitor.npcailab.survival;
 
+import com.hypixel.hytale.logger.HytaleLogger;
 import org.joml.Vector3d;
 
 import java.util.List;
@@ -7,7 +8,6 @@ import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 import java.util.logging.Level;
-import java.util.logging.Logger;
 
 public final class SurvivalEvents {
 
@@ -31,7 +31,7 @@ public final class SurvivalEvents {
 
     public record BlockChangedEvent(int x, int y, int z, String blockId) {}
 
-    private static final Logger LOG = Logger.getLogger("NpcAiLab");
+    private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
     private static final List<Consumer<NoiseEvent>> noise = new CopyOnWriteArrayList<>();
     private static final List<Consumer<HideEvent>> hide = new CopyOnWriteArrayList<>();
     private static final List<Consumer<TorchEvent>> torch = new CopyOnWriteArrayList<>();
@@ -82,7 +82,7 @@ public final class SurvivalEvents {
             try {
                 l.accept(event);
             } catch (RuntimeException e) {
-                LOG.log(Level.WARNING, "[NpcAiLab] survival listener failed on " + event, e);
+                LOGGER.at(Level.WARNING).withCause(e).log("survival: a listener failed on %s", event);
             }
         }
     }

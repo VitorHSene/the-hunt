@@ -493,10 +493,10 @@ public final class Werewolf {
     }
 
     public void log(String format, Object... args) {
-        logger.at(Level.INFO).log("[NpcAiLab] werewolf: %s", String.format(format, args));
+        logger.at(Level.INFO).log("werewolf: %s", String.format(format, args));
     }
 
     public void warn(String format, Object... args) {
-        logger.at(Level.WARNING).log("[NpcAiLab] werewolf: %s", String.format(format, args));
+        logger.at(Level.WARNING).log("werewolf: %s", String.format(format, args));
     }
 }
